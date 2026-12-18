@@ -10,6 +10,9 @@
     import T from "../helpers/T.svelte"
     import Button from "../inputs/Button.svelte"
     import TopButton from "../inputs/TopButton.svelte"
+    import MaterialButton from "../inputs/MaterialButton.svelte"
+    import ServiceModeBar from "./ServiceModeBar.svelte"
+    import { enterServiceMode, serviceMode } from "./serviceMode"
 
     export let isWindows = false
 
@@ -107,15 +110,24 @@
             <h1 style="color: var(--text);font-size: 1.7em;">FreeShow</h1>
         </div> -->
     </span>
-    <span>
-        <TopButton id="show" />
-        <TopButton id="edit" disabled={editDisabled} />
-        <TopButton id="stage" />
-    </span>
+    {#if $serviceMode}
+        <ServiceModeBar />
+    {:else}
+        <span>
+            <TopButton id="show" />
+            <TopButton id="edit" disabled={editDisabled} />
+            <TopButton id="stage" />
+        </span>
+    {/if}
     <span style="width: var(--navigation-width);justify-content: flex-end;">
-        <TopButton id="draw" red={$drawTool === "fill" || ($drawTool === "zoom" && $drawSettings.zoom?.size !== 100) || !!($drawTool === "paint" && $paintCache?.length)} hideLabel />
-        {#if !settingsDisabled}
-            <TopButton id="settings" hideLabel />
+        {#if !$serviceMode}
+            <MaterialButton style="border-radius: 0;" title="service_mode.enter_tip" on:click={enterServiceMode}>
+                <Icon id="lock" size={1.3} white />
+            </MaterialButton>
+            <TopButton id="draw" red={$drawTool === "fill" || ($drawTool === "zoom" && $drawSettings.zoom?.size !== 100) || !!($drawTool === "paint" && $paintCache?.length)} hideLabel />
+            {#if !settingsDisabled}
+                <TopButton id="settings" hideLabel />
+            {/if}
         {/if}
 
         <!-- <MaterialButton id="output_window_button" class="context #output display {$outputDisplay ? 'on' : 'off'}" title="menu.{$outputDisplay ? (confirm ? 'again_confirm' : '_title_display_stop') : '_title_display'} [Ctrl+O]" style={$outputDisplay || disableClick ? "" : "border-bottom: 2px solid var(--secondary);"} on:click={toggleOutput} disabled={(!$outputDisplay && !physicalOutputWindows.length) || disableClick} red={$outputDisplay}>
