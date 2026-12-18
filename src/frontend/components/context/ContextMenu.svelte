@@ -13,6 +13,7 @@
     import { quickLoadItems } from "./loadItems"
     import { saveTextSelectionRange } from "./menuClick"
     import SpellCheckMenu from "./SpellCheckMenu.svelte"
+    import { serviceMode } from "../main/serviceMode"
 
     let contextElem: HTMLDivElement | null = null
     let activeMenu: string[] = []
@@ -35,6 +36,12 @@
         if (!target || closingMenuTimeout) return
 
         let input = ["text", "textarea"].includes(target.type) && !target.closest?.(".numberInput")
+        // service mode: no edit/delete menus for volunteers (text inputs keep copy/paste)
+        if (!input && $serviceMode) {
+            closeContextMenu()
+            return
+        }
+
         if ((!input && (target.closest?.(".contextMenu") || $activePopup)) || target.closest?.(".nocontext")) {
             closeContextMenu()
             return

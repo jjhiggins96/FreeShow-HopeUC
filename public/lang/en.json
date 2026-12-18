@@ -1857,5 +1857,18 @@
         "confidence_highest": "If confident",
         "confidence_high": "If high confidence",
         "confidence_medium": "If medium confidence"
+    },
+    "service_mode": {
+        "enter": "Service mode",
+        "enter_tip": "Lock FreeShow to a simple presenting screen for volunteers",
+        "service_order": "Service order",
+        "service_order_tip": "Show every slide in today's service, in order",
+        "exit": "Exit service mode",
+        "exit_tip": "Go back to the full editor (asks for the PIN if one is set)",
+        "enter_pin": "Enter PIN",
+        "wrong_pin": "Wrong PIN, try again",
+        "pin": "Service mode exit PIN",
+        "pin_tip": "Volunteers need this PIN to leave service mode. Leave empty for no PIN.",
+        "clear_all": "CLEAR ALL"
     }
 }

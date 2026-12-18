@@ -7,6 +7,8 @@
     import ChatWidget from "./components/chat/ChatWidget.svelte"
     import ProfileChangerMenu from "./components/main/ProfileChangerMenu.svelte"
     import Tipbar from "./components/main/Tipbar.svelte"
+    import ServiceClearAll from "./components/main/ServiceClearAll.svelte"
+    import { initServiceMode, serviceMode } from "./components/main/serviceMode"
     import Top from "./components/main/Top.svelte"
     import Preview from "./components/output/preview/Preview.svelte"
     import SettingsTabs from "./components/settings/SettingsTabs.svelte"
@@ -18,6 +20,8 @@
     import Timeline from "./components/timeline/Timeline.svelte"
     import { activeEdit, activePage, activeProfile, activeProject, activeShow, activeStage, ai, currentWindow, editMode, focusMode, loaded, os, projectView, resized, showChangeProfileMenu, showsCache, special } from "./stores"
     import { DEFAULT_WIDTH } from "./utils/common"
+
+    initServiceMode()
 
     $: page = $activePage
     $: isWindows = !$currentWindow && $os.platform === "win32"
@@ -34,7 +38,7 @@
 </script>
 
 <div class="column">
-    {#if !$focusMode}
+    {#if !$focusMode || $serviceMode}
         <Top {isWindows} />
     {/if}
     <div class="row">
@@ -76,9 +80,12 @@
 
         <Resizeable id="rightPanel" let:width side="right">
             <div class="right" class:row={width > DEFAULT_WIDTH * 1.8}>
+                {#if $serviceMode}
+                    <ServiceClearAll />
+                {/if}
                 <Preview />
                 {#if page === "show"}
-                    {#if $activeShow && ($activeShow.type === "show" || $activeShow.type === undefined) && !$focusMode}
+                    {#if $activeShow && ($activeShow.type === "show" || $activeShow.type === undefined) && !$focusMode && !$serviceMode}
                         <ShowTools />
                     {/if}
                 {:else if page === "edit"}

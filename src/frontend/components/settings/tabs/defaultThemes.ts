@@ -9,17 +9,17 @@ export const defaultThemes: { [key: string]: Themes } = {
             size: "1em"
         },
         colors: {
-            primary: "#242832",
-            "primary-lighter": "#2f3542",
-            "primary-darker": "#191923",
-            "primary-darkest": "#12121c",
-            text: "#f0f0ff",
-            textInvert: "#131313",
-            "secondary-text": "#f0f0ff",
-            secondary: "#F0008C",
-            "secondary-opacity": "rgba(240, 0, 140, 0.5)",
-            hover: "rgb(255 255 255 / 0.05)",
-            focus: "rgb(255 255 255 / 0.1)"
+            primary: "#141414",
+            "primary-lighter": "#242424",
+            "primary-darker": "#0a0a0a",
+            "primary-darkest": "#000000",
+            text: "#ffffff",
+            textInvert: "#000000",
+            "secondary-text": "#000000",
+            secondary: "#ffffff",
+            "secondary-opacity": "rgba(255, 255, 255, 0.4)",
+            hover: "rgb(255 255 255 / 0.08)",
+            focus: "rgb(255 255 255 / 0.16)"
         }
     },
     dark: {
