@@ -47,6 +47,7 @@
 </script>
 
 <Center class="context #splash">
+    <img class="logo" src="./hope-uc-logo.png" alt="Hope UC Presenter" draggable="false" />
     <h1>Hope UC Presenter</h1>
     <p style="opacity: 0.7;">v{$version}</p>
     {#if $special.splashText}
@@ -99,6 +100,12 @@
 </Center>
 
 <style>
+    .logo {
+        height: 100px;
+        width: auto;
+        margin-bottom: 10px;
+    }
+
     h1 {
         font-size: 4em;
         overflow: initial;
