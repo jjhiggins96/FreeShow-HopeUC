@@ -103,7 +103,7 @@ test("Timers and actions are in the right column", async () => {
     await main.locator(".popup input").first().fill("Pre-service")
     await main.locator(".popup input").first().blur()
     await main.keyboard.press("Escape")
-    if (await main.locator(".popup .popup-close").count()) await main.locator(".popup .popup-close").click()
+    await expect(main.locator(".popup")).toHaveCount(0)
     await expect(tools().locator(".list")).toContainText("Pre-service")
     await tools().locator(".timers .name button").first().click()
     await expect(tools().locator(".list")).toContainText("4:5")
