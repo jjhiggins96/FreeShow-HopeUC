@@ -49,13 +49,12 @@ import { formatSearch, showSearch } from "../../utils/search"
 import { runAction } from "../actions/actions"
 import { sortByClosestMatch } from "../actions/apiHelper"
 import { menuClick } from "../context/menuClick"
-import { openDrawer } from "../edit/scripts/edit"
+import { openAudio, openDrawer } from "../edit/scripts/edit"
 import { addItem } from "../edit/scripts/itemHelpers"
 import { slideItems, stageItems } from "../edit/values/items"
 import { keysToID } from "../helpers/array"
-import { duplicate } from "../helpers/clipboard"
+import { createArrangement } from "../show/arrangement"
 import { history } from "../helpers/history"
-import { setDrawerTabData } from "../helpers/historyHelpers"
 import { addStageItem } from "../stage/stage"
 import { Main } from "./../../../types/IPC/Main"
 import { getMediaResults, showResult } from "./quicksearchData"
@@ -271,7 +270,7 @@ export async function quicksearch(searchValue: string, categoryFilter: null | Se
 const triggerActions = {
     custom_actions: (id: string, data: any) => {
         if (id === "layout") {
-            duplicate({ id: "layout" })
+            createArrangement()
             return
         }
 
@@ -418,7 +417,7 @@ const triggerActions = {
             activePage.set("settings")
         }
 
-        if (id === "overlay" || id === "template" || id === "effect" || id === "scene") {
+        if (id === "overlay" || id === "template" || id === "effect") {
             // make sure tab is opened before creating so rename input gets focused
             setTimeout(() => history({ id: "UPDATE", location: { page: "drawer", id } }))
             return
@@ -494,8 +493,7 @@ const triggerActions = {
         if (data?.reference) openScripture.set({ ...data.reference, play: data.play })
     },
     audio_playlist: (id: string) => {
-        openDrawer("audio")
-        setDrawerTabData("audio", id)
+        openAudio(id)
     },
     media: (id: string, data: any) => {
         const path = id
@@ -560,12 +558,13 @@ function enableConnection(id: string) {
 
 /// //
 
-const top = ["show", "edit", "stage", "draw", "settings"]
+const top = ["show", "edit", "stage", "scripture", "draw", "settings"]
 const mainPages = [
     // top pages
     { id: "show", name: "menu.show", icon: "show", aliases: ["-Home"] },
     { id: "edit", name: "menu.edit", icon: "edit" },
     { id: "stage", name: "menu.stage", icon: "stage" },
+    { id: "scripture", name: "menu.scripture", icon: "scripture", aliases: ["-Scripture"] },
     { id: "draw", name: "menu.draw", icon: "draw" },
     { id: "settings", name: "menu.settings", icon: "settings" },
     // drawer tabs
@@ -574,9 +573,7 @@ const mainPages = [
     { id: "audio", name: "tabs.audio", icon: "audio", aliases: ["category.music", "media.volume", "audio.metronome", "audio.settings"] },
     { id: "overlays", name: "tabs.overlays", icon: "overlays", aliases: ["-Props", "-Alerts", "-Messages", "-Popups", "-Notices"] },
     { id: "templates", name: "tabs.templates", icon: "templates" },
-    { id: "scripture", name: "tabs.scripture", icon: "scripture", aliases: ["-Bibles"] },
     { id: "calendar", name: "tabs.calendar", icon: "calendar", aliases: ["menu._title_calendar"] },
-    { id: "functions", name: "tabs.functions", icon: "functions" },
     // other
     { id: "projects", name: "remote.projects", icon: "project", aliases: ["-Playlists", "-Schedules", "-Agendas", "-Services", "-Sermons", "-Events"] }
     // { id: "project", name: "remote.project", icon: "project" },
@@ -612,11 +609,10 @@ const drawerSubmenus = [
     { id: "effects", name: "tabs.effects", icon: "effect" },
     // calendar
     { id: "action", name: "calendar.schedule_action", icon: "actions" },
-    // functions
+    // tools (right column)
     { id: "actions", name: "tabs.actions", icon: "actions", aliases: ["-Macros"] },
     { id: "timer", name: "tabs.timers", icon: "timer" },
-    { id: "variables", name: "tabs.variables", icon: "variable" },
-    { id: "scenes", name: "tabs.scenes", icon: "scene" }
+    { id: "variables", name: "tabs.variables", icon: "variable" }
 ]
 
 function getDrawerSubmenus() {
@@ -639,7 +635,6 @@ const popups = [
     { id: "action", name: "new.action", icon: "add", data: { drawerTab: "actions" }, aliases: ["-New macro"] },
     { id: "timer", name: "new.timer", icon: "add", data: { drawerTab: "timer" } },
     { id: "variable", name: "new.variable", icon: "add", data: { drawerTab: "variables" } },
-    { id: "scene", name: "new.scene", icon: "add", data: { drawerTab: "scenes" } },
     { id: "audio_stream", name: "new.audio_stream", icon: "add", data: { drawerTab: "audio_inputs" } },
     { id: "output", name: "settings.new_output", icon: "add", data: { settingsTab: "display_settings" } },
     { id: "style", name: "new.style", icon: "add", data: { settingsTab: "styles" } },
@@ -834,9 +829,8 @@ const showActions = [
     { id: "slide", name: "new.slide", icon: "add", data: { menuClick: "newSlide" }, aliases: ["-Add", "-Add slide"] },
     { id: "layout", name: "show.new_arrangement", icon: "add" },
 
-    { id: "groups", name: "tools.groups", icon: "groups", data: { toolsTab: "groups" } },
     // { id: "media", name: "tools.media", icon: "media", data: { toolsTab: "media" } },
-    { id: "metadata", name: "tools.metadata", icon: "info", data: { toolsTab: "metadata" } },
+    { id: "metadata", name: "tools.metadata", icon: "info", data: { popup: true } },
     { id: "recording", name: "example.recording", icon: "record", data: { toolsTab: "recording" } },
     { id: "notes", name: "tools.notes", icon: "notes", data: { toolsTab: "notes" } },
 

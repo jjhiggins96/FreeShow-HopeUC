@@ -3,6 +3,8 @@
     import { customActionActivation } from "./components/actions/actions"
     import DrawTabs from "./components/draw/DrawTabs.svelte"
     import Navigation from "./components/edit/Navigation.svelte"
+    import DrawerInfo from "./components/drawer/info/Info.svelte"
+    import DrawerNavigation from "./components/drawer/Navigation.svelte"
     import LazyLoad from "./components/helpers/LazyLoad.svelte"
     import { initMediaBin } from "./components/drawer/media/mediaBin"
     import ChatWidget from "./components/chat/ChatWidget.svelte"
@@ -18,7 +20,7 @@
     import StageLayouts from "./components/stage/StageLayouts.svelte"
     import Resizeable from "./components/system/Resizeable.svelte"
     import Timeline from "./components/timeline/Timeline.svelte"
-    import { activeEdit, activePage, activeProfile, activeProject, activeShow, activeStage, ai, currentWindow, editMode, focusMode, loaded, os, projectView, resized, showChangeProfileMenu, showsCache, special } from "./stores"
+    import { activeEdit, activePage, activeProfile, activeProject, activeShow, activeStage, ai, currentWindow, editMode, focusMode, loaded, openScripture, os, projectView, resized, showChangeProfileMenu, showsCache, special } from "./stores"
     import { DEFAULT_WIDTH } from "./utils/common"
 
     initServiceMode()
@@ -26,6 +28,10 @@
 
     $: page = $activePage
     $: isWindows = !$currentWindow && $os.platform === "win32"
+
+    // keep changing verses with the arrow keys/actions when leaving the Bibles page
+    let scriptureUsed = false
+    $: if ($openScripture || page === "scripture") scriptureUsed = true
 
     let previousId = ""
     $: if ($activeShow?.id !== previousId) showOpened()
@@ -39,7 +45,7 @@
 </script>
 
 <div class="column">
-    {#if !$focusMode || $serviceMode}
+    {#if !$focusMode || $serviceMode || page === "scripture"}
         <Top {isWindows} />
     {/if}
     <div class="row">
@@ -53,6 +59,8 @@
                     <Navigation />
                 {:else if page === "stage"}
                     <StageLayouts />
+                {:else if page === "scripture"}
+                    <DrawerNavigation id="scripture" />
                 {:else if page === "draw"}
                     <DrawTabs />
                 {:else if page === "settings"}
@@ -74,6 +82,8 @@
                 <LazyLoad component={() => import("./components/draw/Slide.svelte")} show={page === "draw"} />
             {:else if page === "settings"}
                 <LazyLoad component={() => import("./components/settings/Settings.svelte")} show={page === "settings"} />
+            {:else if page === "scripture"}
+                <LazyLoad component={() => import("./components/drawer/bible/BiblesPage.svelte")} show={page === "scripture"} />
             {:else if page === "stage"}
                 <LazyLoad component={() => import("./components/stage/StageLayout.svelte")} show={page === "stage"} />
             {/if}
@@ -105,6 +115,10 @@
                             <LazyLoad component={() => import("./components/edit/EditTools.svelte")} show={!$focusMode} />
                         {/if}
                     {/if}
+                {:else if page === "scripture"}
+                    <div class="scriptureInfo border">
+                        <DrawerInfo id="scripture" />
+                    </div>
                 {:else if page === "draw"}
                     <LazyLoad component={() => import("./components/draw/DrawSettings.svelte")} show={page === "draw"} />
                 {:else if page === "stage" && $activeStage.id}
@@ -126,6 +140,10 @@
 
     {#if $loaded && (page === "show" || page === "edit")}
         <LazyLoad component={() => import("./components/drawer/Drawer.svelte")} show={$loaded && (page === "show" || page === "edit")} />
+    {/if}
+
+    {#if scriptureUsed && page !== "scripture"}
+        <LazyLoad component={() => import("./components/drawer/bible/BackgroundScripture.svelte")} show={scriptureUsed} />
     {/if}
 
     {#if $showChangeProfileMenu && $activeProfile !== null}
@@ -176,6 +194,14 @@
         justify-content: space-between;
         overflow: hidden;
     }
+    .scriptureInfo {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-height: 0;
+    }
+
     .right.row {
         flex-direction: row-reverse;
     }

@@ -1,8 +1,6 @@
 <script lang="ts">
-    import { activeDrawerTab, os, scriptureSettings } from "../../../stores"
+    import { activePage, os, scriptureSettings } from "../../../stores"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
-
-    $: drawerTab = $activeDrawerTab
 
     $: enterSwapped = $scriptureSettings.enterSwapped
 
@@ -18,9 +16,9 @@
     $: playShortcut = enterSwapped ? "Enter" : `${ctrl} + Enter`
 </script>
 
-{#if drawerTab === "scripture"}
+{#if $activePage === "scripture"}
     <ul style="list-style-position: inside;margin-bottom: 10px;">
-        <li>Press <key class:swapped={enterSwapped}>{addToProjectShortcut}</key> to add to project</li>
+        <li>Press <key class:swapped={enterSwapped}>{addToProjectShortcut}</key> to add to event</li>
         <li>Press <key class:swapped={enterSwapped}>{playShortcut}</key> to play</li>
     </ul>
 

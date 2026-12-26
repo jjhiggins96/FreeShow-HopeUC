@@ -19,6 +19,8 @@
 
     export let searchValue
     export let onlyPlaying: boolean = false
+    /** two lines for the narrow right column */
+    export let compact = false
 
     const profile = getAccess("timers")
     const readOnly = profile.global === "read"
@@ -105,7 +107,7 @@
 <svelte:window on:keydown={keydown} on:mouseup={() => disableDragging.set(false)} />
 
 {#if filteredTimers.length}
-    <div class="timers context #timers{readOnly ? '_readonly' : ''}" style={onlyPlaying ? "" : "padding-bottom: 60px;"}>
+    <div class="timers context #timers{readOnly ? '_readonly' : ''}" class:compact style={onlyPlaying || compact ? "" : "padding-bottom: 60px;"}>
         {#each filteredTimers as timer, i}
             {@const isReadOnly = readOnly || timer.tags?.some((tagId) => profile[tagId] === "read")}
             {@const title = timer.type === filteredTimers[i - 1]?.type ? "" : timer.type}
@@ -121,13 +123,13 @@
             {/if}
 
             <SelectElem id="global_timer" data={timer} draggable={!onlyPlaying} selectable={!onlyPlaying}>
-                <div class:outline={!onlyPlaying && isActive} class:project={list.includes(timer.id)} class={onlyPlaying ? "" : `context #global_timer${isReadOnly ? "_readonly" : ""}`} style="display: flex;justify-content: space-between;padding: 3px;">
-                    <div style="display: flex;{onlyPlaying ? '' : 'width: 50%;'}">
+                <div class:timer={compact} class:outline={!onlyPlaying && isActive} class:project={list.includes(timer.id)} class={onlyPlaying ? "" : `context #global_timer${isReadOnly ? "_readonly" : ""}`} style="display: flex;justify-content: space-between;padding: 3px;">
+                    <div class:name={compact} style="display: flex;{onlyPlaying || compact ? '' : 'width: 50%;'}">
                         <Button disabled={isReadOnly || timer.type !== "counter"} on:click={() => playPauseGlobal(timer.id, timer)} title={translateText(isPlaying ? "media.pause" : "media.play")}>
                             <Icon id={isPlaying ? "pause" : "play"} white={!isPlaying} />
                         </Button>
                         {#if !onlyPlaying}
-                            <p style="align-self: center;padding: 0 5px;{onlyPlaying ? '' : 'min-width: 100px;'}" data-title={timer.name}>
+                            <p style="align-self: center;padding: 0 5px;{onlyPlaying || compact ? '' : 'min-width: 100px;'}" data-title={timer.name}>
                                 {#if timer.name}
                                     {timer.name}
                                 {:else}
@@ -139,11 +141,11 @@
                         {/if}
                     </div>
 
-                    {#if timer.type === "counter"}
-                        <Slider disabled={isReadOnly} style="background: var(--primary);align-self: center;margin: 0 10px;" on:input={(e) => updateActiveTimer(e, { id: timer.id }, timer)} on:mousedown={() => disableDragging.set(true)} value={getCurrentValue(timer, { id: timer.id }, $activeTimers)} min={Math.min(startTime, endTime)} max={Math.max(startTime, endTime)} invert={endTime < startTime} />
+                    {#if timer.type === "counter" && (!compact || isActive)}
+                        <Slider disabled={isReadOnly} style="background: var(--primary);align-self: center;margin: 0 10px;{compact ? 'order: 4;flex: 1 1 100px;min-width: 0;' : ''}" on:input={(e) => updateActiveTimer(e, { id: timer.id }, timer)} on:mousedown={() => disableDragging.set(true)} value={getCurrentValue(timer, { id: timer.id }, $activeTimers)} min={Math.min(startTime, endTime)} max={Math.max(startTime, endTime)} invert={endTime < startTime} />
                     {/if}
 
-                    <div style="display: flex;justify-content: end;flex-shrink: 0;{onlyPlaying ? '' : 'min-width: 220px;'}">
+                    <div style={compact ? "display: contents;" : `display: flex;justify-content: end;flex-shrink: 0;${onlyPlaying ? "" : "min-width: 220px;"}`}>
                         <span style="display: flex;align-self: center;padding: 0 5px;" role="none" on:click={openTimers}>
                             <Timer id={timer.id} {today} />
                             <!-- {getTimes(list[active].timer.start, list[active].timer.format)} -->
@@ -162,8 +164,10 @@
                             {@const delta = currentVal < 60 ? 10 : 60}
 
                             {#if !onlyPlaying}
-                                <Button disabled={isReadOnly || currentVal >= maxVal} on:click={() => adjustTimer(delta, { id: timer.id }, minVal, maxVal)} title={delta === 10 ? "-10 sec" : "-1 min"}>{delta === 10 ? "-10s" : "-1m"}</Button>
-                                <Button disabled={isReadOnly || currentVal <= minVal} on:click={() => adjustTimer(-delta, { id: timer.id }, minVal, maxVal)} title={delta === 10 ? "+10 sec" : "+1 min"}>{delta === 10 ? "+10s" : "+1m"}</Button>
+                                <span class="adjust">
+                                    <Button disabled={isReadOnly || currentVal >= maxVal} on:click={() => adjustTimer(delta, { id: timer.id }, minVal, maxVal)} title={delta === 10 ? "-10 sec" : "-1 min"}>{delta === 10 ? "-10s" : "-1m"}</Button>
+                                    <Button disabled={isReadOnly || currentVal <= minVal} on:click={() => adjustTimer(-delta, { id: timer.id }, minVal, maxVal)} title={delta === 10 ? "+10 sec" : "+1 min"}>{delta === 10 ? "+10s" : "+1m"}</Button>
+                                </span>
                             {/if}
 
                             <Button on:click={() => resetTimer(timer.id)} title={translateText("media.stop")} disabled={isReadOnly || !isActive}>
@@ -181,7 +185,7 @@
     </Center>
 {/if}
 
-{#if !onlyPlaying}
+{#if !onlyPlaying && !compact}
     <FloatingInputs onlyOne>
         <MaterialButton disabled={readOnly} icon="add" title="new.timer" on:click={() => activePopup.set("timer")}>
             {#if !$labelsDisabled}<T id="new.timer" />{/if}
@@ -205,6 +209,29 @@
 
     .timers div.project {
         background-color: var(--primary-darkest);
+    }
+
+    .adjust {
+        display: flex;
+    }
+
+    .compact .timer {
+        flex-wrap: wrap;
+        row-gap: 2px;
+    }
+    .compact .timer .name {
+        flex: 1;
+        min-width: 0;
+    }
+    /* second row, with the slider */
+    .compact .adjust {
+        order: 5;
+        flex: 0 0 auto;
+    }
+    .compact .timer.outline::after {
+        content: "";
+        order: 3;
+        flex-basis: 100%;
     }
 
     h5 {

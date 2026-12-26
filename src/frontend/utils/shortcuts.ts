@@ -33,7 +33,7 @@ import { send } from "./request"
 import { save } from "./save"
 import { isTypingTarget } from "./shortcutsHelper"
 
-const menus: TopViews[] = ["show", "edit", "stage", "draw", "settings"]
+const menus: TopViews[] = ["show", "edit", "stage", "draw", "settings", "scripture"]
 
 const ctrlKeys = {
     a: () => selectAll(),
@@ -46,7 +46,7 @@ const ctrlKeys = {
     e: () => activePopup.set("export"),
     i: (e: KeyboardEvent) => (e.altKey ? importFromClipboard() : activePopup.set("import")),
     n: () => createNew(),
-    h: () => (get(activeDrawerTab) === "scripture" ? "" : activePopup.set("history")),
+    h: () => (get(activePage) === "scripture" ? "" : activePopup.set("history")),
     m: () =>
         audioChannelsData.update((a) => {
             const main = a.main || {}
@@ -407,7 +407,7 @@ export const previewShortcuts = {
     },
     Enter: () => {
         // preview mode
-        if (get(activePage) !== "show" || get(activePopup) || get(contextActive) || !get(stagedSlide)) return false
+        if (!["show", "scripture"].includes(get(activePage)) || get(activePopup) || get(contextActive) || !get(stagedSlide)) return false
 
         goLive()
         return true
@@ -477,7 +477,7 @@ export function closeContextMenu() {
 function createNew() {
     const selectId = get(selected)?.id || get(focusedArea)
 
-    if (get(activePage) === "show" && get(activeDrawerTab) === "scripture") createScriptureShow()
+    if (get(activePage) === "scripture") createScriptureShow()
     else if (selectId === "slide")
         history({ id: "SLIDES" }) // show
     else if (selectId === "show")

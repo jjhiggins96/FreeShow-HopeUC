@@ -44,7 +44,7 @@ test.beforeAll(async () => {
     await main.locator("#guideButtons").getByText("Skip").click()
 
     // create a show with two slides
-    await main.getByText("New project").first().click()
+    await main.getByText("New event").first().click()
     await main.getByText("New show").first().click()
     await main.locator("#name").fill("Preview Test")
     await main.getByText("Quick Lyrics").click()

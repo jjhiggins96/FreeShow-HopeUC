@@ -1,4 +1,5 @@
 import { derived, get } from "svelte/store"
+import type { TopViews } from "../../../types/Tabs"
 import { activeDrawerTab, activePage, focusMode, special } from "../../stores"
 
 // Service mode: a locked-down presenting view for volunteers.
@@ -7,7 +8,10 @@ import { activeDrawerTab, activePage, focusMode, special } from "../../stores"
 export const serviceMode = derived(special, ($special) => !!$special?.serviceMode)
 
 /** drawer tabs a volunteer can use during a service */
-export const SERVICE_MODE_DRAWER_TABS = ["shows", "media", "scripture", "overlays"]
+export const SERVICE_MODE_DRAWER_TABS = ["shows", "media", "overlays"]
+
+/** pages a volunteer can use during a service (blocks edit, stage, draw and settings) */
+const SERVICE_MODE_PAGES: TopViews[] = ["show", "scripture"]
 
 export function hasServiceModePin() {
     return !!get(special).serviceModePin
@@ -55,9 +59,9 @@ export function initServiceMode() {
         wasActive = active
     })
 
-    // keep volunteers on the presenting page (blocks edit, stage, draw and settings)
+    // keep volunteers on the presenting pages
     activePage.subscribe((page) => {
-        if (get(serviceMode) && page !== "show") activePage.set("show")
+        if (get(serviceMode) && !SERVICE_MODE_PAGES.includes(page)) activePage.set("show")
     })
 
     activeDrawerTab.subscribe((tab) => {

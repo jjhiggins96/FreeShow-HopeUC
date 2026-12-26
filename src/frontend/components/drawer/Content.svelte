@@ -2,19 +2,11 @@
     import { drawerTabsData } from "../../stores"
     import T from "../helpers/T.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
-    import Audio from "./audio/Audio.svelte"
-    import Scripture from "./bible/Scripture.svelte"
     import Calendar from "./calendar/Calendar.svelte"
     import Media from "./media/Media.svelte"
-    import Actions from "./pages/Actions.svelte"
-    import Interactions from "./pages/Interactions.svelte"
-    import OBS from "./pages/OBS.svelte"
     import Overlays from "./pages/Overlays.svelte"
-    import Scenes from "./pages/Scenes.svelte"
     import Shows from "./pages/Shows.svelte"
     import Templates from "./pages/Templates.svelte"
-    import Variables from "./pages/Variables.svelte"
-    import Timers from "./timers/Timers.svelte"
 
     export let id: string
     export let searchValue: string
@@ -42,7 +34,7 @@
 </script>
 
 <div class="main">
-    {#if searchValue && active !== "all" && searchTab !== id + active && id !== "scripture"}
+    {#if searchValue && active !== "all" && searchTab !== id + active}
         <div class="warning">
             <p style="padding: 6px 8px;"><T id="main.search_active" />: <span style="color: var(--secondary);font-weight: bold;">{searchValue}</span></p>
             <MaterialButton icon="close" style="padding: 6px 16px;" on:click={() => (searchValue = "")}>
@@ -55,30 +47,12 @@
         <Shows {active} {searchValue} bind:firstMatch />
     {:else if id === "media"}
         <Media {active} {searchValue} bind:streams />
-    {:else if id === "audio"}
-        <Audio {active} {searchValue} />
     {:else if id === "overlays"}
         <Overlays {active} {searchValue} />
     {:else if id === "templates"}
         <Templates {active} {searchValue} />
-    {:else if id === "scripture"}
-        <Scripture {active} bind:searchValue />
     {:else if id === "calendar"}
         <Calendar {active} {searchValue} />
-    {:else if id === "functions"}
-        {#if active === "actions"}
-            <Actions {searchValue} />
-        {:else if active === "timer"}
-            <Timers {searchValue} />
-        {:else if active === "variables"}
-            <Variables {searchValue} />
-        {:else if active === "scenes"}
-            <Scenes {searchValue} />
-        {:else if active === "interactions"}
-            <Interactions {searchValue} />
-        {:else if active === "obs"}
-            <OBS {searchValue} />
-        {/if}
     {/if}
 </div>
 

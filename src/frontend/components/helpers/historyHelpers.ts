@@ -244,7 +244,8 @@ export const _updaters = {
             if (!initializing || data.data?.name) return
 
             setDrawerTabData("shows", id)
-            activeRename.set("category_" + get(activeDrawerTab) + "_" + id)
+            activeDrawerTab.set("shows")
+            activeRename.set("category_shows_" + id)
         }
     },
     category_overlays: {
@@ -254,7 +255,8 @@ export const _updaters = {
             if (!initializing) return
 
             setDrawerTabData("overlays", id)
-            activeRename.set("category_" + get(activeDrawerTab) + "_" + id)
+            activeDrawerTab.set("overlays")
+            activeRename.set("category_overlays_" + id)
         }
     },
     category_templates: {
@@ -264,7 +266,8 @@ export const _updaters = {
             if (!initializing) return
 
             setDrawerTabData("templates", id)
-            activeRename.set("category_" + get(activeDrawerTab) + "_" + id)
+            activeDrawerTab.set("templates")
+            activeRename.set("category_templates_" + id)
         }
     },
     category_media: { store: mediaFolders, ...getDefaultCategoryUpdater("media") },

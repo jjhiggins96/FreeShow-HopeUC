@@ -19,7 +19,7 @@ import type { Dictionary, Styles, Themes } from "../types/Settings"
 import type { Action, CustomFont, Emitter, ID, Overlays, Scene, ShowGroups, ShowList, Shows, ShowType, SlideTimer, Tag, Templates, Timer, Transition, TrimmedShows } from "../types/Show"
 import type { ServerData } from "../types/Socket"
 import type { ActiveStage, StageLayouts } from "../types/Stage"
-import type { BibleCategories, Categories, DrawerTabs, EditMode, PlayerVideos, SettingsTabs, TopViews } from "../types/Tabs"
+import type { BibleCategories, Categories, DrawerTabs, EditMode, PlayerVideos, SettingsTabs, SideTools, TopViews } from "../types/Tabs"
 import type { AiSuggestion } from "./../types/ai/Ai"
 import type { AiSettings } from "./../types/ai/AiSettings"
 import type { Outputs, RtmpStatus, StreamStats, SyncedOutputs } from "./../types/Output"
@@ -62,6 +62,9 @@ export const activeStage: Writable<ActiveStage> = writable({ id: null, items: []
 export const activeTimers: Writable<any[]> = writable([])
 export const activeRename: Writable<any> = writable(null)
 export const activeDrawerTab: Writable<DrawerTabIds> = writable("shows")
+export const activeSideTool: Writable<SideTools> = writable("timer")
+export const audioToolView: Writable<"list" | "content" | "mixer"> = writable("list")
+export const newArrangement: Writable<{ showId: string; layoutId: string } | null> = writable(null) // the arrangement being created (shows the groups)
 export const drawerOpenedInEdit: Writable<boolean> = writable(false)
 export const activeStyle: Writable<string> = writable("")
 export const selectedProfile: Writable<string | null> = writable(null)

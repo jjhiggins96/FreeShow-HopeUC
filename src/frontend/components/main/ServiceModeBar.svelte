@@ -1,12 +1,15 @@
 <script lang="ts">
-    import { dictionary, focusMode } from "../../stores"
+    import { activePage, dictionary, focusMode } from "../../stores"
     import { translateText } from "../../utils/language"
+    import { getAccess } from "../../utils/profile"
     import Icon from "../helpers/Icon.svelte"
     import T from "../helpers/T.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import { exitServiceMode, hasServiceModePin, showServiceOrder } from "./serviceMode"
 
     // the centre of the top bar while in service mode
+
+    $: serviceOrderActive = $focusMode && $activePage === "show"
 
     let askingPin = false
     let pin = ""
@@ -44,10 +47,16 @@
 </script>
 
 <span class="service">
-    <MaterialButton style="padding: 0.3em 1em;" isActive={$focusMode} title="service_mode.service_order_tip" on:click={showServiceOrder}>
-        <Icon id="project" size={1.2} white={$focusMode} />
+    <MaterialButton style="padding: 0.3em 1em;" isActive={serviceOrderActive} title="service_mode.service_order_tip" on:click={showServiceOrder}>
+        <Icon id="project" size={1.2} white={serviceOrderActive} />
         <p><T id="service_mode.service_order" /></p>
     </MaterialButton>
+    {#if getAccess("scripture").global !== "none"}
+        <MaterialButton style="padding: 0.3em 1em;" isActive={$activePage === "scripture"} title="menu._title_scripture" on:click={() => activePage.set("scripture")}>
+            <Icon id="scripture" size={1.2} white={$activePage === "scripture"} />
+            <p><T id="menu.scripture" /></p>
+        </MaterialButton>
+    {/if}
 
     {#if askingPin}
         <span class="pin" class:wrong={wrongPin}>

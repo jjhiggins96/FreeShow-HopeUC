@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onDestroy } from "svelte"
     import { uid } from "uid"
-    import { activePopup, drawerTabsData, selected, variables } from "../../../stores"
+    import { activePopup, activeVariableTagFilter, selected, variables } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import { clone } from "../../helpers/array"
     import DragItemWrapper from "../../helpers/DragItemWrapper.svelte"
@@ -68,8 +68,8 @@
             updateStore("variables", variableId, currentVariable)
         } else {
             // set tag
-            if ($drawerTabsData.functions?.activeSubTab === "variables" && $drawerTabsData.functions?.activeSubmenu) {
-                currentVariable.tags = [$drawerTabsData.functions?.activeSubmenu]
+            if ($activeVariableTagFilter.length) {
+                currentVariable.tags = [...$activeVariableTagFilter]
             }
 
             createStore("variables", currentVariable, variableId)

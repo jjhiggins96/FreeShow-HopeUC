@@ -286,7 +286,7 @@ const clickActions = {
         else if (obj.contextElem?.classList?.contains("#project_template")) activeRename.set("project_" + id)
         else if (obj.contextElem?.classList?.contains("#video_subtitle")) activeRename.set("subtitle_" + id)
         else if (obj.contextElem?.classList?.contains("#video_marker")) activeRename.set("marker_" + id)
-        else if (id?.includes("category")) activeRename.set("category_" + get(activeDrawerTab) + "_" + data)
+        else if (id?.includes("category")) activeRename.set(id.split("___")[0] + "_" + data)
         else console.error("Missing rename", obj)
     },
     sort_shows: (obj: ObjData) => sort(obj, "shows"),

@@ -2,7 +2,7 @@
     import { onDestroy, onMount } from "svelte"
     import { uid } from "uid"
     import type { Timer } from "../../../../types/Show"
-    import { contentProviderData, events, providerConnections, timers, drawerTabsData } from "../../../stores"
+    import { contentProviderData, events, providerConnections, timers, activeTimerTagFilter } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import { getDateString } from "../../drawer/calendar/calendar"
     import { getTimer, getTimerDynamicValue } from "../../drawer/timers/timers"
@@ -136,8 +136,8 @@
             created = true
 
             // set tag
-            if ($drawerTabsData.functions?.activeSubTab === "timer" && $drawerTabsData.functions?.activeSubmenu) {
-                timer.tags = [$drawerTabsData.functions?.activeSubmenu]
+            if ($activeTimerTagFilter.length) {
+                timer.tags = [...$activeTimerTagFilter]
             }
         }
 

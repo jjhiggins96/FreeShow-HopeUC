@@ -2,8 +2,8 @@
     import { onDestroy, onMount } from "svelte"
     import { dbToLinear, MIN_DB } from "../../../audio/dBUtils"
     import { AudioInputCapture } from "../../../audio/routing/audioInputCapture"
-    import { activeDrawerTab, activePage, audioChannelsData, audioRouting, drawer } from "../../../stores"
-    import { DEFAULT_DRAWER_HEIGHT } from "../../../utils/common"
+    import { audioChannelsData, audioRouting, audioToolView } from "../../../stores"
+    import { openSideTool } from "../../edit/scripts/edit"
     import AudioSidechain from "./AudioSidechain.svelte"
 
     export let channelId: string = ""
@@ -149,11 +149,8 @@
 
     function openAudioMix() {
         if (!preview) return
-        activePage.set("show")
-        activeDrawerTab.set("audio")
-
-        const minHeight = 40
-        if ($drawer.height <= minHeight) drawer.set({ height: $drawer.stored || DEFAULT_DRAWER_HEIGHT, stored: null })
+        audioToolView.set("mixer")
+        openSideTool("audio")
     }
 
     const vertical = preview

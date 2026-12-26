@@ -26,6 +26,8 @@
 
     export let active: string | null
     export let searchValue: string
+    /** hidden, just to keep next/previous verse & actions working when the Bibles page is closed */
+    export let background = false
 
     $: activeScriptureId = active || ""
     $: activeScriptures = [activeScriptureId]
@@ -446,7 +448,16 @@
     // WIP move this?
     // select book & chapter when opening bible show reference
     $: if ($openScripture) setTimeout(openReference, 200)
+    let openAttempts = 0
     function openReference() {
+        // wait for the Bible to load when it was just opened
+        if ($openScripture && previewBibleId && !data[previewBibleId]?.bibleData && !apiError && openAttempts < 100) {
+            openAttempts++
+            setTimeout(openReference, 100)
+            return
+        }
+        openAttempts = 0
+
         if ($openScripture?.book === undefined) {
             openScripture.set(null)
             return
@@ -513,7 +524,9 @@
 
     /// SELECTION ///
 
-    onMount(() => selected.set({ id: "scripture", data: [] }))
+    onMount(() => {
+        if (!background) selected.set({ id: "scripture", data: [] })
+    })
 
     let previousSelection: (number | string)[] = []
     let isSelected = false
@@ -857,11 +870,20 @@
     /// KEYBOARD SHORTCUTS ///
 
     function mouseup(e: any) {
-        if (e.target.closest(".drawer")) return
+        if (e.target.closest(".biblesPage")) return
         if (!contentSearchResults) resetContentSearch()
     }
 
     function keydown(e: KeyboardEvent) {
+        if (background) {
+            // only change verse (when it's still showing)
+            const changeVerse = (e.ctrlKey || e.metaKey) && (e.key === "ArrowLeft" || e.key === "ArrowRight")
+            if (!changeVerse || !isActiveInOutput || e.target?.closest?.(".edit") || $activeEdit.items.length) return
+
+            _moveSelection(e.key === "ArrowLeft", true)
+            return
+        }
+
         if (e.key === "Escape") {
             resetContentSearch()
             return

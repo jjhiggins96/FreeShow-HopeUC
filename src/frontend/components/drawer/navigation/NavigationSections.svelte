@@ -1,6 +1,8 @@
 <script lang="ts">
-    import { onMount } from "svelte"
-    import { activeActionTagFilter, activeDrawerTab, activeEdit, activeVariableTagFilter, activeTimerTagFilter, dictionary, drawerTabsData, labelsDisabled } from "../../../stores"
+    import { getContext, onMount } from "svelte"
+    import type { DrawerTabIds } from "../../../../types/Tabs"
+    import { activeActionTagFilter, activeEdit, activeVariableTagFilter, activeTimerTagFilter, dictionary, drawerTabsData, labelsDisabled } from "../../../stores"
+    import { activeCategoryTab } from "../activeCategoryTab"
     import { translateText } from "../../../utils/language"
     import MaterialDrawerTab from "../MaterialDrawerTab.svelte"
 
@@ -15,6 +17,8 @@
     export let sections: any[]
     export let active: string
 
+    const sectionId = getContext<DrawerTabIds | undefined>("drawerId")
+
     let ready = false
     onMount(() => {
         // give time for any special sub tabs to load (like content providers)
@@ -27,7 +31,7 @@
     }
 
     function setSubTab(tabId: string) {
-        const drawerId = $activeDrawerTab
+        const drawerId = sectionId || $activeCategoryTab
         drawerTabsData.update((a) => {
             a[drawerId] = { activeSubTab: tabId, enabled: a[drawerId]?.enabled !== false }
             return a
@@ -46,7 +50,7 @@
         return false
     }
     function keydown(e: KeyboardEvent) {
-        if ($activeEdit.items.length) return
+        if ($activeEdit.items.length || (sectionId && sectionId !== $activeCategoryTab)) return
         if (e.target?.closest?.(".edit") || !(e.ctrlKey || e.metaKey)) return
 
         const flatSections = sections.flat().filter((a) => !a.hidden)

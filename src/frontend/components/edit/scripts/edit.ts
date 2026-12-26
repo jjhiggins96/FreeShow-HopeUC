@@ -1,7 +1,7 @@
 import { get } from "svelte/store"
 import type { Popups } from "../../../../types/Main"
-import type { DrawerTabIds } from "../../../../types/Tabs"
-import { activeDrawerTab, activePage, activePopup, drawer } from "../../../stores"
+import type { DrawerTabIds, SideTools } from "../../../../types/Tabs"
+import { activeDrawerTab, activePage, activePopup, activeSideTool, audioToolView, drawer, special } from "../../../stores"
 import { hexToRgb } from "../../helpers/color"
 import { setDrawerTabData } from "../../helpers/historyHelpers"
 
@@ -64,27 +64,49 @@ export function parseShadowValue(value): string[] {
 const drawerPages: { [key: string]: DrawerTabIds } = {
     shows: "shows",
     media: "media",
-    audio: "audio",
     overlays: "overlays",
     effects: "overlays",
     templates: "templates",
-    scripture: "scripture",
     calendar: "calendar",
-    functions: "functions",
 
     online: "media",
     media_inputs: "media",
 
-    audio_inputs: "audio",
-
-    action: "calendar",
-
-    actions: "functions",
-    timer: "functions",
-    variables: "functions",
-    scenes: "functions"
+    action: "calendar"
 }
+
+const sideTools: SideTools[] = ["timer", "actions", "audio", "variables", "obs"]
+
+/** open a tab in the tools panel in the right column */
+export function openSideTool(id: SideTools) {
+    activePage.set("show")
+    activeSideTool.set(id)
+    special.update((a) => ({ ...a, sideToolsClosed: false }))
+}
+
+export function openAudio(subTab: string, view: "content" | "mixer" = "content") {
+    setDrawerTabData("audio", subTab)
+    audioToolView.set(view)
+    openSideTool("audio")
+}
+
 export function openDrawer(id: string, openPopup = false) {
+    if (id === "scripture") {
+        activePage.set("scripture")
+        return
+    }
+
+    if (id === "audio" || id === "audio_inputs") {
+        openAudio(id === "audio" ? "all" : "inputs")
+        return
+    }
+
+    if (sideTools.includes(id as SideTools)) {
+        openSideTool(id as SideTools)
+        if (openPopup) activePopup.set((id === "variables" ? "variable" : id) as Popups)
+        return
+    }
+
     activePage.set("show")
 
     // set sub tab
@@ -93,11 +115,8 @@ export function openDrawer(id: string, openPopup = false) {
 
     // first subtab
     if (id === "calendar") id = "event"
-    else if (id === "functions") id = "actions"
-    else if (id === "scripture")
-        id = "" // Object.keys(get(scriptures))[0]
     else if (id === drawerPageId) id = "all"
-    else if (id === "media_inputs" || id === "audio_inputs") id = "inputs"
+    else if (id === "media_inputs") id = "inputs"
 
     if (id) setDrawerTabData(drawerPageId, id)
 
@@ -111,9 +130,7 @@ export function openDrawer(id: string, openPopup = false) {
     if (!openPopup) return
 
     // create new popup
-    let popupId = id
-    if (popupId === "variables") popupId = "variable"
-    activePopup.set(popupId as Popups)
+    activePopup.set(id as Popups)
 }
 
 // ADD NEW

@@ -6,7 +6,7 @@
     import { AudioPlayer } from "../../../audio/audioPlayer"
     import { AudioPlaylist } from "../../../audio/audioPlaylist"
     import { addProjectItem } from "../../../converters/project"
-    import { activePlaylist, activePopup, activeRename, audioFolders, audioPlaylists, drawerTabsData, effectsLibrary, labelsDisabled, media, outLocked, selectAllAudio, selected } from "../../../stores"
+    import { activePlaylist, activePopup, activeRename, audioFolders, audioPlaylists, drawerTabsData, effectsLibrary, labelsDisabled, media, mediaFolders, outLocked, selectAllAudio, selected } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import Icon from "../../helpers/Icon.svelte"
     import T from "../../helpers/T.svelte"
@@ -22,6 +22,7 @@
     import DropArea from "../../system/DropArea.svelte"
     import AudioStreams from "../live/AudioStreams.svelte"
     import Microphones from "../live/Microphones.svelte"
+    import { MEDIA_BIN_ID, mediaBinUpdated } from "../media/mediaBin"
     import Folder from "../media/Folder.svelte"
     import AudioEffect from "./AudioEffect.svelte"
     import AudioFile from "./AudioFile.svelte"
@@ -43,6 +44,16 @@
     $: rootPath = isDefault || playlist ? "" : active !== null ? $audioFolders[active]?.path || "" : ""
     $: path = isDefault || playlist ? "" : rootPath
     $: name = active === "all" ? "category.all" : active === "favourites" ? "category.favourites" : active === "effects_library" ? "category.sound_effects" : rootPath === path ? (active !== "inputs" && active !== "metronome" && active !== null ? $audioFolders[active]?.name || "" : "") : splitPath(path).name
+
+    // files dropped in the media bin can be audio
+    let binVersion = $mediaBinUpdated
+    $: if ($mediaBinUpdated !== binVersion) {
+        binVersion = $mediaBinUpdated
+        if (active === "all") {
+            prevActive = null
+            updateContent()
+        }
+    }
 
     // get list of files & folders
     let prevActive: null | string = null
@@ -70,7 +81,7 @@
             if (active === prevActive) return
             prevActive = active
 
-            requestFiles(Object.values($audioFolders).map((a) => a.path!))
+            requestFiles([...Object.values($audioFolders).map((a) => a.path!), $mediaFolders[MEDIA_BIN_ID]?.path || ""].filter(Boolean))
         } else if (path.length) {
             if (path === prevActive) return
             prevActive = path

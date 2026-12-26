@@ -3,6 +3,7 @@
     import { activeEdit, activePage, activeProfile, activeProject, activeShow, cloudUsers, dictionary, drawSettings, drawTool, os, outputDisplay, outputs, paintCache, profiles, saved, settingsTab, shows } from "../../stores"
     import { getCloudUsers } from "../../utils/cloudSync"
     import { translateText } from "../../utils/language"
+    import { getAccess } from "../../utils/profile"
     import { DEFAULT_DISPLAY_NAME } from "../../utils/SocketHelper"
     import Icon from "../helpers/Icon.svelte"
     import { toggleOutputs } from "../helpers/output"
@@ -115,6 +116,9 @@
             <TopButton id="show" />
             <TopButton id="edit" disabled={editDisabled} />
             <TopButton id="stage" />
+            {#if getAccess("scripture").global !== "none"}
+                <TopButton id="scripture" />
+            {/if}
         </span>
     {/if}
     <span style="width: var(--navigation-width);justify-content: flex-end;">

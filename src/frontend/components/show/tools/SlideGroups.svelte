@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { createEventDispatcher } from "svelte"
     import { uid } from "uid"
     import { activePopup, activeShow, alertMessage, cachedShowsData, fullColors, globalGroupViewEnabled, groups, selected, showsCache, templates } from "../../../stores"
     import { createKeydownHandler } from "../../../utils/clickable"
@@ -17,6 +18,11 @@
     import Center from "../../system/Center.svelte"
     import SelectElem from "../../system/SelectElem.svelte"
     import { getDuplicateGroups, getSlideGroups, mergeDuplicateGroups } from "./groups"
+
+    /** above the slides, instead of a column */
+    export let bar = false
+
+    const dispatch = createEventDispatcher()
 
     $: showId = $activeShow?.id || ""
     $: allShowGroups = getSlideGroups(showId, $showsCache, $cachedShowsData)
@@ -51,7 +57,24 @@
     }
 </script>
 
-<div class="groups">
+<div class="groups" class:bar data-testid={bar ? "arrangement_groups" : undefined}>
+    {#if bar}
+        <div class="barHeader">
+            <p><T id="groups.new_arrangement_tip" /></p>
+            {#if !isLocked && duplicateGroups.length}
+                <MaterialButton title="groups.merge_duplicated_groups" on:click={() => mergeDuplicateGroups(showId, duplicateGroups)}>
+                    <Icon id="autofill" gradient />
+                </MaterialButton>
+            {/if}
+            <MaterialButton isActive={displayGlobalGroups} title="groups.toggle_global_group" on:click={() => globalGroupViewEnabled.set(!$globalGroupViewEnabled)}>
+                <Icon id="groups" white={!displayGlobalGroups} />
+            </MaterialButton>
+            <MaterialButton variant="outlined" icon="check" title="actions.done" on:click={() => dispatch("done")}>
+                <T id="actions.done" />
+            </MaterialButton>
+        </div>
+    {/if}
+
     <div class="groupsScroll">
         <div class="main" style="{showGroups.length ? '' : 'height: 100%;'}{displayGlobalGroups ? 'width: 50%;' : ''}">
             {#if displayGlobalGroups}
@@ -186,20 +209,22 @@
         {/if}
     </div>
 
-    <FloatingInputs round={!(!isLocked && duplicateGroups.length)}>
-        {#if !isLocked && duplicateGroups.length}
-            <MaterialButton title="groups.merge_duplicated_groups" on:click={() => mergeDuplicateGroups(showId, duplicateGroups)}>
-                <Icon id="autofill" gradient />
-                <T id="groups.merge_duplicated_groups" />
+    {#if !bar}
+        <FloatingInputs round={!(!isLocked && duplicateGroups.length)}>
+            {#if !isLocked && duplicateGroups.length}
+                <MaterialButton title="groups.merge_duplicated_groups" on:click={() => mergeDuplicateGroups(showId, duplicateGroups)}>
+                    <Icon id="autofill" gradient />
+                    <T id="groups.merge_duplicated_groups" />
+                </MaterialButton>
+
+                <div class="divider"></div>
+            {/if}
+
+            <MaterialButton isActive={displayGlobalGroups} title="groups.toggle_global_group" on:click={() => globalGroupViewEnabled.set(!$globalGroupViewEnabled)}>
+                <Icon style={displayGlobalGroups ? "" : "opacity: 0.8;"} id="groups" white={!displayGlobalGroups} />
             </MaterialButton>
-
-            <div class="divider"></div>
-        {/if}
-
-        <MaterialButton isActive={displayGlobalGroups} title="groups.toggle_global_group" on:click={() => globalGroupViewEnabled.set(!$globalGroupViewEnabled)}>
-            <Icon style={displayGlobalGroups ? "" : "opacity: 0.8;"} id="groups" white={!displayGlobalGroups} />
-        </MaterialButton>
-    </FloatingInputs>
+        </FloatingInputs>
+    {/if}
 </div>
 
 <style>
@@ -298,5 +323,52 @@
         height: 100%;
         margin: 0 10px;
         background-color: var(--primary-lighter);
+    }
+
+    /* above the slides */
+
+    .groups.bar {
+        height: auto;
+        flex-shrink: 0;
+
+        background-color: var(--primary);
+        border-bottom: 1px solid var(--primary-lighter);
+    }
+    .barHeader {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 10px;
+    }
+    .barHeader p {
+        flex: 1;
+        font-size: 0.9em;
+        opacity: 0.8;
+    }
+    .bar .groupsScroll {
+        flex-direction: column;
+        gap: 6px;
+        height: auto;
+        max-height: 180px;
+        padding: 0 10px 10px;
+    }
+    .bar .main {
+        flex: none;
+        flex-flow: row wrap;
+        align-items: center;
+        width: 100% !important;
+        height: auto !important;
+    }
+    .bar .main h4 {
+        width: 60px;
+        margin: 0;
+        text-align: start;
+    }
+    .bar .slide {
+        min-width: 90px;
+        padding: 0 20px;
+    }
+    .bar .separator {
+        display: none;
     }
 </style>
