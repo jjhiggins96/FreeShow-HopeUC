@@ -13,6 +13,7 @@
     import { checkActionTrigger, getFewestOutputLines, getFewestOutputLinesReveal, getItemWithMostLines, updateOut } from "../helpers/showActions"
     import { _show } from "../helpers/shows"
     import T from "../helpers/T.svelte"
+    import { previewMode, stagedSlide, stageShowSlide } from "../output/preview/slidePreview"
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import Loader from "../main/Loader.svelte"
     import SkeletonSlide from "../slide/SkeletonSlide.svelte"
@@ -97,7 +98,15 @@
     let disableAutoScroll = false
     function slideClick(e: any, index: number) {
         // TODO: duplicate function of "preview:126 - updateOut"
-        if ($outLocked || e.ctrlKey || e.metaKey || e.shiftKey) return
+        if (e.ctrlKey || e.metaKey || e.shiftKey) return
+
+        if ($previewMode) {
+            stageShowSlide(showId, activeLayout, index, projectIndex)
+            if ($focusMode) activeFocus.set({ id: showId, index: projectIndex, type: "show" })
+            return
+        }
+
+        if ($outLocked) return
 
         customActionActivation("slide_click")
 
@@ -340,6 +349,10 @@
         })
     }
 
+    // slide waiting in the preview (preview mode)
+    $: staged = $stagedSlide?.slide
+    $: stagedIndex = staged && staged.id === showId && staged.layout === activeLayout && (projectIndex === -1 || staged.projectIndex === undefined || staged.projectIndex === projectIndex) ? (staged.index ?? -1) : -1
+
     let profile = getAccess("shows")
     $: isLocked = currentShow?.locked || profile.global === "read" || profile[currentShow?.category || ""] === "read"
 
@@ -527,7 +540,7 @@
 
                                 {#if hasMounted && (loaded || i < lazyLoader)}
                                     {#if currentSlide && (mode === "grid" || mode === "groups" || mode === "grouped" || !slide.disabled) && (mode !== "groups" || currentSlide.group !== null || activeSlides[i] !== undefined)}
-                                        <Slide {showId} slide={currentSlide} show={currentShow} {layoutSlides} layoutSlide={slide} index={i} color={slide.color} output={activeSlides[i]} active={activeSlides[i] !== undefined} {endIndex} list={!gridMode} columns={$slidesOptions.columns} icons {altKeyPressed} disableThumbnails={isLessons && !loaded} centerPreview on:click={(e) => slideClick(e, i)} />
+                                        <Slide {showId} slide={currentSlide} show={currentShow} {layoutSlides} layoutSlide={slide} index={i} color={slide.color} output={activeSlides[i]} active={activeSlides[i] !== undefined} staged={stagedIndex === i} {endIndex} list={!gridMode} columns={$slidesOptions.columns} icons {altKeyPressed} disableThumbnails={isLessons && !loaded} centerPreview on:click={(e) => slideClick(e, i)} />
                                     {/if}
                                 {:else}
                                     <SkeletonSlide slide={currentSlide} index={i} color={slide.color} columns={$slidesOptions.columns} active={activeSlides[i] !== undefined} on:click={(e) => slideClick(e, i)} />

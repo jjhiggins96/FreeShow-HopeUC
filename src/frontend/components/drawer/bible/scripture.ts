@@ -6,7 +6,7 @@ import { get } from "svelte/store"
 import { uid } from "uid"
 import { Main } from "../../../../types/IPC/Main"
 import type { BibleContent } from "../../../../types/Scripture"
-import type { Item, Show } from "../../../../types/Show"
+import type { Item, OutSlide, Show } from "../../../../types/Show"
 import { ShowObj } from "../../../classes/Show"
 import { defaultBibleBookNames } from "../../../converters/bebliaBible"
 import { createCategory } from "../../../converters/importHelpers"
@@ -23,6 +23,7 @@ import { history } from "../../helpers/history"
 import { getMediaStyle } from "../../helpers/media"
 import { getAllNormalOutputs, getFirstActiveOutput, setOutput } from "../../helpers/output"
 import { checkName } from "../../helpers/show"
+import { previewMode, stagedSlide } from "../../output/preview/slidePreview"
 
 const SCRIPTURE_API_URL = "https://api.churchapps.org/content/bibles"
 
@@ -293,8 +294,9 @@ export function sortScriptureSelection(selection: (string | number)[]) {
 
 // OUTPUT
 
-export async function playScripture() {
-    if (get(outLocked)) return
+export async function playScripture(skipPreview = false) {
+    const shouldPreview = get(previewMode) && !skipPreview
+    if (get(outLocked) && !shouldPreview) return
 
     const biblesContent = await getActiveScripturesContent()
     if (!biblesContent?.length || !biblesContent[0]) return
@@ -338,8 +340,11 @@ export async function playScripture() {
     const templateId = getScriptureTemplateId()
     const _template = new TemplateHelper(templateId)
 
-    const outputIsScripture = getFirstActiveOutput()?.out?.slide?.id === "temp"
-    if (!outputIsScripture) {
+    if (!shouldPreview) runStartActions()
+    function runStartActions() {
+        const outputIsScripture = getFirstActiveOutput()?.out?.slide?.id === "temp"
+        if (outputIsScripture) return
+
         // trigger action activation
         customActionActivation("scripture_start")
         // trigger template action(s)
@@ -356,28 +361,51 @@ export async function playScripture() {
 
     const [previousSlides, nextSlides] = await Promise.all([getPreviousSlides(), getNextSlides()])
 
-    setOutput("slide", { id: "temp", categoryId, tempItems, previousSlides, nextSlides, attributionString, translations: biblesContent.length, settings, customDynamicValues: slideDynamicValues[0] })
+    const outSlide: OutSlide = { id: "temp", categoryId, tempItems, previousSlides, nextSlides, attributionString, translations: biblesContent.length, settings, customDynamicValues: slideDynamicValues[0] }
+    const templateBackground = getTemplateBackground()
 
-    // track
-    const reference = `${biblesContent[0].book} ${fullReferenceRange || biblesContent[0].chapters[0]}`.trim()
-    biblesContent.forEach((translation) => {
-        if (!translation) return
-        const name = translation.version || ""
-        const apiId = translation.isApi ? get(scriptures)[translation.id]?.id || translation.id || "" : null
-        if (name || apiId) trackScriptureUsage(name, apiId, reference)
-    })
+    if (shouldPreview) {
+        stagedSlide.set({
+            slide: outSlide,
+            background: templateBackground,
+            play: () => {
+                runStartActions()
+                // allow actions to trigger first
+                setTimeout(outputScripture)
+            }
+        })
+        return
+    }
 
-    const templateBackground = _template.getSetting("backgroundPath")
+    outputScripture()
 
-    // play template background
-    if (!templateBackground) return
+    function outputScripture() {
+        setOutput("slide", outSlide)
 
-    // get style (for media "fit")
-    const currentOutput = getFirstActiveOutput()
-    const currentStyle = get(styles)[currentOutput?.style || ""] || {}
+        // track
+        const reference = `${biblesContent![0].book} ${fullReferenceRange || biblesContent![0].chapters[0]}`.trim()
+        biblesContent!.forEach((translation) => {
+            if (!translation) return
+            const name = translation.version || ""
+            const apiId = translation.isApi ? get(scriptures)[translation.id]?.id || translation.id || "" : null
+            if (name || apiId) trackScriptureUsage(name, apiId, reference)
+        })
 
-    const mediaStyle = getMediaStyle(get(media)[templateBackground], currentStyle)
-    setOutput("background", { path: templateBackground, loop: true, muted: true, ...mediaStyle })
+        // play template background
+        if (templateBackground) setOutput("background", templateBackground)
+    }
+
+    function getTemplateBackground() {
+        const path = _template.getSetting("backgroundPath")
+        if (!path) return null
+
+        // get style (for media "fit")
+        const currentOutput = getFirstActiveOutput()
+        const currentStyle = get(styles)[currentOutput?.style || ""] || {}
+
+        const mediaStyle = getMediaStyle(get(media)[path], currentStyle)
+        return { path, loop: true, muted: true, ...mediaStyle }
+    }
 
     ///
 

@@ -396,6 +396,7 @@
     }
 
     let playWhenLoaded = false
+    let playDirectly = false // skip preview mode when triggered by e.g. an action/remote
     async function openVerse(verseNumbers?: (number | string)[][]) {
         verseNumbers = verseNumbers?.length ? verseNumbers : activeReference.verses.length ? activeReference.verses : [[1]]
         activeReference.verses = verseNumbers
@@ -424,8 +425,10 @@
             })
         }
 
-        if (playWhenLoaded) setTimeout(playScripture)
+        const skipPreview = playDirectly
+        if (playWhenLoaded) setTimeout(() => playScripture(skipPreview))
         playWhenLoaded = false
+        playDirectly = false
     }
 
     // update active reference
@@ -452,6 +455,7 @@
         resetContentSearch()
 
         if ($openScripture.play) playWhenLoaded = true
+        playDirectly = !!$openScripture.skipPreview
 
         let verses = $openScripture.verses
         if (!Array.isArray(verses)) verses = [[1]]
@@ -932,15 +936,15 @@
 
         // go to next/previous verse
         let left = e.key.includes("Left")
-        _moveSelection(left)
+        _moveSelection(left, true)
     }
 
     /// MOVE SELECTION ///
 
     let chapterLengths: { [key: number]: number } = {}
-    $: if ($activeTriggerFunction === "scripture_next") _moveSelection(false)
-    $: if ($activeTriggerFunction === "scripture_previous") _moveSelection(true)
-    async function _moveSelection(moveLeft: boolean) {
+    $: if ($activeTriggerFunction === "scripture_next") _moveSelection(false, true)
+    $: if ($activeTriggerFunction === "scripture_previous") _moveSelection(true, true)
+    async function _moveSelection(moveLeft: boolean, skipPreview = false) {
         if (!activeReference.book) return
 
         // WIP this seems like duplicated code
@@ -965,7 +969,7 @@
 
                     await wait(1) // this fixes API next not changing selection
                     openVerse([newSelection])
-                    if (isActiveInOutput) setTimeout(playScripture)
+                    if (isActiveInOutput) setTimeout(() => playScripture(skipPreview))
                     return
                 } else if (newIndex < 0 || newIndex + selectionCount - 1 >= splittedVerses.length) {
                     // Need to move to next/previous chapter or book
@@ -1006,7 +1010,7 @@
 
         openBook(newSelection.book, newSelection.chapters, [newSelection.verses])
 
-        if (isActiveInOutput) setTimeout(playScripture)
+        if (isActiveInOutput) setTimeout(() => playScripture(skipPreview))
     }
 
     $: reference = getReference({ data, activeReference })
@@ -1277,7 +1281,7 @@
             </MaterialButton>
         {/if}
 
-        <MaterialButton disabled={$outLocked} title={isActiveInOutput ? "preview._update [Ctrl+R]" : "menu._title_display"} on:click={playScripture}>
+        <MaterialButton disabled={$outLocked} title={isActiveInOutput ? "preview._update [Ctrl+R]" : "menu._title_display"} on:click={() => playScripture()}>
             <Icon size={isActiveInOutput ? 1.1 : 1.3} id={isActiveInOutput ? "refresh" : "play"} white={!isActiveInOutput} />
         </MaterialButton>
 

@@ -6,7 +6,7 @@ import { OUTPUT } from "../../../types/Channels"
 import { Main } from "../../../types/IPC/Main"
 import type { Variable } from "../../../types/Main"
 import type { ProjectShowRef } from "../../../types/Projects"
-import type { Item, LayoutRef, OutSlide, Show, Slide, SlideAction, SlideData } from "../../../types/Show"
+import type { Item, LayoutRef, OutBackground, OutSlide, Show, Slide, SlideAction, SlideData } from "../../../types/Show"
 import { clearAudio } from "../../audio/audioFading"
 import { AudioMicrophone } from "../../audio/audioMicrophone"
 import { AudioPlayer } from "../../audio/audioPlayer"
@@ -312,6 +312,74 @@ function randomNumber(end: number) {
     return Math.floor(Math.random() * end)
 }
 
+// the background a slide will output: from the layout, the slide itself, or a previous slide ("ghost")
+export async function getSlideBackground(showId: string, index: number, layout: LayoutRef[], outputId: string): Promise<OutBackground | null> {
+    const data = layout[index]?.data
+    if (!data) return null
+
+    let background = data.background || null
+
+    // get slide background
+    let isSlideBg = false
+    if (!background) {
+        const showSlide: Slide = _show(showId).slides([layout[index].id]).get()?.[0]
+        if (showSlide?.settings?.backgroundImage) {
+            background = showSlide.settings.backgroundImage
+            isSlideBg = true
+        }
+        // WIP remove layout ghost bg after actual slide bg (we don't need ghosts for slide backgrounds)
+    }
+
+    // get ghost background
+    if (!background) {
+        layout.forEach((a, i) => {
+            if (i <= index && !a.data.disabled) {
+                if (slideHasAction(a.data?.actions, "clear_background")) background = null
+                else if (a.data.background) background = a.data.background
+
+                const showMedia = _show(showId).get("media")?.[a.data.background || ""]
+                if (showMedia && (showMedia?.loop === false || showMedia?.videoType === "foreground")) background = null
+            }
+        })
+    }
+
+    if (!background || (!isSlideBg && !_show(showId).get("media")?.[background])) return null
+
+    const bg = isSlideBg ? { path: background } : _show(showId).get("media")[background]
+    const bgPath = bg?.path || bg?.id
+    const extension = getExtension(bgPath)
+    const type = bg.type || (get(playerVideos)[bgPath] ? "player" : getMediaType(extension))
+    const m = type === "video" || type === "image" || type === "media" ? await getMedia(bgPath) : { path: bgPath, data: clone(get(media)[bgPath]) }
+    if (!bg || !m) return null
+
+    const name = bg.name || get(playerVideos)[bgPath]?.name || removeExtension(getFileName(m.path))
+
+    const outputStyle = get(styles)[get(outputs)[outputId]?.style || ""]
+    const mediaStyle = getMediaStyle(m.data, outputStyle)
+    mediaStyle.fit = m.data?.fit || ""
+    delete mediaStyle.fitOptions
+
+    // WIP getMediaLayerType - use what is set in show only
+    // const mediaType = getMediaLayerType(media.path, mediaStyle)
+    const loop = bg.loop !== false
+    const muted = bg.muted !== false
+
+    // player videos on a slide are treated as background, so we don't clear slide layers
+    const isStandalone = type === "player" ? false : bg.videoType ? bg.videoType === "foreground" : mediaStyle.videoType === "foreground"
+
+    return {
+        name,
+        type,
+        path: m.path,
+        cameraGroup: bg.cameraGroup || "",
+        id: bg.id || m.path, // path = cameras
+        loop,
+        muted,
+        ...mediaStyle,
+        isStandalone
+    }
+}
+
 export function updateOut(showId: string, index: number, layout: LayoutRef[], extra = true, specificOutputId = "", actionTimeout = 10) {
     if (get(activePage) !== "edit") activeEdit.set({ slide: index, items: [] })
 
@@ -354,76 +422,13 @@ export function updateOut(showId: string, index: number, layout: LayoutRef[], ex
     outputIds.map(activateActions)
 
     async function activateActions(outputId: string) {
-        let background = data.background || null
-
-        // get slide background
-        let isSlideBg = false
-        if (!background) {
-            const showSlide: Slide = _show(showId).slides([layout[index].id]).get()?.[0]
-            if (showSlide?.settings?.backgroundImage) {
-                background = showSlide.settings.backgroundImage
-                isSlideBg = true
-            }
-            // WIP remove layout ghost bg after actual slide bg (we don't need ghosts for slide backgrounds)
-        }
-
-        // get ghost background
-        if (!background) {
-            layout.forEach((a, i) => {
-                if (i <= index && !a.data.disabled) {
-                    if (slideHasAction(a.data?.actions, "clear_background")) background = null
-                    else if (a.data.background) background = a.data.background
-
-                    const showMedia = _show(showId).get("media")?.[a.data.background || ""]
-                    if (showMedia && (showMedia?.loop === false || showMedia?.videoType === "foreground")) background = null
-                }
-            })
-        }
-
         // nextTimer - start next slide timer immediately before any awaits
         nextSlideTimers(outputId)
 
         // background
-        if (background && (isSlideBg || _show(showId).get("media")?.[background])) {
-            const bg = isSlideBg ? { path: background } : _show(showId).get("media")[background]
-            const outputBg = get(outputs)[outputId]?.out?.background
-            const bgPath = bg?.path || bg?.id
-            const extension = getExtension(bgPath)
-            const type = bg.type || (get(playerVideos)[bgPath] ? "player" : getMediaType(extension))
-            const m = type === "video" || type === "image" || type === "media" ? await getMedia(bgPath) : { path: bgPath, data: clone(get(media)[bgPath]) }
-
-            if (bg && m && m.path !== outputBg?.path) {
-                const name = bg.name || get(playerVideos)[bgPath]?.name || removeExtension(getFileName(m.path))
-
-                const outputStyle = get(styles)[get(outputs)[outputId]?.style || ""]
-                const mediaStyle = getMediaStyle(m.data, outputStyle)
-                mediaStyle.fit = m.data?.fit || ""
-                delete mediaStyle.fitOptions
-
-                // WIP getMediaLayerType - use what is set in show only
-                // const mediaType = getMediaLayerType(media.path, mediaStyle)
-                const loop = bg.loop !== false
-                const muted = bg.muted !== false
-
-                // player videos on a slide are treated as background, so we don't clear slide layers
-                const isStandalone = type === "player" ? false : bg.videoType ? bg.videoType === "foreground" : mediaStyle.videoType === "foreground"
-
-                const bgData = {
-                    name,
-                    type,
-                    path: m.path,
-                    cameraGroup: bg.cameraGroup || "",
-                    id: bg.id || m.path, // path = cameras
-                    loop,
-                    muted,
-                    ...mediaStyle,
-                    isStandalone,
-                    bindings
-                }
-
-                setOutput("background", bgData, false, outputId)
-            }
-        }
+        const outputBg = get(outputs)[outputId]?.out?.background
+        const background = await getSlideBackground(showId, index, layout, outputId)
+        if (background && background.path !== outputBg?.path) setOutput("background", { ...background, bindings }, false, outputId)
 
         // mics
         if (data.mics) {

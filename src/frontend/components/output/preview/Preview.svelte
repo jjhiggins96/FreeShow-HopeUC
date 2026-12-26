@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { onMount } from "svelte"
     import { actions, activePage, activePopup, activeShow, activeTimers, contextActive, groups, guideActive, isOptimizedMode, outLocked, outputs, overlayTimers, playingAudio, playingMetronome, resized, slideTimers, special } from "../../../stores"
     import { DEFAULT_WIDTH, isDarkTheme } from "../../../utils/common"
     import { formatSearch } from "../../../utils/search"
@@ -25,6 +26,8 @@
     import ClearButtons from "./ClearButtons.svelte"
     import IcecastStatus from "./IcecastStatus.svelte"
     import MultiOutputs from "./MultiOutputs.svelte"
+    import SlidePreview from "./SlidePreview.svelte"
+    import { previewMode } from "./slidePreview"
     import SpotifyController from "./SpotifyController.svelte"
 
     $: allActiveOutputs = getActiveOutputs($outputs, true, true, true)
@@ -246,12 +249,32 @@
 
     const light = !isDarkTheme()
     $: isOptimized = $isOptimizedMode
+
+    // preview mode: place the preview & live output side by side if there's not enough height (e.g. drawer opened on a laptop)
+    let mainElem: HTMLElement | undefined
+    let availableHeight = 0
+    let mainWidth = 0
+    onMount(() => {
+        const parent = mainElem?.parentElement
+        if (!parent) return
+
+        const observer = new ResizeObserver(() => {
+            availableHeight = parent.clientHeight - (mainElem?.offsetTop || 0)
+            mainWidth = mainElem?.clientWidth || 0
+        })
+        observer.observe(parent)
+        return () => observer.disconnect()
+    })
+    $: compact = $previewMode && enablePreview && $activePage === "show" && availableHeight > 0 && availableHeight < mainWidth * 1.125 + 250
+
     $: isSplitted = $resized.rightPanel > DEFAULT_WIDTH * 1.8
 </script>
 
 <svelte:window on:keydown={keydown} />
 
-<div id="previewArea" class="main">
+<div id="previewArea" class="main" class:compact bind:this={mainElem}>
+    <SlidePreview />
+
     {#if enablePreview}
         <div class="top">
             <MaterialButton class="hide" icon="hide" style="z-index: 2;" title="preview._hide_preview" on:click={() => (enablePreview = false)} />
@@ -308,6 +331,40 @@
         flex: 1;
         min-width: 50%;
         position: relative;
+    }
+
+    .main.compact {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-content: start;
+    }
+    .main.compact > :global(*) {
+        grid-column: 1 / -1;
+        min-width: 0;
+    }
+    .main.compact :global(.slidePreview) {
+        display: contents;
+    }
+    .main.compact :global(.slidePreview > *) {
+        grid-column: 1 / -1;
+    }
+    .main.compact :global(.slidePreview > .screen) {
+        grid-column: 1;
+        grid-row: 2;
+        align-self: start;
+    }
+    .main.compact :global(.slidePreview > .goLive) {
+        grid-row: 3;
+    }
+    .main.compact :global(.slidePreview > .liveLabel) {
+        display: none;
+    }
+    .main.compact > .top {
+        grid-column: 2;
+        grid-row: 2;
+        outline: 2px solid #e02020;
+        outline-offset: -2px;
+        z-index: 1;
     }
 
     .top {

@@ -1,0 +1,226 @@
+<script lang="ts">
+    import { onDestroy } from "svelte"
+    import type { OutData } from "../../../../types/Output"
+    import { activeEdit, activePage, activeShow, media, outLocked, outputs, overlays, showsCache, styles, templates } from "../../../stores"
+    import Icon from "../../helpers/Icon.svelte"
+    import { getResolution } from "../../helpers/output"
+    import { getLayoutRef } from "../../helpers/show"
+    import { _show } from "../../helpers/shows"
+    import T from "../../helpers/T.svelte"
+    import MaterialButton from "../../inputs/MaterialButton.svelte"
+    import { getStyleResolution } from "../../slide/getStyleResolution"
+    import Output from "../Output.svelte"
+    import { getPreviewOutputId, getStagedOut, goLive, isSameSlide, locateStaged, previewMode, stagedSlide, stageShowSlide, togglePreviewMode } from "./slidePreview"
+
+    // EDIT: always preview the slide being edited
+
+    $: isEditingShow = $previewMode && $activePage === "edit" && !$activeEdit.id && ($activeEdit.type || "show") === "show"
+    $: editShowId = $activeShow?.id || $activeEdit.showId || ""
+    $: editSlide = isEditingShow && $showsCache[editShowId] ? getEditSlide(editShowId, $activeEdit.slide) : null
+    function getEditSlide(showId: string, index: number | null | undefined) {
+        const slideId = getLayoutRef(showId)[index ?? -1]?.id
+        if (!slideId) return null
+        return { showId, layout: $showsCache[showId].settings.activeLayout, index: index!, slideId }
+    }
+
+    let previousEditKey = ""
+    $: editKey = editSlide ? JSON.stringify(editSlide) : ""
+    $: if (editKey !== previousEditKey || (editKey && !$stagedSlide)) {
+        previousEditKey = editKey
+        if (editSlide) stageShowSlide(editSlide.showId, editSlide.layout, editSlide.index)
+    }
+
+    // PREVIEW CONTENT
+
+    let outputId = ""
+    let previewOut: OutData | null = null
+    let refresh = 0
+    let previousContent = ""
+
+    let updateId = 0
+    let timeout: NodeJS.Timeout | null = null
+    $: queueUpdate($stagedSlide, $showsCache, $outputs, $overlays, $media, $templates)
+    function queueUpdate(..._updaters: any[]) {
+        if (timeout) clearTimeout(timeout)
+        timeout = setTimeout(update, 50)
+    }
+    onDestroy(() => {
+        updateId++
+        if (timeout) clearTimeout(timeout)
+    })
+
+    async function update() {
+        const currentId = ++updateId
+        const staged = $stagedSlide ? locateStaged($stagedSlide) : null
+        // slide has been moved or deleted
+        if (staged !== $stagedSlide) {
+            stagedSlide.set(staged)
+            return
+        }
+
+        outputId = getPreviewOutputId(staged)
+        if (!staged) {
+            previewOut = null
+            return
+        }
+
+        const out = await getStagedOut(staged, outputId)
+        if (currentId !== updateId) return
+
+        // output content does not update by itself when a slide is edited
+        const slide = staged.slideId ? _show(staged.slide.id).slides([staged.slideId]).get()?.[0] : null
+        const content = JSON.stringify([staged.slide, slide, out.overlays?.map((id) => $overlays[id])])
+        if (content !== previousContent) refresh++
+        previousContent = content
+
+        previewOut = { ...out, refresh }
+    }
+
+    $: resolution = getResolution(null, [$outputs, $styles], false, outputId, previewOut?.scene?.style)
+    $: isUpdate = isSameSlide($stagedSlide?.slide, $outputs[outputId]?.out?.slide)
+</script>
+
+<div class="slidePreview" class:enabled={$previewMode}>
+    <MaterialButton style="width: 100%;padding: 6px 10px;justify-content: space-between;border-radius: 0;" title="slide_preview.toggle_tip" on:click={togglePreviewMode}>
+        <span class="label"><Icon id="eye" size={1.1} white={!$previewMode} /><T id="slide_preview.preview_first" /></span>
+        <span class="switch" class:on={$previewMode}><T id={$previewMode ? "slide_preview.on" : "slide_preview.off"} /></span>
+    </MaterialButton>
+
+    {#if $previewMode}
+        <div class="screen" data-testid="slide_preview" style="aspect-ratio: {resolution.width}/{resolution.height};">
+            {#if $stagedSlide && previewOut}
+                {#key outputId}
+                    <Output {outputId} style={getStyleResolution(resolution, resolution.width, resolution.height, "fit")} outOverride={previewOut} mirror />
+                {/key}
+
+                {#if !editSlide}
+                    <div class="discard">
+                        <MaterialButton icon="close" style="padding: 6px;background-color: rgb(0 0 0 / 0.6);" title="slide_preview.discard" on:click={() => stagedSlide.set(null)} />
+                    </div>
+                {/if}
+            {:else}
+                <p class="empty"><T id="slide_preview.empty" /></p>
+            {/if}
+        </div>
+
+        <button class="goLive" data-testid="slide_preview_go_live" disabled={!$stagedSlide || $outLocked} on:click={goLive}>
+            <T id={isUpdate ? "slide_preview.update_live" : "slide_preview.go_live"} />
+        </button>
+
+        <p class="liveLabel"><span class="dot" /><T id="slide_preview.live" /></p>
+    {/if}
+</div>
+
+<style>
+    .slidePreview {
+        display: flex;
+        flex-direction: column;
+        background-color: var(--primary-darker);
+        border-bottom: 1px solid var(--primary-lighter);
+    }
+    .slidePreview.enabled {
+        border-bottom: none;
+    }
+
+    .label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .switch {
+        padding: 1px 8px;
+        border-radius: 10px;
+        border: 1px solid var(--primary-lighter);
+        font-size: 0.8em;
+        font-weight: bold;
+        opacity: 0.7;
+    }
+    .switch.on {
+        background-color: var(--preview-green);
+        border-color: var(--preview-green);
+        color: white;
+        opacity: 1;
+    }
+
+    .slidePreview {
+        --preview-green: #1e8a3c;
+    }
+
+    .screen {
+        position: relative;
+        width: 100%;
+        background-color: black;
+        outline: 2px solid var(--preview-green);
+        outline-offset: -2px;
+        overflow: hidden;
+    }
+    .screen :global(.main) {
+        width: 100%;
+        pointer-events: none;
+    }
+    /* keep the outline visible above the content */
+    .screen::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border: 2px solid var(--preview-green);
+        pointer-events: none;
+        z-index: 2;
+    }
+
+    .discard {
+        position: absolute;
+        top: 6px;
+        inset-inline-end: 6px;
+        z-index: 3;
+    }
+
+    .empty {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px;
+        text-align: center;
+        white-space: normal;
+        color: white;
+        opacity: 0.6;
+    }
+
+    .goLive {
+        width: 100%;
+        min-height: 44px;
+        border: none;
+        background-color: var(--preview-green);
+        color: white;
+        font-family: inherit;
+        font-size: 1.2em;
+        font-weight: bold;
+        letter-spacing: 1px;
+        cursor: pointer;
+    }
+    .goLive:hover:not(:disabled) {
+        filter: brightness(1.15);
+    }
+    .goLive:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+    }
+
+    .liveLabel {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 10px;
+        font-size: 0.8em;
+        font-weight: bold;
+    }
+    .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background-color: #e02020;
+    }
+</style>

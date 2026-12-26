@@ -15,6 +15,7 @@
     import T from "../helpers/T.svelte"
     import { joinTime, secondsToTime } from "../helpers/time"
     import { clearSlide } from "../output/clear"
+    import { previewMode, stageShowSlide } from "../output/preview/slidePreview"
     import { getTextSnippet, highlightText } from "../quicksearch/searchHighlight"
     import HiddenInput from "./HiddenInput.svelte"
     import MaterialButton from "./MaterialButton.svelte"
@@ -148,7 +149,15 @@
 
     async function doubleClick(e: ClickEvent) {
         if (type === "show_placeholder") return
-        if (editActive || $outLocked || e.detail.target.closest("input")) return
+        if (editActive || e.detail.target.closest("input")) return
+
+        if ($previewMode && type === "show") {
+            const firstSlide = $showsCache[id]?.settings ? getLayoutRef(id).findIndex((a) => !a.data.disabled) : -1
+            if (firstSlide > -1) stageShowSlide(id, $showsCache[id].settings.activeLayout, firstSlide)
+            return
+        }
+
+        if ($outLocked) return
 
         let outputId: string = getActiveOutputs($outputs, false, true, true)[0]
         let currentOutput = $outputs[outputId] || {}
