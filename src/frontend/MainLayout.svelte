@@ -4,6 +4,7 @@
     import DrawTabs from "./components/draw/DrawTabs.svelte"
     import Navigation from "./components/edit/Navigation.svelte"
     import LazyLoad from "./components/helpers/LazyLoad.svelte"
+    import { initMediaBin } from "./components/drawer/media/mediaBin"
     import ChatWidget from "./components/chat/ChatWidget.svelte"
     import ProfileChangerMenu from "./components/main/ProfileChangerMenu.svelte"
     import ServiceClearAll from "./components/main/ServiceClearAll.svelte"
@@ -21,6 +22,7 @@
     import { DEFAULT_WIDTH } from "./utils/common"
 
     initServiceMode()
+    if (!$currentWindow) initMediaBin()
 
     $: page = $activePage
     $: isWindows = !$currentWindow && $os.platform === "win32"
@@ -134,7 +136,6 @@
     {#if $ai.enabled}
         <AiFloating />
     {/if}
-
 </div>
 
 <style>

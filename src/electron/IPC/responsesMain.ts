@@ -25,6 +25,7 @@ import { ContentProviderRegistry } from "../contentProviders/ContentProviderRegi
 import { deleteBackup, getBackups, restoreFiles } from "../data/backup"
 import { getLocalIPs } from "../data/bonjour"
 import { checkIfMediaDownloaded, downloadLessonsMedia, downloadMedia } from "../data/downloadMedia"
+import { addToMediaBin, getMediaBinPath, removeFromMediaBin } from "../data/mediaBin"
 import { save } from "../data/save"
 import { _store, appDataPath, config, createStores, getStore, getStoreValue, setStoreValue } from "../data/store"
 import { captureSlide, doesMediaExist, getThumbnail, getThumbnailFolderPath, pdfToImage, saveImage } from "../data/thumbnails"
@@ -189,6 +190,9 @@ export const mainResponses: MainResponses = {
     [Main.SET_MEDIA_FOLDER_PATH]: (data) => setMediaSyncFolderPath(data),
     [Main.GET_SIMILAR]: (data) => getSimularPaths(data),
     [Main.BUNDLE_MEDIA_FILES]: (data) => bundleMediaFiles(data),
+    [Main.GET_MEDIA_BIN_PATH]: () => getMediaBinPath(),
+    [Main.ADD_TO_MEDIA_BIN]: (data) => addToMediaBin(data.files),
+    [Main.REMOVE_FROM_MEDIA_BIN]: (data) => removeFromMediaBin(data.paths),
     [Main.MEDIA_FOLDER_COPY]: (data) => addToMediaFolder(data.paths),
     [Main.READ_BIBLES_FOLDER]: () => readBiblesFolder(),
     [Main.FILE_INFO]: (data) => getFileInfo(data),
