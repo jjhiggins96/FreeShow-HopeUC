@@ -60,10 +60,6 @@
             • <T id="about.mail" />
             <Link url="mailto:dev@freeshow.app">dev@freeshow.app</Link>
         </div> -->
-        <div>
-            • <T id="about.support" />!
-            <Link url="https://churchapps.org/partner#give">churchapps.org/partner</Link>
-        </div>
     </div>
 
     <hr />

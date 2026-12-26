@@ -592,7 +592,7 @@ const menubarItems = [
     { id: "export_more", name: "actions.export", icon: "export" },
     { id: "history", name: "popup.history", icon: "history", aliases: ["-Undo"] },
     { id: "shortcuts", name: "popup.shortcuts", icon: "shortcut", aliases: ["-Keyboard"] },
-    { id: "about", name: "popup.about", icon: "info", aliases: ["-Report", "-Bug", "-Issue", "-Contact", "-Email", "-Translate", "-Donate"] },
+    { id: "about", name: "popup.about", icon: "info", aliases: ["-Report", "-Bug", "-Issue", "-Contact", "-Email", "-Translate"] },
 
     { id: "focus_mode", name: "actions.focus_mode", icon: "focus_mode" },
     { id: "fullscreen", name: "actions.fullscreen", icon: "fullscreen" }

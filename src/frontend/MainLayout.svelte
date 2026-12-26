@@ -6,7 +6,6 @@
     import LazyLoad from "./components/helpers/LazyLoad.svelte"
     import ChatWidget from "./components/chat/ChatWidget.svelte"
     import ProfileChangerMenu from "./components/main/ProfileChangerMenu.svelte"
-    import Tipbar from "./components/main/Tipbar.svelte"
     import ServiceClearAll from "./components/main/ServiceClearAll.svelte"
     import { initServiceMode, serviceMode } from "./components/main/serviceMode"
     import Top from "./components/main/Top.svelte"
@@ -136,7 +135,6 @@
         <AiFloating />
     {/if}
 
-    <Tipbar />
 </div>
 
 <style>
