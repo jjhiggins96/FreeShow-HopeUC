@@ -102,6 +102,7 @@ import { midiInListen } from "../actions/midi"
 import { hidInListen } from "../actions/hid"
 import { createScriptureShow, openActiveInRouteBible } from "../drawer/bible/scripture"
 import { deleteCalendarEvents } from "../drawer/calendar/calendars"
+import { removeFromMediaBin } from "../drawer/media/mediaBin"
 import { startOutputRecording, stopMediaRecorder } from "../drawer/live/recorder"
 import { playPauseGlobal } from "../drawer/timers/timers"
 import { addChords } from "../edit/scripts/chords"
@@ -1751,6 +1752,9 @@ const clickActions = {
             })
             return a
         })
+    },
+    media_bin_remove: (obj: ObjData) => {
+        removeFromMediaBin((obj.sel?.data || []).map((a) => a?.path))
     },
     effects_library_add: (obj: ObjData) => {
         if (!obj.sel) return

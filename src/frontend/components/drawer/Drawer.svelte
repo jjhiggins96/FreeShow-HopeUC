@@ -27,6 +27,7 @@
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import Resizeable from "../system/Resizeable.svelte"
     import Info from "./info/Info.svelte"
+    import MediaBinDropZone from "./media/MediaBinDropZone.svelte"
 
     const minHeight = 40
     const topHeight = 40
@@ -322,10 +323,19 @@
     </div>
 
     <div class="content">
-        <Resizeable id="leftPanelDrawer">
-            <Navigation id={$activeDrawerTab} />
-        </Resizeable>
-        <Content id={$activeDrawerTab} bind:searchValue bind:firstMatch />
+        {#if $activeDrawerTab === "media"}
+            <MediaBinDropZone>
+                <Resizeable id="leftPanelDrawer">
+                    <Navigation id="media" />
+                </Resizeable>
+                <Content id="media" bind:searchValue bind:firstMatch />
+            </MediaBinDropZone>
+        {:else}
+            <Resizeable id="leftPanelDrawer">
+                <Navigation id={$activeDrawerTab} />
+            </Resizeable>
+            <Content id={$activeDrawerTab} bind:searchValue bind:firstMatch />
+        {/if}
         <Resizeable id="rightPanelDrawer" let:width side="right">
             <div class="right" class:row={width > DEFAULT_WIDTH * 1.8}>
                 <Info id={$activeDrawerTab} />

@@ -47,6 +47,7 @@
     import { translateText } from "../../utils/language"
     import { closeContextMenu } from "../../utils/shortcuts"
     import { isOutputRecording } from "../drawer/live/recorder"
+    import { canEditMediaBin, isInMediaBin } from "../drawer/media/mediaBin"
     import { keysToID } from "../helpers/array"
     import Icon from "../helpers/Icon.svelte"
     import { getExtension, getMediaType } from "../helpers/media"
@@ -314,6 +315,9 @@
                 let path = $selected.data[0]?.path || $selected.data[0]?.id
                 enabled = !!$media[path]?.favourite
             }
+        },
+        media_bin_remove: () => {
+            hide = !canEditMediaBin() || !$selected.data.some((a) => isInMediaBin(a?.path))
         },
         effects_library_add: () => {
             let path = $selected.data[0]?.path || $selected.data[0]?.id

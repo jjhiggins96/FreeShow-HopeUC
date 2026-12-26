@@ -13,6 +13,7 @@
     import { countFolderMediaItems } from "../../helpers/media"
     import T from "../../helpers/T.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
+    import { MEDIA_BIN_ID, mediaBinUpdated } from "../media/mediaBin"
     import NavigationSections from "./NavigationSections.svelte"
 
     const profile = getAccess("media")
@@ -20,21 +21,23 @@
 
     $: activeSubTab = $drawerTabsData.media?.activeSubTab || ""
 
-    $: foldersList = keysToID($mediaFolders)
+    $: allFolders = keysToID($mediaFolders)
+    $: foldersList = allFolders.filter((a) => a.id !== MEDIA_BIN_ID)
+    $: binPath = $mediaFolders[MEDIA_BIN_ID]?.path || ""
     $: favoritesListLength = Object.values($media).filter((a) => !a.audio && a.favourite).length
 
     let allCount = 0
     let folderLengths: { [key: string]: number } = {}
-    $: if (foldersList.length) getCounts()
+    $: if (allFolders.length || $mediaBinUpdated) getCounts()
     async function getCounts() {
-        const folderPaths = foldersList.map((a) => a.path || "")
+        const folderPaths = allFolders.map((a) => a.path || "")
         const data = keysToID((await requestMain(Main.READ_FOLDER, { path: folderPaths })) || {})
         const newFolderLengths: { [key: string]: number } = {}
         allCount = 0
 
         folderPaths.forEach((folderPath) => {
             const count = countFolderMediaItems(folderPath, data)
-            newFolderLengths[folderPath] = count.folder + count.video + count.image
+            newFolderLengths[folderPath] = count.folder + count.video + count.image + (folderPath === binPath ? count.audio : 0)
             allCount += count.video + count.image
         })
 
@@ -63,6 +66,7 @@
     let sections: any[] = []
     $: sections = [
         [
+            { id: MEDIA_BIN_ID, label: "media.bin", icon: "media", count: folderLengths[binPath] },
             { id: "all", label: "category.all", icon: "all", count: allCount },
             { id: "favourites", label: "category.favourites", icon: "star", count: favoritesListLength, hidden: !favoritesListLength && activeSubTab !== "favourites" }
         ],
