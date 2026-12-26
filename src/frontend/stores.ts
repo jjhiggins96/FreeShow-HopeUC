@@ -199,7 +199,6 @@ export const popupData: Writable<any> = writable({})
 export const shownTips: Writable<string[]> = writable([])
 export const previousShow: Writable<any> = writable(null)
 export const projectToolSize: Writable<number> = writable(150)
-export const forceClock: Writable<boolean> = writable(false)
 export const lastSavedCache: Writable<any> = writable(null)
 export const openScripture: Writable<any> = writable(null)
 export const deletedShows: Writable<{ name: string; id: string }[]> = writable([])
@@ -462,7 +461,6 @@ export const $ = {
     alertMessage,
     previousShow,
     projectToolSize,
-    forceClock,
     os,
     undoHistory,
     redoHistory,

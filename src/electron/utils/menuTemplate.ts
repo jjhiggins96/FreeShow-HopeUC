@@ -64,7 +64,16 @@ export function template(strings: Dictionary): any {
 
     // macOS only, one menu for each settings page: other systems have a settings button in the window.
     // The page names are not known before the language has loaded.
-    const settingsMenus = !isMac || !strings.settings ? [] : settingsTabs.map((id) => ({ label: strings.settings?.[id] || id, submenu: [{ label: strings.main?.open || "Open", click: () => mc(`open_settings_${id}`) }] }))
+    // Looks has no menu of its own, it's an item in the Screens menu.
+    const settingsMenus =
+        !isMac || !strings.settings
+            ? []
+            : settingsTabs
+                  .filter((id) => id !== "looks")
+                  .map((id) => ({
+                      label: strings.settings?.[id] || id,
+                      submenu: [{ label: strings.main?.open || "Open", click: () => mc(`open_settings_${id}`) }, ...(id === "display_settings" ? [{ label: strings.settings?.looks || "Looks", click: () => mc("open_settings_looks") }] : [])]
+                  }))
 
     const helpMenu = {
         label: strings.titlebar?.help || "Help",

@@ -11,6 +11,7 @@
     import Files from "./tabs/Files.svelte"
     import FilesButtons from "./tabs/FilesButtons.svelte"
     import General from "./tabs/General.svelte"
+    import Looks from "./tabs/Looks.svelte"
     import Other from "./tabs/Other.svelte"
     import OtherButtons from "./tabs/OtherButtons.svelte"
     import Outputs from "./tabs/Outputs.svelte"
@@ -36,6 +37,7 @@
 
     const hints = {
         display_settings: "settings.outputs_hint",
+        looks: "looks.hint",
         styles: "settings.styles_hint",
         audio: "settings.audio_hint",
         profiles: "profile.profiles_hint",
@@ -73,7 +75,7 @@
         </div>
     </div>
 
-    <div class="scroll" style={tabId === "audio" && !showGlobalAudioOptions ? "--padding: 20px;" : ""} on:scroll={scroll}>
+    <div class="scroll" style={(tabId === "audio" && !showGlobalAudioOptions) || tabId === "looks" ? "--padding: 20px;" : ""} on:scroll={scroll}>
         {#if tabId === "general"}
             <General />
         {:else if tabId === "display_settings"}
@@ -82,6 +84,8 @@
             {:else}
                 <Outputs />
             {/if}
+        {:else if tabId === "looks"}
+            <Looks />
         {:else if tabId === "styles"}
             <Styles />
         {:else if tabId === "audio"}
