@@ -140,6 +140,39 @@ test("Switches from the main page", async () => {
     await expect.poll(textOnScreens).toBe(1)
 })
 
+test("Text is removed when a live slide is clicked again and cleared right away", async () => {
+    await topTab("Show").click()
+    // (a click takes effect just after the event, so a shorter wait would clear before it)
+    for (const wait of [30, 60, 200, 400]) {
+        await look("Default").click()
+        await main.locator(".grid > .main").first().click()
+        await expect.poll(textOnScreens).toBe(2)
+        await delay(1_000)
+
+        await main.locator(".grid > .main").first().click()
+        await delay(wait)
+        await look("Video wall").click()
+        await expect.poll(textOnScreens, { message: `look after ${wait} ms`, timeout: 3_000 }).toBe(1)
+
+        // comes back while it's still fading out
+        await look("Default").click()
+        await delay(wait)
+        await look("Video wall").click()
+        await delay(wait)
+        await look("Default").click()
+        await delay(1_500)
+        expect(await textOnScreens(), `back after ${wait} ms`).toBe(2)
+
+        await main.locator(".grid > .main").first().click()
+        await delay(wait)
+        await main.keyboard.press("F2")
+        await expect.poll(textOnScreens, { message: `clear after ${wait} ms`, timeout: 3_000 }).toBe(0)
+    }
+    await main.locator(".grid > .main").first().click()
+    await look("Video wall").click()
+    await expect.poll(textOnScreens).toBe(1)
+})
+
 test("Backgrounds can be on one screen only", async () => {
     await main.locator(".drawer #shows").click()
     await main.getByTestId("library_media").click()
@@ -176,8 +209,6 @@ test("Backgrounds can be on one screen only", async () => {
     await topTab("Show").click()
     await main.locator(".grid > .main").first().click()
     await expect.poll(textOnScreens).toBe(2)
-    // a live slide that's clicked again can't be removed while it fades in (also with the clear button)
-    await delay(1_000)
     await look("Video wall").click()
     await expect.poll(textOnScreens).toBe(1)
     await screenshot("main-page")

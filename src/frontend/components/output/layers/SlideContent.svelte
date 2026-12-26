@@ -223,8 +223,26 @@
         return slideHasAutoSizeItem(customTemplate)
     }
 
+    // If an item starts to show while this is fading out, Svelte never finishes removing it, and the text stays on the screen.
+    // So stop the pending update when clearing, and do it again if the slide comes back before it's gone.
+    let stoppedByClearing = false
+    $: if (isClearing) stopPendingUpdate()
+    else if (stoppedByClearing) updateItems()
+    function stopPendingUpdate() {
+        updateGeneration++
+        if (timeout) clearTimeout(timeout)
+        timeout = null
+        onPrecomputeDone = null
+        stoppedByClearing = true
+    }
+    onDestroy(stopPendingUpdate)
+
     let isClearingToEmpty = false
     async function updateItems() {
+        // done when it's no longer clearing
+        if (isClearing) return
+        stoppedByClearing = false
+
         let betweenClearingTransition = transition.between || transition
         if (betweenClearingTransition?.type === "none") betweenClearingTransition.duration = 0
 
@@ -253,6 +271,7 @@
         }
 
         if (isClearingToEmpty) await waitUntilValueIsDefined(() => !isClearingToEmpty, 10, betweenClearingTransition.duration)
+        if (isClearing) return
 
         const forceRemount = refreshCounter !== handledRefreshCounter
         if (forceRemount) handledRefreshCounter = refreshCounter
