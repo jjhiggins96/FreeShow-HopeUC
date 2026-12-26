@@ -4,7 +4,7 @@ import { app, desktopCapturer, screen, shell, systemPreferences } from "electron
 import fs from "fs"
 import os from "os"
 import path from "path"
-import { getMainWindow, isProd, mainWindow, maximizeMain, setGlobalMenu } from ".."
+import { getMainWindow, isProd, mainWindow, maximizeMain, setGlobalMenu, setMenuBarState } from ".."
 import type { MainResponses } from "../../types/IPC/Main"
 import { Main } from "../../types/IPC/Main"
 import { ToMain } from "../../types/IPC/ToMain"
@@ -106,6 +106,7 @@ export const mainResponses: MainResponses = {
     [Main.UPDATE_INSTALL]: () => void installUpdate(),
     [Main.URL]: (data) => openURL(data),
     [Main.LANGUAGE]: (data) => setGlobalMenu(data.strings),
+    [Main.MENU_BAR]: (data) => setMenuBarState(data),
     [Main.GET_PATHS]: () => getPaths(),
     [Main.DATA_PATH]: () => getDataFolderRoot(),
     [Main.UPDATE_DATA_PATH]: (data) => {

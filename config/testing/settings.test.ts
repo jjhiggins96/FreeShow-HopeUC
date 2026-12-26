@@ -87,6 +87,32 @@ test("The update button is in General only", async () => {
     await screenshot("general")
 })
 
+test("The calendar opens from General", async () => {
+    const calendar = main.locator(".settingsCalendar")
+    await tab("General").click()
+    await main.getByText("Open the calendar").click()
+    await expect(calendar.locator(".day.today")).toBeVisible()
+
+    // add an event
+    await calendar.getByText("New calendar event").click()
+    await main.locator(".popup input").first().fill("Christmas service")
+    await main.locator(".popup button", { hasText: "Create" }).click()
+    await expect(main.locator(".popup")).toHaveCount(0)
+    await expect(calendar.locator(".day.today")).toContainText("Christmas service")
+    await screenshot("calendar")
+
+    // scheduled actions
+    await calendar.getByText("Schedule action").first().click()
+    await expect(calendar.locator(".day.today")).not.toContainText("Christmas service")
+    await calendar.locator(".side").getByText("Calendar", { exact: true }).click()
+    await expect(calendar.locator(".day.today")).toContainText("Christmas service")
+
+    // another page closes it
+    await tab("General").click()
+    await expect(calendar).toHaveCount(0)
+    await expect(themeDropdown()).toBeVisible()
+})
+
 test("Changes theme from the dropdown", async () => {
     await themeDropdown().locator(".dropdown-trigger").click()
     await expect(main.locator("li[role=option]")).toHaveText(["Hope UC (black and white)", "Blue", "Charcoal", "Light"])

@@ -120,7 +120,6 @@ import { getMenuTagId, openTagManager, toggleSelectionTags, toggleTagFilter } fr
 import { clearSlide } from "../output/clear"
 import { openSettings } from "../settings/openSettings"
 import { defaultThemes } from "../settings/tabs/defaultThemes"
-import { settingsTabs } from "../../values/tabs"
 import { activeProject } from "./../../stores"
 import type { ContextMenuItem } from "./contextMenus"
 
@@ -155,7 +154,6 @@ const clickActions = {
     },
     // macOS menu bar
     open_settings: () => openSettings(),
-    ...Object.fromEntries(settingsTabs.map((id) => [`open_settings_${id}`, () => openSettings(id)])),
     quit: () => initializeClosing(),
     // view
     focus_mode: () => {
