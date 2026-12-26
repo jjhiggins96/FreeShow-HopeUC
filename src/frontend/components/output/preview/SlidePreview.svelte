@@ -1,15 +1,17 @@
 <script lang="ts">
     import { onDestroy } from "svelte"
     import type { OutData } from "../../../../types/Output"
-    import { activeEdit, activePage, activeShow, media, outLocked, outputs, overlays, showsCache, styles, templates } from "../../../stores"
+    import { activeEdit, activePage, activePopup, activeProfile, activeShow, media, outLocked, outputs, overlays, popupData, showsCache, styles, templates } from "../../../stores"
+    import { getAccess } from "../../../utils/profile"
     import Icon from "../../helpers/Icon.svelte"
     import { getResolution } from "../../helpers/output"
-    import { getLayoutRef } from "../../helpers/show"
+    import { getLayoutRef, isSlideLocked } from "../../helpers/show"
     import { _show } from "../../helpers/shows"
     import T from "../../helpers/T.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
     import { getStyleResolution } from "../../slide/getStyleResolution"
     import Output from "../Output.svelte"
+    import { isTextbox } from "./quickEdit"
     import { getPreviewOutputId, getStagedOut, goLive, isSameSlide, locateStaged, previewMode, stagedSlide, stageShowSlide, togglePreviewMode } from "./slidePreview"
 
     // EDIT: always preview the slide being edited
@@ -76,6 +78,25 @@
         previewOut = { ...out, refresh }
     }
 
+    // QUICK EDIT (scripture can't be edited)
+
+    $: canEdit = canQuickEdit($stagedSlide?.slide.id, $stagedSlide?.slideId, $showsCache, $activeProfile)
+    function canQuickEdit(showId: string | undefined, slideId: string | undefined, ..._updaters: any[]) {
+        const show = showId && slideId ? $showsCache[showId] : null
+        if (!show || show.locked || isSlideLocked(showId!, slideId!)) return false
+
+        const profile = getAccess("shows")
+        if (profile.global === "read" || profile[show.category || ""] === "read") return false
+
+        return !!show.slides?.[slideId!]?.items?.some(isTextbox)
+    }
+
+    function quickEdit() {
+        if (!canEdit || !$stagedSlide) return
+        popupData.set({ showId: $stagedSlide.slide.id, slideId: $stagedSlide.slideId })
+        activePopup.set("quick_edit_slide")
+    }
+
     $: resolution = getResolution(null, [$outputs, $styles], false, outputId, previewOut?.scene?.style)
     $: isUpdate = isSameSlide($stagedSlide?.slide, $outputs[outputId]?.out?.slide)
 </script>
@@ -87,17 +108,20 @@
     </MaterialButton>
 
     {#if $previewMode}
-        <div class="screen" data-testid="slide_preview" style="aspect-ratio: {resolution.width}/{resolution.height};">
+        <div class="screen" class:canEdit data-testid="slide_preview" role="none" on:dblclick={quickEdit} style="aspect-ratio: {resolution.width}/{resolution.height};">
             {#if $stagedSlide && previewOut}
                 {#key outputId}
                     <Output {outputId} style={getStyleResolution(resolution, resolution.width, resolution.height, "fit")} outOverride={previewOut} mirror />
                 {/key}
 
-                {#if !editSlide}
-                    <div class="discard">
+                <div class="tools" role="none" on:dblclick|stopPropagation>
+                    {#if canEdit}
+                        <MaterialButton icon="edit" style="padding: 6px;background-color: rgb(0 0 0 / 0.6);" title="slide_preview.quick_edit_tip" on:click={quickEdit} />
+                    {/if}
+                    {#if !editSlide}
                         <MaterialButton icon="close" style="padding: 6px;background-color: rgb(0 0 0 / 0.6);" title="slide_preview.discard" on:click={() => stagedSlide.set(null)} />
-                    </div>
-                {/if}
+                    {/if}
+                </div>
             {:else}
                 <p class="empty"><T id="slide_preview.empty" /></p>
             {/if}
@@ -169,7 +193,13 @@
         z-index: 2;
     }
 
-    .discard {
+    .screen.canEdit {
+        cursor: pointer;
+    }
+
+    .tools {
+        display: flex;
+        gap: 4px;
         position: absolute;
         top: 6px;
         inset-inline-end: 6px;

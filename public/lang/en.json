@@ -480,6 +480,7 @@
         "outro": "Outro"
     },
     "popup": {
+        "quick_edit_slide": "Quick edit",
         "show": "New show",
         "select_show": "Select show",
         "select_template": "Select template",
@@ -1881,6 +1882,12 @@
         "go_live": "GO LIVE",
         "update_live": "UPDATE LIVE SLIDE",
         "live": "LIVE NOW",
-        "discard": "Remove from preview"
+        "discard": "Remove from preview",
+        "quick_edit_tip": "Quick edit the text (or double-click the preview)",
+        "textbox": "Text box",
+        "save": "Save to preview",
+        "save_tip": "Save without changing the main screen [Ctrl+Enter]",
+        "save_go_live": "Save and go live",
+        "save_update_live": "Save and update live slide"
     }
 }
