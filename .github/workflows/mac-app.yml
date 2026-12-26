@@ -58,18 +58,21 @@ jobs:
     build:
         name: ${{ matrix.name }}
         needs: version
-        runs-on: ${{ matrix.os }}
+        # GitHub is often out of Apple silicon Macs, so both versions are built on Intel
+        runs-on: macos-15-intel
         timeout-minutes: 45
+        env:
+            # the chip to get native modules for
+            npm_config_arch: ${{ matrix.arch }}
+            npm_config_target_arch: ${{ matrix.arch }}
         strategy:
             fail-fast: false
             matrix:
                 include:
                     - name: Apple silicon (M1 or newer)
-                      os: macos-latest
                       arch: arm64
                       artifact: Hope-UC-Studio-Apple-silicon
                     - name: Intel
-                      os: macos-15-intel
                       arch: x64
                       artifact: Hope-UC-Studio-Intel
 
@@ -111,9 +114,12 @@ jobs:
                   cp -R "/tmp/dmg/Hope UC Studio.app" /Applications/
                   hdiutil detach /tmp/dmg
                   codesign --verify --deep --strict --verbose=2 "/Applications/Hope UC Studio.app"
+                  bash scripts/macos/checkArch.sh "/Applications/Hope UC Studio.app" ${{ matrix.arch }}
                   ditto -c -k --sequesterRsrc --keepParent "/Applications/Hope UC Studio.app" "dist/Hope-UC-Studio-mac-${{ matrix.arch }}.zip"
 
+            # an Intel Mac can't open the Apple silicon version, see "Open on Apple silicon"
             - name: Open the app and update it
+              if: matrix.arch == 'x64'
               run: node scripts/macos/smokeTest.js "/Applications/Hope UC Studio.app" "$RUNNER_TEMP/app.png"
 
             - name: Upload installer
@@ -133,6 +139,33 @@ jobs:
                   name: screenshot-${{ matrix.arch }}
                   path: ${{ runner.temp }}/app.png
                   if-no-files-found: ignore
+
+    # Does not hold up publishing, as there may be no Mac free to run it. Check the result before relying on a version.
+    open-apple-silicon:
+        name: Open on Apple silicon
+        needs: build
+        runs-on: macos-latest
+        timeout-minutes: 20
+        continue-on-error: true
+        steps:
+            - name: Check out Git repository
+              uses: actions/checkout@v5
+
+            - name: Install Playwright
+              run: npm install --no-save --ignore-scripts --prefix "$RUNNER_TEMP/tools" "playwright@$(node -p "require('./package-lock.json').packages['node_modules/playwright'].version")"
+
+            - name: Download installer
+              uses: actions/download-artifact@v5
+              with:
+                  name: Hope-UC-Studio-Apple-silicon
+                  path: dist
+
+            - name: Install, open and update the app
+              run: |
+                  hdiutil attach dist/*.dmg -nobrowse -mountpoint /tmp/dmg
+                  cp -R "/tmp/dmg/Hope UC Studio.app" /Applications/
+                  hdiutil detach /tmp/dmg
+                  NODE_PATH="$RUNNER_TEMP/tools/node_modules" node scripts/macos/smokeTest.js "/Applications/Hope UC Studio.app" "$RUNNER_TEMP/app.png"
 
     publish:
         name: Publish
