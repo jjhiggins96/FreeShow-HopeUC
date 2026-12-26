@@ -1,6 +1,6 @@
 import { get } from "svelte/store"
 import type { History, HistoryNew, HistoryTypes } from "../../../types/History"
-import { activePage, activeProject, activeShow, contextActive, historyCacheCount, isDev, outputs, projects, undoHistory } from "../../stores"
+import { activePage, activeProject, activeShow, contextActive, historyCacheCount, isDev, outputs, projects, settingsWindow, undoHistory } from "../../stores"
 import { redoHistory } from "./../../stores"
 import { areObjectsEqual, clone } from "./array"
 import { historyActions } from "./historyActions"
@@ -200,6 +200,8 @@ export function history(obj: History, shouldUndo: null | boolean = null) {
     // TODO: go to location
     if (obj.location!.page === "drawer") {
         // TODO: open drawer
+    } else if (obj.location!.page === "settings" && (shouldUndo === null || get(settingsWindow))) {
+        // keep what is open: this can be changed from other places (like the screen configuration)
     } else if (obj.location!.page !== "none") {
         // this makes more sense
         if ((get(activePage) === "show" || get(activePage) === "edit") && (obj.location!.page === "show" || obj.location!.page === "edit")) {

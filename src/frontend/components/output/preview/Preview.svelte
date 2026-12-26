@@ -343,7 +343,7 @@
         <IcecastStatus />
         <SpotifyController />
         {#if $activePage === "show" && !$focusMode && !$serviceMode}
-            <SideTools {availableHeight} />
+            <SideTools {availableHeight} fill={!compact} />
         {/if}
     {/if}
 </div>
@@ -354,6 +354,11 @@
         flex: 1;
         min-width: 50%;
         position: relative;
+        display: flex;
+        flex-direction: column;
+    }
+    .main > :global(*:not(.fill)) {
+        flex-shrink: 0;
     }
 
     .main.compact {

@@ -21,7 +21,7 @@
     import StageLayouts from "./components/stage/StageLayouts.svelte"
     import Resizeable from "./components/system/Resizeable.svelte"
     import Timeline from "./components/timeline/Timeline.svelte"
-    import { activeDrawerTab, activeEdit, activePage, activeProfile, activeProject, activeShow, activeStage, ai, currentWindow, drawer, editMode, focusMode, loaded, openScripture, os, projectView, resized, settingsWindow, showChangeProfileMenu, showsCache, special } from "./stores"
+    import { activeEdit, activePage, activeProfile, activeProject, activeShow, activeStage, ai, currentWindow, editMode, focusMode, loaded, openScripture, os, projectView, resized, settingsWindow, showChangeProfileMenu, showsCache, special } from "./stores"
     import { DEFAULT_WIDTH } from "./utils/common"
 
     initServiceMode()
@@ -37,8 +37,6 @@
     // keep changing verses with the arrow keys/actions when leaving the Bibles page
     let scriptureUsed = false
     $: if ($openScripture || page === "scripture") scriptureUsed = true
-
-    $: drawerOpen = $loaded && (page === "show" || page === "edit") && $drawer.height > 40
 
     let previousId = ""
     $: if ($activeShow?.id !== previousId) showOpened()
@@ -144,12 +142,6 @@
                         <LazyLoad component={() => import("./components/stage/StageTools.svelte")} show={page === "stage" && !!$activeStage.id} />
                     {/if}
                 </div>
-                {#if drawerOpen}
-                    <!-- info about the selected drawer item (closes with the drawer) -->
-                    <div class="bottomInfo border" class:wide={width > DEFAULT_WIDTH * 1.8} style="height: {$drawer.height - 40}px;">
-                        <DrawerInfo id={$activeDrawerTab} />
-                    </div>
-                {/if}
             </div>
         </Resizeable>
 
@@ -225,20 +217,6 @@
     .right .right {
         min-height: 0;
     }
-    .bottomInfo {
-        display: flex;
-        flex-direction: column;
-        flex-shrink: 0;
-        max-height: 40%;
-    }
-    .bottomInfo.wide :global(.scroll.split) {
-        flex-direction: row-reverse;
-    }
-    .bottomInfo.wide :global(.scroll.split .border) {
-        border-inline-end: 2px solid var(--primary-lighter);
-        overflow-y: auto;
-    }
-
     .drawerInfo {
         position: relative;
         display: flex;

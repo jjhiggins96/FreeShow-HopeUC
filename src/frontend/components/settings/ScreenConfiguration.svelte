@@ -329,7 +329,7 @@
         align-items: center;
         justify-content: center;
         aspect-ratio: 16 / 9;
-        max-height: 280px;
+        max-height: 170px;
         width: 100%;
         margin-bottom: 12px;
 

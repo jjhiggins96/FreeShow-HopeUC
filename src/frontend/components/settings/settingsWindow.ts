@@ -1,6 +1,6 @@
 export type Area = { x: number; y: number; width: number; height: number }
 
-export const DEFAULT_SIZE = { width: 860, height: 600 }
+export const DEFAULT_SIZE = { width: 980, height: 600 }
 const MIN_SIZE = { width: 480, height: 280 }
 
 /** keep the whole window inside of the app */

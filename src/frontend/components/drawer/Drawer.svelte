@@ -1,8 +1,8 @@
 <script lang="ts">
     import { onDestroy } from "svelte"
     import type { DrawerTabIds } from "../../../types/Tabs"
-    import { activeDrawerTab, activeEdit, activeFocus, activePage, activePopup, activeProject, activeShow, activeTriggerFunction, dictionary, drawer, drawerOpenedInEdit, drawerTabsData, focusMode, labelsDisabled, mediaOptions, os, previousShow, projects, quickTextCache, selected, showsCache } from "../../stores"
-    import { DEFAULT_DRAWER_HEIGHT, MENU_BAR_HEIGHT } from "../../utils/common"
+    import { activeDrawerTab, activeEdit, activeFocus, activePage, activePopup, activeProject, activeShow, activeTagFilter, activeTriggerFunction, dictionary, drawer, drawerInfoOpened, drawerOpenedInEdit, drawerTabsData, focusMode, labelsDisabled, mediaOptions, os, previousShow, projects, quickTextCache, resized, selected, showsCache } from "../../stores"
+    import { DEFAULT_DRAWER_HEIGHT, DEFAULT_WIDTH, MENU_BAR_HEIGHT } from "../../utils/common"
     import { startResizing, stopResizing } from "../../utils/cursor"
     import { translateText } from "../../utils/language"
     import { getAccess } from "../../utils/profile"
@@ -13,6 +13,7 @@
     import Content from "../drawer/Content.svelte"
     import LibraryNavigation from "../drawer/LibraryNavigation.svelte"
     import Navigation from "../drawer/Navigation.svelte"
+    import Info from "./info/Info.svelte"
     import { keysToID } from "../helpers/array"
     import { history } from "../helpers/history"
     import { setDrawerTabData } from "../helpers/historyHelpers"
@@ -258,6 +259,23 @@
         setTimeout(() => (searchActive = true))
     }
 
+    // details & options
+
+    const hasInfo = ["shows", "media", "templates"]
+    $: showInfo = $drawerInfoOpened && hasInfo.includes($activeDrawerTab)
+    // the filter can be cleared from here
+    $: if ($activeTagFilter?.length) drawerInfoOpened.set(true)
+
+    function toggleInfo() {
+        const isClosed = height <= minHeight
+        drawerInfoOpened.set(isClosed || !$drawerInfoOpened)
+        if (!$drawerInfoOpened) return
+
+        if (isClosed) click(null)
+        // it might have been dragged closed
+        if (($resized.rightPanelDrawer ?? DEFAULT_WIDTH) < 50) resized.update((a) => ({ ...a, rightPanelDrawer: DEFAULT_WIDTH }))
+    }
+
     const hiddenInFocusMode = ["templates", "calendar"]
 </script>
 
@@ -293,6 +311,12 @@
             {/each}
         </span>
 
+        {#if hasInfo.includes($activeDrawerTab)}
+            <MaterialButton id="drawer_info_button" style="border-radius: 0;border-bottom: 2px solid var(--primary);margin-inline-start: auto;padding: 0.2em 0.8em;" title="tabs.drawer_info" isActive={showInfo && height > minHeight} on:click={toggleInfo}>
+                <Icon id="info" size={1.1} white={!showInfo} />
+            </MaterialButton>
+        {/if}
+
         <input bind:this={searchElem} class:hidden={!searchActive && !searchValue.length} class="search edit drawer_search" type="text" placeholder={translateText("main.search...", $dictionary)} bind:value={searchValue} on:input={search} on:keydown={searchKeydown} use:selectTextOnFocus />
         {#if !searchActive && !searchValue.length}
             <Button class="search" style="border-bottom: 2px solid var(--secondary);" on:click={() => (searchActive = true)} title={translateText("tabs.search_tip [Ctrl+F]")} bold={false}>
@@ -315,7 +339,6 @@
         {/if}
     </div>
 
-    <!-- info is in the right column (MainLayout.svelte) -->
     <div class="content">
         {#if LIBRARY_TABS.includes($activeDrawerTab)}
             <MediaBinDropZone>
@@ -329,6 +352,14 @@
                 <Navigation id={$activeDrawerTab} />
             </Resizeable>
             <Content id={$activeDrawerTab} bind:searchValue bind:firstMatch />
+        {/if}
+
+        {#if showInfo}
+            <Resizeable id="rightPanelDrawer" side="right">
+                <div class="info">
+                    <Info id={$activeDrawerTab} />
+                </div>
+            </Resizeable>
         {/if}
     </div>
 </section>
@@ -411,6 +442,14 @@
         display: flex;
         height: calc(100% - 40px);
         justify-content: space-between;
+    }
+
+    .info {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        overflow: hidden;
     }
 
     @media screen and (max-width: 750px) {
