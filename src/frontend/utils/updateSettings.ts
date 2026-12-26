@@ -171,7 +171,9 @@ export function updateSettings(data: any) {
     }
 
     // theme
-    let currentTheme = get(themes)[data.theme]
+    // a removed (or missing) theme falls back to default
+    if (Object.keys(get(themes)).length && !get(themes)[data.theme]) theme.set("default")
+    let currentTheme = get(themes)[get(theme)]
     if (currentTheme?.colors) {
         // update colors (pre 0.9.2 or 1.4.9)
         const pre092 = currentTheme.colors.secondary?.toLowerCase() === "#e6349c"
