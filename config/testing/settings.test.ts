@@ -69,7 +69,7 @@ test.afterAll(async () => {
 })
 
 test("Lists the settings pages", async () => {
-    await expect(main.locator(".main > button#button")).toHaveText(["General", "Screens", "Styles", "Audio", "Connection", "Files", "Profiles", "Other"])
+    await expect(main.locator(".main > button#button")).toHaveText(["General", "Screens", "Styles", "Audio", "Connection", "Storage", "Profiles", "Other"])
 
     await tab("Screens").click()
     await expect(main.locator("h2", { hasText: "Screens" })).toBeVisible()

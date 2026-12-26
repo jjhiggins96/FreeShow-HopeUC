@@ -69,5 +69,10 @@ export interface DrawerTabs {
 
 export type DrawerTabIds = "shows" | "media" | "overlays" | "audio" | "scripture" | "calendar" | "timers" | "templates" | "functions"
 export type SettingsTabs = "general" | "files" | "display_settings" | "audio" | "styles" | "connection" | "profiles" | "theme" | "ai" | "other" // "calendar"
+
+// "theme" & "ai" are hidden: theme is a dropdown in "general", and Smart features are turned off (see updateSettings.ts)
+// add them back here to show the pages again (also in the macOS menu bar)
+export const settingsTabs: SettingsTabs[] = ["general", "display_settings", "styles", "audio", "connection", "files", "profiles", "other"]
+
 export type TopViews = "show" | "edit" | "reflow" | "draw" | "stage" | "calendar" | "settings"
 export type EditMode = "default" | "chords" | "text_edit"

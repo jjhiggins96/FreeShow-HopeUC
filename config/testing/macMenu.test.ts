@@ -14,7 +14,7 @@ let main: Page
 const folders = [tmp.dirSync({ unsafeCleanup: true }), tmp.dirSync({ unsafeCleanup: true })]
 
 const settingsTitle = () => main.locator("h2", { hasText: "General" })
-const clickMenu = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.getURL().includes("index.html") && w.webContents.send("MAIN", { channel: "MENU", data: "open_settings" })))
+const clickMenu = (id = "open_settings") => app.evaluate(({ BrowserWindow }, data) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.getURL().includes("index.html") && w.webContents.send("MAIN", { channel: "MENU", data })), id)
 
 async function screenshot(name: string) {
     if (!SCREENSHOTS) return
@@ -59,12 +59,19 @@ test("Does nothing while a popup is open", async () => {
 })
 
 test("Opens settings from the menu bar", async () => {
-    await expect(main.locator(".top button[data-title*='Draw' i]")).toBeVisible()
+    await expect(main.locator(".top button[data-title*='Drawing' i]")).toBeVisible()
     await expect(main.locator(".top button[data-title*='Settings' i]")).toHaveCount(0)
 
     await clickMenu()
     await expect(settingsTitle()).toBeVisible()
     await screenshot("mac-settings")
+
+    // each page has its own menu item
+    const pages = { display_settings: "Screens", styles: "Styles", audio: "Audio", connection: "Connection", files: "Storage", profiles: "Profiles", other: "Other", general: "General" }
+    for (const [id, title] of Object.entries(pages)) {
+        await clickMenu(`open_settings_${id}`)
+        await expect(main.locator("h2", { hasText: title })).toBeVisible()
+    }
 
     await main.locator(".top").getByRole("button", { name: "Show" }).click()
     await expect(settingsTitle()).toHaveCount(0)
@@ -75,6 +82,7 @@ test("Stays closed in service mode", async () => {
     await expect(main.locator(".top").getByRole("button", { name: "Stage" })).toHaveCount(0)
 
     await clickMenu()
+    await clickMenu("open_settings_general")
     await delay(500)
     await expect(settingsTitle()).toHaveCount(0)
     await screenshot("mac-service-mode")

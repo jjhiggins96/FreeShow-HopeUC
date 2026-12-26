@@ -2,6 +2,7 @@ import { app } from "electron"
 import { isMac, isProd } from ".."
 import { ToMain } from "../../types/IPC/ToMain"
 import type { Dictionary } from "../../types/Settings"
+import { settingsTabs } from "../../types/Tabs"
 import { sendToMain } from "../IPC/main"
 import { openURL } from "../IPC/responsesMain"
 
@@ -61,6 +62,10 @@ export function template(strings: Dictionary): any {
         ]
     }
 
+    // macOS only, one menu for each settings page: other systems have a settings button in the window.
+    // The page names are not known before the language has loaded.
+    const settingsMenus = !isMac || !strings.settings ? [] : settingsTabs.map((id) => ({ label: strings.settings?.[id] || id, submenu: [{ label: strings.main?.open || "Open", click: () => mc(`open_settings_${id}`) }] }))
+
     const helpMenu = {
         label: strings.titlebar?.help || "Help",
         submenu: [
@@ -73,5 +78,5 @@ export function template(strings: Dictionary): any {
     }
 
     // as Array<(Electron.MenuItemConstructorOptions) | (Electron.MenuItem)>
-    return [...(isMac ? [appMenu] : []), fileMenu, editMenu, viewMenu, helpMenu]
+    return [...(isMac ? [appMenu] : []), fileMenu, editMenu, viewMenu, ...settingsMenus, helpMenu]
 }
