@@ -630,6 +630,7 @@ const popups = [
     //
     { id: "manage_emitters", name: "popup.manage_emitters", icon: "emitter", data: { drawerTab: "actions" } },
     { id: "transition", name: "popup.transition", icon: "transition" },
+    { id: "app_update", name: "app_update.get_latest", icon: "download" },
     // CREATE NEW
     { id: "show", name: "new.show", icon: "add", data: { drawerTab: "shows" }, aliases: ["-Create", "-New song", "-New presentation", "-Create song", "-Create presentation", "timer.create"] },
     { id: "action", name: "new.action", icon: "add", data: { drawerTab: "actions" }, aliases: ["-New macro"] },
@@ -660,7 +661,7 @@ const settings = [
         id: "general",
         name: "settings.general",
         icon: "general",
-        aliases: ["app_update.get_latest", "settings.theme", "settings.language", "settings.use24hClock", "settings.disable_labels", "settings.full_colors", "settings.slide_number_keys", "settings.auto_shortcut_first_letter"]
+        aliases: ["settings.theme", "settings.language", "settings.use24hClock", "settings.disable_labels", "settings.full_colors", "settings.slide_number_keys", "settings.auto_shortcut_first_letter"]
     },
     { id: "display_settings", name: "settings.display_settings", icon: "display_settings", aliases: ["settings.active_style", "settings.output_screen", "settings.always_on_top", "NDI®", "OMT", "WebRTC", "RTMP", "-Livestream", "-Stage", "-HDMI"] },
     {

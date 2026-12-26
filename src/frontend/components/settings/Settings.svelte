@@ -1,10 +1,11 @@
 <script lang="ts">
     import SmartSettings from "../../ai/components/settings/SmartSettings.svelte"
-    import { dictionary, settingsTab } from "../../stores"
+    import { calendarOpen, dictionary, settingsTab } from "../../stores"
     import { translateText } from "../../utils/language"
     import Icon from "../helpers/Icon.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import Tip from "../main/Tip.svelte"
+    import SettingsCalendar from "./SettingsCalendar.svelte"
     import AudioGeneral from "./tabs/AudioGeneral.svelte"
     import AudioRouting from "./tabs/AudioRouting.svelte"
     import Connection from "./tabs/Connection.svelte"
@@ -46,83 +47,87 @@
     let showGlobalAudioOptions = false
 </script>
 
-<main>
-    <div class="title" style={scrolled ? "box-shadow: 2px 2px 4px 5px rgb(0 0 0 / 0.1);" : ""}>
-        <h2>{translateText(`settings.${tabId}`, $dictionary)}</h2>
+{#if $calendarOpen}
+    <SettingsCalendar />
+{:else}
+    <main>
+        <div class="title" style={scrolled ? "box-shadow: 2px 2px 4px 5px rgb(0 0 0 / 0.1);" : ""}>
+            <h2>{translateText(`settings.${tabId}`, $dictionary)}</h2>
 
-        <div style="display: flex;align-items: center;gap: 8px;">
-            {#if hints[tabId]}
-                <Tip type="info" value={translateText(hints[tabId])} style="opacity: 0.7;" hiddenText white />
-            {/if}
+            <div style="display: flex;align-items: center;gap: 8px;">
+                {#if hints[tabId]}
+                    <Tip type="info" value={translateText(hints[tabId])} style="opacity: 0.7;" hiddenText white />
+                {/if}
 
-            {#if tabId === "styles"}
-                <StylesButtons />
-            {:else if tabId === "audio"}
-                <MaterialButton title="create_show.more_options" on:click={() => (showGlobalAudioOptions = !showGlobalAudioOptions)}>
-                    <Icon id="options" white={!showGlobalAudioOptions} />
-                </MaterialButton>
-            {:else if tabId === "profiles"}
-                <ProfilesButtons />
-            {:else if tabId === "theme"}
-                <ThemeButtons />
+                {#if tabId === "styles"}
+                    <StylesButtons />
+                {:else if tabId === "audio"}
+                    <MaterialButton title="create_show.more_options" on:click={() => (showGlobalAudioOptions = !showGlobalAudioOptions)}>
+                        <Icon id="options" white={!showGlobalAudioOptions} />
+                    </MaterialButton>
+                {:else if tabId === "profiles"}
+                    <ProfilesButtons />
+                {:else if tabId === "theme"}
+                    <ThemeButtons />
+                {:else if tabId === "display_settings"}
+                    <MaterialButton title="create_show.more_options" on:click={() => (showGlobalOutputOptions = !showGlobalOutputOptions)}>
+                        <Icon id="options" white={!showGlobalOutputOptions} />
+                    </MaterialButton>
+                {/if}
+            </div>
+        </div>
+
+        <div class="scroll" style={tabId === "audio" && !showGlobalAudioOptions ? "--padding: 20px;" : ""} on:scroll={scroll}>
+            {#if tabId === "general"}
+                <General />
             {:else if tabId === "display_settings"}
-                <MaterialButton title="create_show.more_options" on:click={() => (showGlobalOutputOptions = !showGlobalOutputOptions)}>
-                    <Icon id="options" white={!showGlobalOutputOptions} />
-                </MaterialButton>
+                {#if showGlobalOutputOptions}
+                    <OutputsGeneral />
+                {:else}
+                    <Outputs />
+                {/if}
+            {:else if tabId === "styles"}
+                <Styles />
+            {:else if tabId === "audio"}
+                {#if showGlobalAudioOptions}
+                    <AudioGeneral />
+                {:else}
+                    <AudioRouting />
+                {/if}
+            {:else if tabId === "connection"}
+                <Connection />
+            {:else if tabId === "files"}
+                <Files />
+            {:else if tabId === "profiles"}
+                <Profiles />
+            {:else if tabId === "theme"}
+                <Theme />
+            {:else if tabId === "ai"}
+                <SmartSettings />
+            {:else if tabId === "other"}
+                <Other />
             {/if}
         </div>
-    </div>
 
-    <div class="scroll" style={tabId === "audio" && !showGlobalAudioOptions ? "--padding: 20px;" : ""} on:scroll={scroll}>
-        {#if tabId === "general"}
-            <General />
-        {:else if tabId === "display_settings"}
-            {#if showGlobalOutputOptions}
-                <OutputsGeneral />
-            {:else}
-                <Outputs />
+        <div class="tabs">
+            {#if tabId === "display_settings"}
+                {#if !showGlobalOutputOptions}
+                    <OutputsTabs />
+                {/if}
+            {:else if tabId === "styles"}
+                <StylesTabs />
+            {:else if tabId === "files"}
+                <FilesButtons />
+            {:else if tabId === "profiles"}
+                <ProfilesTabs />
+            {:else if tabId === "theme"}
+                <ThemeTabs />
+            {:else if tabId === "other"}
+                <OtherButtons />
             {/if}
-        {:else if tabId === "styles"}
-            <Styles />
-        {:else if tabId === "audio"}
-            {#if showGlobalAudioOptions}
-                <AudioGeneral />
-            {:else}
-                <AudioRouting />
-            {/if}
-        {:else if tabId === "connection"}
-            <Connection />
-        {:else if tabId === "files"}
-            <Files />
-        {:else if tabId === "profiles"}
-            <Profiles />
-        {:else if tabId === "theme"}
-            <Theme />
-        {:else if tabId === "ai"}
-            <SmartSettings />
-        {:else if tabId === "other"}
-            <Other />
-        {/if}
-    </div>
-
-    <div class="tabs">
-        {#if tabId === "display_settings"}
-            {#if !showGlobalOutputOptions}
-                <OutputsTabs />
-            {/if}
-        {:else if tabId === "styles"}
-            <StylesTabs />
-        {:else if tabId === "files"}
-            <FilesButtons />
-        {:else if tabId === "profiles"}
-            <ProfilesTabs />
-        {:else if tabId === "theme"}
-            <ThemeTabs />
-        {:else if tabId === "other"}
-            <OtherButtons />
-        {/if}
-    </div>
-</main>
+        </div>
+    </main>
+{/if}
 
 <style>
     main {

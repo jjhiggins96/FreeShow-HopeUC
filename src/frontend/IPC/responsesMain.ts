@@ -9,7 +9,7 @@ import { Transcript } from "../ai/stt/transcript"
 import { API_ACTIONS, triggerAction } from "../components/actions/api"
 import { receivedMidi } from "../components/actions/midi"
 import { receivedHid } from "../components/actions/hid"
-import { menuClick } from "../components/context/menuClick"
+import { menuBarClick } from "../components/menuBar/menuBar"
 import { generateScriptureShowFromReference } from "../components/drawer/bible/scripture"
 import { getCurrentTimerValue } from "../components/drawer/timers/timers"
 import { _getVariableValue, getDynamicValue } from "../components/edit/scripts/itemHelpers"
@@ -175,7 +175,7 @@ export const mainResponses: MainResponses = {
     [Main.USAGE]: (a) => usageLog.set(a),
 
     // MAIN
-    [ToMain.MENU]: (a) => menuClick(a),
+    [ToMain.MENU]: (a) => menuBarClick(a),
     [ToMain.API]: async (a) => await API_ACTIONS[a.action]?.(a.data),
     [Main.DATA_PATH]: (a) => dataPath.set(a),
     [ToMain.ALERT]: (a) => {

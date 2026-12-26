@@ -7,12 +7,18 @@
     import T from "../helpers/T.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
 
+    /** look for a version right away (opened from the menu bar) */
+    export let checkNow = false
+
     let status: UpdateStatus = { state: "idle" }
     $: busy = status.state === "checking" || status.state === "downloading" || status.state === "installing"
 
     // a download keeps going when settings is closed, so pick it up again
     let poll: NodeJS.Timeout | undefined
-    onMount(refresh)
+    onMount(async () => {
+        await refresh()
+        if (checkNow && !busy && status.state !== "available") check()
+    })
     onDestroy(() => clearInterval(poll))
 
     async function refresh() {

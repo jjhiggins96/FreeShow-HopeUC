@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { SettingsTabs } from "../../../types/Tabs"
-    import { activePage, activeProfile, focusMode, profiles, settingsTab } from "../../stores"
+    import { activePage, activeProfile, calendarOpen, focusMode, profiles, settingsTab } from "../../stores"
     import { settingsTabs } from "../../values/tabs"
     import { clone } from "../helpers/array"
     import Icon from "../helpers/Icon.svelte"
@@ -11,6 +11,11 @@
     $: profile = $profiles[$activeProfile || ""]
     $: if (profile) activeTabs = clone(settingsTabs).filter((tabId) => profile.access.settings?.[tabId] !== "none")
     else activeTabs = clone(settingsTabs)
+
+    function openTab(tab: SettingsTabs) {
+        calendarOpen.set(false)
+        settingsTab.set(tab)
+    }
 
     function keydown(e: KeyboardEvent) {
         if (e.target?.closest?.(".edit") || e.ctrlKey || e.metaKey) return
@@ -49,7 +54,7 @@
 
 <div class="main">
     {#each activeTabs as tab}
-        <Button id="button" on:click={() => settingsTab.set(tab)} active={$settingsTab === tab} bold={false}>
+        <Button id="button" on:click={() => openTab(tab)} active={$settingsTab === tab} bold={false}>
             <Icon id={tab} right white={$settingsTab === tab} />
             <p style="margin: 5px;"><T id="settings.{tab}" /></p>
         </Button>

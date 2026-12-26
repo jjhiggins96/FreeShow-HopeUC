@@ -12,6 +12,7 @@
     import ServiceClearAll from "./components/main/ServiceClearAll.svelte"
     import { initServiceMode, serviceMode } from "./components/main/serviceMode"
     import Top from "./components/main/Top.svelte"
+    import { initMenuBar } from "./components/menuBar/menuBar"
     import Preview from "./components/output/preview/Preview.svelte"
     import SettingsTabs from "./components/settings/SettingsTabs.svelte"
     import Projects from "./components/show/Projects.svelte"
@@ -24,6 +25,7 @@
     import { DEFAULT_WIDTH } from "./utils/common"
 
     initServiceMode()
+    if (!$currentWindow) initMenuBar()
     if (!$currentWindow) initMediaBin()
 
     $: page = $activePage

@@ -2,7 +2,7 @@
     import { uid } from "uid"
     import { ShowObj } from "../../../../classes/Show"
     import { convertText, getQuickExample, trimNameFromString } from "../../../../converters/txt"
-    import { activePopup, activeProject, activeShow, categories, drawerTabsData, formatNewShow, quickTextCache, shows, special, splitLines } from "../../../../stores"
+    import { activePopup, activeProject, activeShow, categories, drawerTabsData, formatNewShow, popupData, quickTextCache, shows, special, splitLines } from "../../../../stores"
     import { newToast } from "../../../../utils/common"
     import { translateText } from "../../../../utils/language"
     import { getNormalizedKey } from "../../../../utils/shortcuts"
@@ -63,6 +63,12 @@
     // otherwise set to first category
     else if (cats.length > 1) selectedCategory = cats[1]
 
+    // chosen in the menu bar
+    const chosenCategory = cats.find((a) => a.id === $popupData.category)
+    if (chosenCategory) selectedCategory = chosenCategory
+    const openLyrics = !!$popupData.lyrics
+    if ($popupData.category) popupData.set({})
+
     // OPTIONS
 
     const createOptions = [
@@ -89,7 +95,7 @@
         return a
     })
 
-    let selectedOption = ""
+    let selectedOption = openLyrics ? "text" : ""
     function selectOption(id: string) {
         if (id === "empty") {
             // values.text = ""

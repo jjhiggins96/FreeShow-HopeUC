@@ -10,7 +10,6 @@ import { sendMain } from "../../IPC/main"
 import {
     actions,
     activeDays,
-    activeDrawerTab,
     activePage,
     activePopup,
     activeProject,
@@ -35,6 +34,7 @@ import {
     media,
     mediaFolders,
     openedInteractionId,
+    calendarOpen,
     outputs,
     overlayCategories,
     overlays,
@@ -249,7 +249,7 @@ export function selectAll(data: any = {}) {
     } else if (!selectId) {
         if (get(activeEdit) && get(activePage) === "edit") selectId = "edit_items"
         else if (get(activeStage) && get(activePage) === "stage") selectId = "stage_items"
-        else if (get(activeDrawerTab) === "calendar" && get(drawerTabsData).calendar?.activeSubTab !== "timers") selectId = "events"
+        else if (get(activePage) === "settings" && get(calendarOpen) && get(drawerTabsData).calendar?.activeSubTab !== "timers") selectId = "events"
         else if ((get(activeShow)?.type === "show" || get(activeShow)?.type === undefined) && get(activePage) === "show") selectId = "slide"
         else return
     }

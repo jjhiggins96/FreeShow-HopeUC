@@ -5,6 +5,7 @@ import type { Rectangle } from "electron"
 import { BrowserWindow, Menu, app, ipcMain, powerSaveBlocker, protocol, screen } from "electron"
 import { AUDIO, BLACKMAGIC, CLOUD, EXPORT, MAIN, NDI, OMT, OUTPUT, STARTUP } from "../types/Channels"
 import { Main } from "../types/IPC/Main"
+import type { MenuBarState } from "../types/Main"
 import type { Dictionary } from "../types/Settings"
 import { cleanupProtectedCache, registerProtectedProtocol } from "./data/protected"
 import { config, setupStores } from "./data/store"
@@ -72,6 +73,8 @@ console.info("Starting Hope UC Studio...")
 if (!isProd) console.info("Building app! (This may take 5-40 seconds)")
 
 // set application menu
+let menuStrings: Dictionary = {}
+let menuState: MenuBarState | undefined
 setGlobalMenu()
 
 // error reporting
@@ -347,13 +350,24 @@ export function maximizeMain() {
 
 // set/update global application menu
 export function setGlobalMenu(strings: Dictionary = {}) {
+    menuStrings = strings
+    updateGlobalMenu()
+}
+
+/** what the macOS menu bar shows depends on the screens etc. */
+export function setMenuBarState(state: MenuBarState) {
+    menuState = state
+    if (isMac) updateGlobalMenu()
+}
+
+function updateGlobalMenu() {
     if (isProd && isWindows) {
         // set to null as it is not used on Windows
         Menu.setApplicationMenu(null)
         return
     }
 
-    const menu: Menu = Menu.buildFromTemplate(template(strings))
+    const menu: Menu = Menu.buildFromTemplate(template(menuStrings, menuState))
     Menu.setApplicationMenu(menu)
 }
 

@@ -14,7 +14,7 @@ import type { TimecodeMode } from "../../electron/timecode/timecode"
 import type { PerformanceMetrics } from "../../electron/utils/performance"
 import type { AIProviderId, AiSetupOptions, EngineStatus } from "../ai/Ai"
 import type { SttEngineOptions } from "../ai/AiSettings"
-import type { ErrorLog, FileFolder, LessonsData, LyricSearchResult, MainFilePaths, Media, MediaCodecInfo, OS, SpotifyState, Subtitle, UpdateStatus } from "../Main"
+import type { ErrorLog, FileFolder, LessonsData, LyricSearchResult, MainFilePaths, Media, MediaCodecInfo, MenuBarState, OS, SpotifyState, Subtitle, UpdateStatus } from "../Main"
 import type { Output } from "../Output"
 import type { MediaBinFile, MediaBinResult } from "../Main"
 import type { Folders, Projects } from "../Projects"
@@ -78,6 +78,7 @@ export enum Main {
     UPDATE_INSTALL = "UPDATE_INSTALL",
     URL = "URL",
     LANGUAGE = "LANGUAGE",
+    MENU_BAR = "MENU_BAR",
     GET_PATHS = "GET_PATHS",
     DATA_PATH = "DATA_PATH",
     UPDATE_DATA_PATH = "UPDATE_DATA_PATH",
@@ -232,6 +233,7 @@ export interface MainSendPayloads {
     [Main.SPELLCHECK]: { addToDictionary?: string; fixSpelling?: string }
     [Main.URL]: string
     [Main.LANGUAGE]: { lang: string; strings: Dictionary }
+    [Main.MENU_BAR]: MenuBarState
     [Main.UPDATE_DATA_PATH]: { newPath: string; oldPath: string }
     [Main.LOG_ERROR]: ErrorLog
     [Main.OPEN_FOLDER_PATH]: string

@@ -4,6 +4,7 @@ import type { DrawerTabIds, SideTools } from "../../../../types/Tabs"
 import { activeDrawerTab, activePage, activePopup, activeSideTool, audioToolView, drawer, special } from "../../../stores"
 import { hexToRgb } from "../../helpers/color"
 import { setDrawerTabData } from "../../helpers/historyHelpers"
+import { openCalendar } from "../../settings/openSettings"
 
 // COLOR
 
@@ -67,12 +68,9 @@ const drawerPages: { [key: string]: DrawerTabIds } = {
     overlays: "overlays",
     effects: "overlays",
     templates: "templates",
-    calendar: "calendar",
 
     online: "media",
-    media_inputs: "media",
-
-    action: "calendar"
+    media_inputs: "media"
 }
 
 const sideTools: SideTools[] = ["timer", "actions", "audio", "variables", "obs"]
@@ -107,6 +105,11 @@ export function openDrawer(id: string, openPopup = false) {
         return
     }
 
+    if (id === "calendar" || id === "action") {
+        openCalendar(id === "action" ? "action" : "event")
+        return
+    }
+
     activePage.set("show")
 
     // set sub tab
@@ -114,8 +117,7 @@ export function openDrawer(id: string, openPopup = false) {
     if (!drawerPageId) return
 
     // first subtab
-    if (id === "calendar") id = "event"
-    else if (id === drawerPageId) id = "all"
+    if (id === drawerPageId) id = "all"
     else if (id === "media_inputs") id = "inputs"
 
     if (id) setDrawerTabData(drawerPageId, id)
