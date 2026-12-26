@@ -1,6 +1,7 @@
 // ----- FreeShow -----
 // This is the electron entry point
 
+import path from "path"
 import type { Rectangle } from "electron"
 import { BrowserWindow, Menu, app, ipcMain, powerSaveBlocker, protocol, screen } from "electron"
 import { AUDIO, BLACKMAGIC, CLOUD, EXPORT, MAIN, NDI, OMT, OUTPUT, STARTUP } from "../types/Channels"
@@ -31,6 +32,9 @@ export const isProd: boolean = process.env.NODE_ENV === "production" || !/[\\/]e
 
 // remove "Disabled webSecurity" console warning as it is only disabled in development
 if (!isProd) process.env.ELECTRON_DISABLE_SECURITY_WARNINGS = "true"
+
+// the app was renamed, but packaged builds keep using the existing "FreeShow" settings folder
+if (app.isPackaged) app.setPath("userData", path.join(app.getPath("appData"), "FreeShow"))
 
 // development settings
 export const OUTPUT_CONSOLE = false
