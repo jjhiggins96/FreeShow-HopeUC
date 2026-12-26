@@ -469,6 +469,8 @@ export type Popups =
     | "edit_chart"
     | "choose_chord"
     | "choose_screen"
+    | "screen_configuration"
+    | "app_update"
     | "choose_media_input"
     | "choose_output_input"
     | "choose_output_type"
@@ -515,6 +517,7 @@ export type Popups =
     | "node_options"
     | "ai_model_manager"
     | "ai_chat"
+    | "ai_builder"
 
 export type DefaultProjectNames = "date" | "today" | "sunday" | "week" | "custom" | "blank"
 
@@ -529,4 +532,16 @@ export interface UpdateStatus {
     version?: string // the new version
     percent?: number
     error?: "check" | "location" | "install"
+}
+
+/** what the macOS menu bar needs to know about the app */
+export interface MenuBarState {
+    audienceOn: boolean
+    stageOn: boolean
+    previewFirst: boolean
+    /** stage screens, and the layout shown on each */
+    stageScreens: { id: string; name: string; layout: string }[]
+    stageLayouts: { id: string; name: string }[]
+    looks: { id: string; name: string }[]
+    activeLook: string
 }

@@ -2,10 +2,12 @@ import { onDestroy, type ComponentType } from "svelte"
 import { get } from "svelte/store"
 import type { Popups } from "../../types/Main"
 import AiChat from "../ai/components/floating/AiChat.svelte"
+import AiBuilder from "../ai/components/popups/AiBuilder.svelte"
 import AiModelManager from "../ai/components/popups/AiModelManager.svelte"
 import About from "../components/main/popups/About.svelte"
 import Action from "../components/main/popups/Action.svelte"
 import ActionHistory from "../components/main/popups/ActionHistory.svelte"
+import AppUpdate from "../components/main/popups/AppUpdate.svelte"
 import ActiveLayers from "../components/main/popups/ActiveLayers.svelte"
 import AddAudioEffect from "../components/main/popups/AddAudioEffect.svelte"
 import Alert from "../components/main/popups/Alert.svelte"
@@ -19,6 +21,7 @@ import ChooseChord from "../components/main/popups/ChooseChord.svelte"
 import ChooseMediaInput from "../components/main/popups/ChooseMediaInput.svelte"
 import ChooseOutput from "../components/main/popups/ChooseOutput.svelte"
 import ChooseScreen from "../components/main/popups/ChooseScreen.svelte"
+import ScreenConfiguration from "../components/main/popups/ScreenConfiguration.svelte"
 import ChooseStyle from "../components/main/popups/ChooseStyle.svelte"
 import ChurchAppsSyncCategories from "../components/main/popups/ChurchAppsSyncCategories.svelte"
 import CleaningUtility from "../components/main/popups/CleaningUtility.svelte"
@@ -147,6 +150,8 @@ export const popups: { [key in Popups]: ComponentType } = {
     edit_event: EditEvent,
     edit_chart: EditChart,
     choose_screen: ChooseScreen,
+    screen_configuration: ScreenConfiguration,
+    app_update: AppUpdate,
     choose_output_input: ChooseOutput,
     choose_output_type: OutputSetup,
     choose_style: ChooseStyle,
@@ -191,7 +196,8 @@ export const popups: { [key in Popups]: ComponentType } = {
     sync_folders: SyncFolders,
     node_options: NodeOptions,
     ai_model_manager: AiModelManager,
-    ai_chat: AiChat
+    ai_chat: AiChat,
+    ai_builder: AiBuilder
 }
 
 export function waitForPopupData(popupId: Popups): Promise<any> {

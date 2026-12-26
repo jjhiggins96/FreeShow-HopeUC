@@ -21,6 +21,7 @@
     import FloatingInputs from "../input/FloatingInputs.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import ShowButton from "../inputs/ShowButton.svelte"
+    import { serviceMode } from "../main/serviceMode"
     import Autoscroll from "../system/Autoscroll.svelte"
     import Center from "../system/Center.svelte"
     import DropArea from "../system/DropArea.svelte"
@@ -511,6 +512,15 @@
                 </div>
             </MaterialButton>
         </div>
+    {/if}
+
+    {#if !isTemplate && !$serviceMode && !addMenuOpen}
+        <FloatingInputs side="left" gradient style="height: 50px;border: none;">
+            <MaterialButton title="ai_builder.open_tip" style="height: 50px;" on:click={() => activePopup.set("ai_builder")} data-testid="ai_builder_open">
+                <Icon id="ai" size={1.2} white />
+                <T id="ai_builder.open" />
+            </MaterialButton>
+        </FloatingInputs>
     {/if}
 
     <FloatingInputs gradient style="width: 50px;height: 50px;border: none;">

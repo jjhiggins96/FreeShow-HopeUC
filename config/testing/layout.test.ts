@@ -94,7 +94,7 @@ const verse = (text: string) => main.locator(".biblesPage .verses").getByText(te
 
 test("Timers and actions are in the right column", async () => {
     // only these are left in the drawer
-    await expect(drawerTabs().locator("button")).toHaveText(["Media", "Templates", "Calendar"])
+    await expect(drawerTabs().locator("button")).toHaveText(["Media", "Templates"])
 
     // timers
     await tools().getByText("Timers").waitFor()

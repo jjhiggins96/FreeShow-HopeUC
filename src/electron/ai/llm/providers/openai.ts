@@ -31,11 +31,14 @@ class OpenAIProvider extends APIModel {
     }
 
     async complete(apiKey: string, model: string, options: LLMCompletionOptions): Promise<string> {
-        const body: any = {
-            model: model || this.fallbackModel,
-            temperature: options.temperature ?? 0,
-            max_tokens: options.maxTokens ?? 1024,
-            messages: buildMessages(options)
+        const targetModel = model || this.fallbackModel
+        const body: any = { model: targetModel, messages: buildMessages(options) }
+        if (/^gpt-[34]/.test(targetModel)) {
+            body.temperature = options.temperature ?? 0
+            body.max_tokens = options.maxTokens ?? 1024
+        } else {
+            // reasoning models only support the default temperature, and the limit includes the reasoning
+            body.max_completion_tokens = options.maxTokens ?? 4096
         }
         if (options.jsonSchema) {
             body.response_format = {
@@ -45,7 +48,7 @@ class OpenAIProvider extends APIModel {
         }
 
         try {
-            const { data } = await fetchRequest(API_URL, { method: "POST", body, headers: this.getHeaders(apiKey), timeout: this.REQUEST_TIMEOUT, signal: options.signal })
+            const { data } = await fetchRequest(API_URL, { method: "POST", body, headers: this.getHeaders(apiKey), timeout: options.timeout ?? this.REQUEST_TIMEOUT, signal: options.signal })
             const choice = data?.choices?.[0]
 
             if (choice?.message?.refusal) throw new Error(`Request was refused by the model: ${choice.message.refusal}`)

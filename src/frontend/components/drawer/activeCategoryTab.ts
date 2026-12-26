@@ -1,7 +1,11 @@
 import { derived } from "svelte/store"
 import type { DrawerTabIds } from "../../../types/Tabs"
-import { activeDrawerTab, activePage } from "../../stores"
+import { activeDrawerTab, activePage, calendarOpen } from "../../stores"
 
-// The categories list is shared by the drawer tabs and the Bibles page (which has no drawer)
+// The categories list is shared by the drawer tabs, and the Bibles page & calendar (which have no drawer)
 
-export const activeCategoryTab = derived([activePage, activeDrawerTab], ([$activePage, $activeDrawerTab]): DrawerTabIds => ($activePage === "scripture" ? "scripture" : $activeDrawerTab))
+export const activeCategoryTab = derived([activePage, activeDrawerTab, calendarOpen], ([$activePage, $activeDrawerTab, $calendarOpen]): DrawerTabIds => {
+    if ($activePage === "scripture") return "scripture"
+    if ($activePage === "settings" && $calendarOpen) return "calendar"
+    return $activeDrawerTab
+})

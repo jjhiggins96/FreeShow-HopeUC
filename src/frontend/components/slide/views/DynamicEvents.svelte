@@ -1,10 +1,10 @@
 <script lang="ts">
     import { onMount } from "svelte"
-    import { activeDrawerTab, drawer, events } from "../../../stores"
+    import { events } from "../../../stores"
     import { getTime } from "../../drawer/calendar/calendar"
     import { keysToID, sortByTime } from "../../helpers/array"
-    import { setDrawerTabData } from "../../helpers/historyHelpers"
     import { combineDateAndTime } from "../../helpers/time"
+    import { openCalendar } from "../../settings/openSettings"
 
     export let edit = false
     export let textSize = 80
@@ -87,18 +87,14 @@
         return html
     }
 
-    function openInDrawer() {
+    function openEvents() {
         if (!edit) return
 
-        setDrawerTabData("calendar", "event")
-        activeDrawerTab.set("calendar")
-
-        // open drawer if closed
-        if ($drawer.height <= 40) drawer.set({ height: $drawer.stored || 300, stored: null })
+        openCalendar()
     }
 </script>
 
-<div class="events" on:dblclick={openInDrawer}>
+<div class="events" on:dblclick={openEvents}>
     {#each filteredEvents as event}
         {#if event.name}
             {@html getEventElement(event, textSize)}

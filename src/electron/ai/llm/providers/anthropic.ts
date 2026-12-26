@@ -52,12 +52,13 @@ class AnthropicProvider extends APIModel {
                 method: "POST",
                 body,
                 headers: this.getHeaders(apiKey),
-                timeout: this.REQUEST_TIMEOUT,
+                timeout: options.timeout ?? this.REQUEST_TIMEOUT,
                 signal: options.signal
             })
 
             if (data?.stop_reason === "refusal") throw new Error("Request was refused by the model")
-            if (data?.stop_reason === "length") throw new Error("Response was cut off at the token limit")
+            if (data?.stop_reason === "schema_enforcement_failed") throw new Error("The model could not format its answer, please try again")
+            if (data?.stop_reason === "max_tokens") throw new Error("Response was cut off at the token limit")
 
             const textBlock = Array.isArray(data?.content) ? data.content.find((block: any) => block?.type === "text") : undefined
             return textBlock?.text || ""

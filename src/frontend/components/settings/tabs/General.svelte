@@ -1,15 +1,18 @@
 <script lang="ts">
-    import { dictionary, fullColors, groups, labelsDisabled, language, special, theme, themes, timeFormat } from "../../../stores"
+    import { dictionary, fullColors, groups, labelsDisabled, language, os, special, theme, themes, timeFormat } from "../../../stores"
     import { getLanguageList, setLanguage, translateText } from "../../../utils/language"
-    import { isGroupHidden } from "../../../utils/profile"
+    import { getAccess, isGroupHidden } from "../../../utils/profile"
     import { updateThemeValues } from "../../../utils/updateSettings"
     import { clone, sortByName } from "../../helpers/array"
+    import T from "../../helpers/T.svelte"
     import Title from "../../input/Title.svelte"
+    import MaterialButton from "../../inputs/MaterialButton.svelte"
     import MaterialDropdown from "../../inputs/MaterialDropdown.svelte"
     import MaterialPopupButton from "../../inputs/MaterialPopupButton.svelte"
     import MaterialTextInput from "../../inputs/MaterialTextInput.svelte"
     import MaterialToggleSwitch from "../../inputs/MaterialToggleSwitch.svelte"
     import AppUpdate from "../AppUpdate.svelte"
+    import { openCalendar } from "../openSettings"
     import { defaultThemes } from "./defaultThemes"
 
     function updateSpecial(value: any, key: string, allowEmpty = false) {
@@ -68,13 +71,22 @@
     }
 </script>
 
-<AppUpdate />
+<!-- in the "Hope UC Studio" menu on macOS (see menuTemplate.ts) -->
+{#if $os.platform !== "darwin"}
+    <AppUpdate />
+{/if}
 
 <MaterialDropdown label="settings.language" value={$language} options={getLanguageList()} on:change={(e) => setLanguage(e.detail)} flags />
 <MaterialDropdown label="settings.theme" value={$theme} options={themeOptions} on:change={(e) => changeTheme(e.detail)} />
 <MaterialToggleSwitch label="settings.use24hClock" checked={$timeFormat === "24"} on:change={(e) => timeFormat.set(e.detail ? "24" : "12")} />
 <MaterialToggleSwitch label="settings.disable_labels" checked={$labelsDisabled} defaultValue={false} on:change={(e) => labelsDisabled.set(e.detail)} />
 <MaterialToggleSwitch label="settings.full_colors" checked={$fullColors} defaultValue={false} on:change={(e) => fullColors.set(e.detail)} />
+
+{#if getAccess("calendar").global !== "none"}
+    <MaterialButton variant="outlined" style="width: 100%;margin-top: 10px;" icon="calendar" on:click={() => openCalendar()}>
+        <T id="settings.open_calendar" />
+    </MaterialButton>
+{/if}
 
 <!-- SLIDES -->
 

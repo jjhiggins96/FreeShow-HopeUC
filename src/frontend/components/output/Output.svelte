@@ -376,6 +376,8 @@
     let previousRefreshVersion = -1
     let pendingSlideRemounts = 0
     let isSlideClearing = false
+    // a slide that comes back while the cleared one is still fading out gets a new component, as Svelte can lose the text when it reuses the old one
+    let slideInstance = 0
     let slideTimeout: NodeJS.Timeout | null = null
     $: {
         if (previousRefreshVersion >= 0 && refreshVersion !== previousRefreshVersion) {
@@ -392,6 +394,7 @@
         if (slideTimeout) clearTimeout(slideTimeout)
         slideTimeout = setTimeout(
             () => {
+                if (!actualSlide) slideInstance++
                 actualSlide = slideActive ? clone(slide) : null
                 actualSlideData = clone(slideData)
                 actualCurrentSlide = clone(currentSlide)
@@ -450,13 +453,15 @@
                 <Window id={actualSlide?.screen?.id} class="media" style="width: 100%;height: 100%;" />
             {/if}
         </span>
-    {:else if actualSlide && actualSlide?.type !== "pdf"}
-        <SlideContent {outputId} outSlide={actualSlide} isClearing={isSlideClearing} slideData={actualSlideData} currentSlide={actualCurrentSlide} {currentStyle} {animationData} currentLineId={actualCurrentLineId} {lines} {ratio} {mirror} {preview} transition={actualTextTransition} transitionEnabled={!mirror || preview} styleIdOverride={styleIdOverride || sceneStyleId} refreshCounter={slideRemountCounter} />
+    {:else}
+        {#each actualSlide && actualSlide.type !== "pdf" ? [{ id: slideInstance, outSlide: actualSlide }] : [] as { id, outSlide } (id)}
+            <SlideContent {outputId} {outSlide} isClearing={isSlideClearing} slideData={actualSlideData} currentSlide={actualCurrentSlide} {currentStyle} {animationData} currentLineId={actualCurrentLineId} {lines} {ratio} {mirror} {preview} transition={actualTextTransition} transitionEnabled={!mirror || preview} styleIdOverride={styleIdOverride || sceneStyleId} refreshCounter={slideRemountCounter} />
 
-        <!-- metadata -->
-        <!-- {#if !layers.includes("!metadata")} -->
-        <Overlay overlay={{ items: currentMetadataItems }} isClearing={isMetadataClearing || isSlideClearing} {outputId} transition={actualTextTransition} styleIdOverride={styleIdOverride || sceneStyleId} />
-        <!-- {/if} -->
+            <!-- metadata -->
+            <!-- {#if !layers.includes("!metadata")} -->
+            <Overlay overlay={{ items: currentMetadataItems }} isClearing={isMetadataClearing || isSlideClearing} {outputId} transition={actualTextTransition} styleIdOverride={styleIdOverride || sceneStyleId} />
+            <!-- {/if} -->
+        {/each}
     {/if}
 
     <!-- effects -->

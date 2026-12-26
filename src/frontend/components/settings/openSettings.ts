@@ -1,7 +1,8 @@
 import { derived, get } from "svelte/store"
-import { activePage, activePopup, activeProfile, profiles, settingsTab } from "../../stores"
+import { activePage, activePopup, activeProfile, calendarOpen, profiles, settingsTab } from "../../stores"
 import type { SettingsTabs } from "../../../types/Tabs"
 import { settingsTabs } from "../../values/tabs"
+import { setDrawerTabData } from "../helpers/historyHelpers"
 import { serviceMode } from "../main/serviceMode"
 
 /** the active profile has no access to any of the settings pages */
@@ -19,5 +20,15 @@ export function openSettings(tab: SettingsTabs | null = null) {
         settingsTab.set(tab)
     }
 
+    calendarOpen.set(false)
+    activePage.set("settings")
+}
+
+/** the calendar is shown in place of the settings page (opened from "General") */
+export function openCalendar(type: "event" | "action" = "event") {
+    if (get(serviceMode)) return
+
+    setDrawerTabData("calendar", type)
+    calendarOpen.set(true)
     activePage.set("settings")
 }

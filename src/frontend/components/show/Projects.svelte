@@ -22,6 +22,7 @@
     import MaterialTextInput from "../inputs/MaterialTextInput.svelte"
     import MaterialToggleSwitch from "../inputs/MaterialToggleSwitch.svelte"
     import Autoscroll from "../system/Autoscroll.svelte"
+    import { serviceMode } from "../main/serviceMode"
     import DropArea from "../system/DropArea.svelte"
     import { getRecentlyUsedProjects, isProjectLinked, openProject } from "./project"
     import ProjectContentList from "./ProjectContentList.svelte"
@@ -578,6 +579,15 @@
                         <MaterialButton variant="outlined" icon="list" title="Planning Center" on:click={openPcoPicker} white>Planning Center</MaterialButton>
                     {/if}
                 </div>
+            {/if}
+
+            {#if !readOnly && !$serviceMode && !addMenuOpen}
+                <FloatingInputs side="left" gradient style="height: 50px;border: none;">
+                    <MaterialButton title="ai_builder.open_tip" style="height: 50px;" on:click={() => activePopup.set("ai_builder")} data-testid="ai_builder_open">
+                        <Icon id="ai" size={1.2} white />
+                        <T id="ai_builder.open" />
+                    </MaterialButton>
+                </FloatingInputs>
             {/if}
 
             <FloatingInputs gradient style="width: 50px;height: 50px;border: none;">
