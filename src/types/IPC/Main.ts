@@ -14,7 +14,7 @@ import type { TimecodeMode } from "../../electron/timecode/timecode"
 import type { PerformanceMetrics } from "../../electron/utils/performance"
 import type { AIProviderId, AiSetupOptions, EngineStatus } from "../ai/Ai"
 import type { SttEngineOptions } from "../ai/AiSettings"
-import type { ErrorLog, FileFolder, LessonsData, LyricSearchResult, MainFilePaths, Media, MediaCodecInfo, OS, SpotifyState, Subtitle } from "../Main"
+import type { ErrorLog, FileFolder, LessonsData, LyricSearchResult, MainFilePaths, Media, MediaCodecInfo, OS, SpotifyState, Subtitle, UpdateStatus } from "../Main"
 import type { Output } from "../Output"
 import type { Folders, Projects } from "../Projects"
 import type { Dictionary, Resolution, Themes } from "../Settings"
@@ -72,7 +72,9 @@ export enum Main {
     SPELLCHECK = "SPELLCHECK",
     ////
     SHOWS = "SHOWS",
-    AUTO_UPDATE = "AUTO_UPDATE",
+    UPDATE_STATUS = "UPDATE_STATUS",
+    UPDATE_CHECK = "UPDATE_CHECK",
+    UPDATE_INSTALL = "UPDATE_INSTALL",
     URL = "URL",
     LANGUAGE = "LANGUAGE",
     GET_PATHS = "GET_PATHS",
@@ -343,6 +345,8 @@ export interface MainReturnPayloads {
     [Main.DEVICE_ID]: string
     [Main.GET_DEVICE_NAME]: string
     [Main.IP]: string[]
+    [Main.UPDATE_STATUS]: UpdateStatus
+    [Main.UPDATE_CHECK]: Promise<UpdateStatus>
     [Main.CHECK_RAM_USAGE]: { total: number; free: number; performanceMode: boolean }
     ///
     // [Main.SAVE]: { closeWhenFinished: boolean; customTriggers: any } | Promise<void>

@@ -1,0 +1,28 @@
+# Mac installer for church computers, built by .github/workflows/mac-app.yml
+# No Apple Developer account needed: the app gets an ad-hoc signature, so macOS asks once before opening it.
+extends: config/building/electron-builder.yaml
+
+# own id, so macOS does not mix it up with an installed FreeShow
+appId: com.hopeuc.studio
+# no version in the name, so the "latest" download link never changes
+artifactName: Hope-UC-Studio-mac-${arch}.${ext}
+
+# the workflow publishes, and the app has its own updater (src/electron/utils/updater.ts)
+publish: null
+
+# replaces upstream notarizing, which needs a paid Apple Developer account
+afterSign: scripts/macos/stableIdentity.js
+
+mac:
+    icon: config/building/mac/icon.png
+    identity: "-"
+    hardenedRuntime: false
+    # shown when macOS asks for access
+    extendInfo:
+        NSDocumentsFolderUsageDescription: Your shows and settings are saved in the Documents folder.
+        NSDownloadsFolderUsageDescription: Lets you add media you have just downloaded.
+        NSAppleEventsUsageDescription: Used to control Spotify, PowerPoint and Keynote when you use them with Hope UC Studio.
+        NSLocalNetworkUsageDescription: Used for stage displays, remote controls and video over the network.
+
+dmg:
+    background: config/building/mac/dmg.png

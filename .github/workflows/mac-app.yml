@@ -1,0 +1,199 @@
+name: Mac app
+
+# A push to hope-uc-test publishes a new version: the installer to download, and the zip that
+# "Get the latest update" in the app looks for. Pull requests only build and test.
+#
+# Versions count up by themselves: 1.0.0, 1.0.1, 1.0.2...
+# To start a bigger one, such as 1.1.0, set it in package.json.
+on:
+    push:
+        branches: [hope-uc-test]
+    pull_request:
+        paths:
+            - ".github/workflows/mac-app.yml"
+            - "config/building/**"
+            - "scripts/**"
+            - "src/electron/utils/updater*"
+            - "package-lock.json"
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: mac-app-${{ github.ref }}
+    # never stop halfway through publishing
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+    PUBLISH: ${{ github.event_name == 'push' }}
+
+jobs:
+    version:
+        name: Pick version
+        runs-on: ubuntu-latest
+        outputs:
+            version: ${{ steps.pick.outputs.version }}
+        steps:
+            - name: Check out Git repository
+              uses: actions/checkout@v5
+
+            - name: Pick version
+              id: pick
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  VERSION=$(node -p "require('./package.json').version")
+                  if [ "$PUBLISH" = true ]; then
+                      LATEST=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 100 --json tagName --jq '.[].tagName' | sed -n 's/^v\([0-9]*\.[0-9]*\.[0-9]*\)$/\1/p' | sort -V | tail -1)
+                      if [ -n "$LATEST" ] && [ "$(printf '%s\n' "$VERSION" "$LATEST" | sort -V | tail -1)" = "$LATEST" ]; then
+                          VERSION="${LATEST%.*}.$(( ${LATEST##*.} + 1 ))"
+                      fi
+                  else
+                      VERSION="$VERSION-test.$GITHUB_RUN_NUMBER"
+                  fi
+                  echo "$VERSION"
+                  echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+    build:
+        name: ${{ matrix.name }}
+        needs: version
+        # GitHub is often out of Apple silicon Macs, so both versions are built on Intel
+        runs-on: macos-26-intel
+        timeout-minutes: 45
+        env:
+            # the chip to get native modules for
+            npm_config_arch: ${{ matrix.arch }}
+            npm_config_target_arch: ${{ matrix.arch }}
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - name: Apple silicon (M1 or newer)
+                      arch: arm64
+                      artifact: Hope-UC-Studio-Apple-silicon
+                    - name: Intel
+                      arch: x64
+                      artifact: Hope-UC-Studio-Intel
+
+        steps:
+            - name: Check out Git repository
+              uses: actions/checkout@v5
+
+            - name: Install Node.js and NPM
+              uses: actions/setup-node@v5
+              with:
+                  node-version: 22
+                  cache: npm
+
+            - name: Install Python 3.11
+              uses: actions/setup-python@v5
+              with:
+                  python-version: "3.11"
+
+            - name: Install dependencies
+              run: npm ci
+
+            - name: Build app
+              run: npm run build
+
+            - name: Package installer
+              env:
+                  # electron-builder skips signing in pull requests to protect certificates.
+                  # There are none here: the signature is ad-hoc, and Apple silicon Macs refuse apps without one.
+                  CSC_FOR_PULL_REQUEST: true
+              run: |
+                  npx electron-builder --mac dmg --${{ matrix.arch }} --publish never \
+                      --config config/building/electron-builder.mac.yaml \
+                      -c.extraMetadata.version="${{ needs.version.outputs.version }}" \
+                      -c.buildVersion="${{ github.run_number }}"
+
+            - name: Install from the DMG
+              run: |
+                  hdiutil attach dist/*.dmg -nobrowse -mountpoint /tmp/dmg
+                  cp -R "/tmp/dmg/Hope UC Studio.app" /Applications/
+                  hdiutil detach /tmp/dmg
+                  codesign --verify --deep --strict --verbose=2 "/Applications/Hope UC Studio.app"
+                  bash scripts/macos/checkArch.sh "/Applications/Hope UC Studio.app" ${{ matrix.arch }}
+                  ditto -c -k --sequesterRsrc --keepParent "/Applications/Hope UC Studio.app" "dist/Hope-UC-Studio-mac-${{ matrix.arch }}.zip"
+
+            # an Intel Mac can't open the Apple silicon version, see "Open on Apple silicon"
+            - name: Open the app and update it
+              if: matrix.arch == 'x64'
+              run: node scripts/macos/smokeTest.js "/Applications/Hope UC Studio.app" "$RUNNER_TEMP/app.png"
+
+            - name: Show which permissions the app asked for
+              if: always() && matrix.arch == 'x64'
+              continue-on-error: true
+              run: |
+                  log show --last 5m --style compact --predicate 'subsystem == "com.apple.TCC" AND eventMessage CONTAINS "com.hopeuc.studio"' | grep -oE "kTCCService[A-Za-z]+" | sort | uniq -c
+                  sudo sqlite3 "$HOME/Library/Application Support/com.apple.TCC/TCC.db" "select service, client, auth_value, hex(csreq) from access where client like '%hopeuc%'"
+
+            - name: Upload installer
+              uses: actions/upload-artifact@v4
+              with:
+                  name: ${{ matrix.artifact }}
+                  path: |
+                      dist/*.dmg
+                      dist/*.zip
+                  compression-level: 0
+                  if-no-files-found: error
+
+            - name: Upload screenshot
+              if: always()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: screenshot-${{ matrix.arch }}
+                  path: ${{ runner.temp }}/app.png
+                  if-no-files-found: ignore
+
+    # Does not hold up publishing, as there may be no Mac free to run it. Check the result before relying on a version.
+    open-apple-silicon:
+        name: Open on Apple silicon
+        needs: build
+        runs-on: macos-latest
+        timeout-minutes: 20
+        continue-on-error: true
+        steps:
+            - name: Check out Git repository
+              uses: actions/checkout@v5
+
+            - name: Install Playwright
+              run: npm install --no-save --ignore-scripts --prefix "$RUNNER_TEMP/tools" "playwright@$(node -p "require('./package-lock.json').packages['node_modules/playwright'].version")"
+
+            - name: Download installer
+              uses: actions/download-artifact@v5
+              with:
+                  name: Hope-UC-Studio-Apple-silicon
+                  path: dist
+
+            - name: Install, open and update the app
+              run: |
+                  hdiutil attach dist/*.dmg -nobrowse -mountpoint /tmp/dmg
+                  cp -R "/tmp/dmg/Hope UC Studio.app" /Applications/
+                  hdiutil detach /tmp/dmg
+                  NODE_PATH="$RUNNER_TEMP/tools/node_modules" node scripts/macos/smokeTest.js "/Applications/Hope UC Studio.app" "$RUNNER_TEMP/app.png"
+
+    publish:
+        name: Publish
+        needs: [version, build]
+        if: github.event_name == 'push'
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - name: Download installers
+              uses: actions/download-artifact@v5
+              with:
+                  pattern: Hope-UC-Studio-*
+                  path: files
+                  merge-multiple: true
+
+            - name: Publish release
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  VERSION: ${{ needs.version.outputs.version }}
+              run: |
+                  gh release create "v$VERSION" files/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+                      --title "Hope UC Studio $VERSION" \
+                      --notes "Mac with an Apple chip (M1 or newer): **Hope-UC-Studio-mac-arm64.dmg**. Mac with an Intel chip: **Hope-UC-Studio-mac-x64.dmg**. The zip files are for the update button in the app."

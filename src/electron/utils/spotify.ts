@@ -209,32 +209,34 @@ export function winInitSpotify() {
 }
 
 const macScript = (c?: string) => `try
-    tell application "System Events"
-        set isRunning to (exists process "Spotify")
+    tell application "Spotify"
+        ${
+            c ||
+            `set isP to player state is playing
+        set t to name of current track
+        set a to artist of current track
+        set d to (duration of current track) / 1000
+        set p to player position
+        set art to ""
+        try
+            set art to artwork url of current track
+        end try
+        set v to sound volume
+        return (isP as text) & "|SEC|" & t & "|SEC|" & a & "|SEC|" & p & "|SEC|" & d & "|SEC|" & art & "|SEC|" & v`
+        }
     end tell
-    if isRunning then
-        tell application "Spotify"
-            ${
-                c ||
-                `set isP to player state is playing
-            set t to name of current track
-            set a to artist of current track
-            set d to (duration of current track) / 1000
-            set p to player position
-            set art to ""
-            try
-                set art to artwork url of current track
-            end try
-            set v to sound volume
-            return (isP as text) & "|SEC|" & t & "|SEC|" & a & "|SEC|" & p & "|SEC|" & d & "|SEC|" & art & "|SEC|" & v`
-            }
-        end tell
-    else
-        return "NOT_RUNNING"
-    end if
 on error
     return "NOT_RUNNING"
 end try`
+
+// macOS asks the user before one app may control another, so only talk to Spotify when it is open.
+// pgrep needs no permission, unlike asking "System Events".
+function runMacScript(script: string, callback: (err: Error | null, out: string) => void) {
+    execFile("/usr/bin/pgrep", ["-x", "Spotify"], (notRunning) => {
+        if (notRunning) return callback(null, "NOT_RUNNING")
+        execFile("/usr/bin/osascript", ["-e", script], callback)
+    })
+}
 
 export async function getSpotifyState(): Promise<SpotifyState | null> {
     try {
@@ -242,7 +244,7 @@ export async function getSpotifyState(): Promise<SpotifyState | null> {
             if (shouldSkipPoll()) return null
 
             return await new Promise((res) =>
-                exec(`osascript -e '${macScript().replace(/'/g, "'\\''")}'`, (e, out) => {
+                runMacScript(macScript(), (e, out) => {
                     if (e || out?.includes("NOT_RUNNING")) {
                         recordPollFailure()
                         return res(null)
@@ -315,7 +317,7 @@ export async function executeSpotifyCommand(cmd: string, val?: number): Promise<
                 pause: "pause"
             }
             const scriptBody = scripts[cmd]
-            if (scriptBody) execFile("osascript", ["-e", macScript(scriptBody)], (e) => e && console.error("[Spotify] Mac command error:", e))
+            if (scriptBody) runMacScript(macScript(scriptBody), (e) => e && console.error("[Spotify] Mac command error:", e))
         } else if (isWin && bridge?.connected) bridge.send({ type: "command", command: cmd, value: safeVal })
         else if (isWin) {
             winInitSpotify()
