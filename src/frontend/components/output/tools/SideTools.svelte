@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { SideTools } from "../../../../types/Tabs"
-    import { actions, actionTags, activeActionTagFilter, activePopup, activeSideTool, activeTimers, activeTimerTagFilter, activeVariableTagFilter, audioToolView, dictionary, labelsDisabled, obsData, popupData, selected, special, timers, timerTags, variables, variableTags } from "../../../stores"
+    import { actions, actionTags, activeActionTagFilter, activePopup, activeSideTool, activeTimers, activeTimerTagFilter, activeVariableTagFilter, dictionary, labelsDisabled, obsData, popupData, selected, special, timers, timerTags, variables, variableTags } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import { getAccess } from "../../../utils/profile"
     import { actionTimeouts, stopAllActionTimeouts } from "../../actions/actions"
@@ -21,6 +21,7 @@
 
     /** height of the whole right column */
     export let availableHeight = 0
+    export let fill = true // use the rest of the column
 
     const access = { timer: getAccess("timers"), actions: getAccess("actions"), audio: getAccess("audio"), variables: getAccess("variables") }
 
@@ -68,11 +69,11 @@
         filters[active].set(activeFilter.includes(id) ? activeFilter.filter((a) => a !== id) : [...activeFilter, id])
     }
 
-    $: maxHeight = Math.min(420, Math.max(130, availableHeight * 0.4))
+    $: listHeight = Math.min(420, Math.max(130, availableHeight * 0.4))
 </script>
 
 {#if tabs.length}
-    <div class="sideTools" data-testid="side_tools">
+    <div class="sideTools" class:fill={fill && !closed} data-testid="side_tools">
         <div class="tabs">
             {#each tabs as tab}
                 {@const isActive = !closed && active === tab.id}
@@ -99,19 +100,21 @@
                 </div>
             {/if}
 
-            <div class="list" style="{active === 'audio' && $audioToolView !== 'list' ? 'height' : 'max-height'}: {maxHeight}px;">
-                {#if active === "timer"}
-                    <Timers searchValue="" compact />
-                {:else if active === "actions"}
-                    <Actions searchValue="" compact />
-                {:else if active === "audio"}
-                    <AudioTool />
-                {:else if active === "variables"}
-                    <Variables searchValue="" compact />
-                {:else if active === "obs"}
-                    <OBS searchValue="" />
-                    <OBSInfo />
-                {/if}
+            <div class="list" style={fill ? "" : `flex: none;height: ${listHeight}px;`}>
+                <div class="items">
+                    {#if active === "timer"}
+                        <Timers searchValue="" compact />
+                    {:else if active === "actions"}
+                        <Actions searchValue="" compact />
+                    {:else if active === "audio"}
+                        <AudioTool />
+                    {:else if active === "variables"}
+                        <Variables searchValue="" compact />
+                    {:else if active === "obs"}
+                        <OBS searchValue="" />
+                        <OBSInfo />
+                    {/if}
+                </div>
             </div>
 
             {#if active === "timer" && $activeTimers.length > 1}
@@ -145,8 +148,13 @@
         border-radius: 10px;
     }
 
+    .sideTools.fill {
+        flex: 1;
+    }
+
     .tabs {
         display: flex;
+        flex-shrink: 0;
         background-color: var(--primary);
     }
     .tabs p {
@@ -156,9 +164,15 @@
 
     .list {
         position: relative;
+        flex: 1;
+        min-height: 130px;
+    }
+    /* the number of items should not change the height */
+    .items {
+        position: absolute;
+        inset: 0;
         display: flex;
         flex-direction: column;
-        min-height: 70px;
         overflow-y: auto;
         overflow-x: hidden;
     }

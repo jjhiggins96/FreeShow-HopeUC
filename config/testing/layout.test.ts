@@ -284,7 +284,20 @@ test("The right column is as tall as the window", async () => {
     expect(Math.round(column.y + column.height)).toBe(height)
     expect(drawer.x + drawer.width).toBeLessThanOrEqual(column.x + 1)
     expect(search.x + search.width).toBeLessThanOrEqual(column.x + 1)
-    await expect(main.locator("#rightPanel .bottomInfo")).toBeVisible()
+
+    // the timers, actions & audio use the rest of the column
+    const tools = (await main.getByTestId("side_tools").boundingBox())!
+    expect(height - (tools.y + tools.height)).toBeLessThan(12)
+
+    // details & options are opened from a button beside the search
+    const info = main.locator(".drawer .content .info")
+    await expect(info).toHaveCount(0)
+    await main.locator("#drawer_info_button").click()
+    await expect(info).toBeVisible()
+    await main.waitForTimeout(300)
+    await screenshot("drawer_info")
+    await main.locator("#drawer_info_button").click()
+    await expect(info).toHaveCount(0)
 
     // no drawing
     await expect(main.locator('.top button[data-title*="drawing" i]')).toHaveCount(0)
@@ -392,7 +405,6 @@ test("The media bin button opens and closes the bottom section", async () => {
 
     await button.click()
     await expect.poll(height).toBe(40)
-    await expect(main.locator("#rightPanel .bottomInfo")).toHaveCount(0)
     await screenshot("media_bin_closed")
 
     await button.click()
