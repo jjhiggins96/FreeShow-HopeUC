@@ -59,7 +59,7 @@ jobs:
         name: ${{ matrix.name }}
         needs: version
         # GitHub is often out of Apple silicon Macs, so both versions are built on Intel
-        runs-on: macos-15-intel
+        runs-on: macos-26-intel
         timeout-minutes: 45
         env:
             # the chip to get native modules for
