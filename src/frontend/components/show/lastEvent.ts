@@ -1,5 +1,6 @@
-import { get } from "svelte/store"
-import { activePage, activePopup, activeProfile, activeProject, activeShow, loadedState, profiles, projects, projectView, showRecentlyUsedProjects, special } from "../../stores"
+import { get, writable } from "svelte/store"
+import { activePage, activePopup, activeProfile, activeProject, activeShow, loadedState, profiles, projects, projectView, showRecentlyUsedProjects, shows, special } from "../../stores"
+import type { ProjectShowRef } from "../../../types/Projects"
 import { waitForStore } from "../../utils/common"
 import { getAccess } from "../../utils/profile"
 import { sortByTimeNew, keysToID } from "../helpers/array"
@@ -10,6 +11,9 @@ import { openProjectItem } from "./project"
 
 // stored right away, because opening an event doesn't count as an unsaved change
 const STORAGE_KEY = "lastEvent"
+
+/** the start page is hidden until the last event has been opened (or there is none) */
+export const openingLastEvent = writable(true)
 
 /** the show opened at startup, this should not trigger any "show opened" actions */
 let startupShowId = ""
@@ -24,7 +28,11 @@ export async function openLastEvent() {
     // a profile has to be chosen first
     await waitUntilProfileIsChosen()
 
-    if (!get(activePopup)) openEvent(getLastEventId())
+    try {
+        if (!get(activePopup)) await openEvent(getLastEventId())
+    } finally {
+        openingLastEvent.set(false)
+    }
 
     activeProject.subscribe((id) => {
         if (id) localStorage.setItem(STORAGE_KEY, id)
@@ -65,17 +73,23 @@ async function openEvent(id: string) {
     projectView.set(false)
     activeProject.set(id)
 
-    // sections are skipped, because they can trigger actions
     const items = get(projects)[id].shows || []
-    let index = items.findIndex((a) => (a.type || "show") === "show")
+    const isShow = (item: ProjectShowRef) => (item.type || "show") === "show"
+
+    // a show opened before the list of shows is loaded would be marked as "not found"
+    if (items.some(isShow)) await waitForStore(shows, (a) => Object.keys(a).length > 0, 30000)
+
+    // sections are skipped, because they can trigger actions
+    let index = items.findIndex((a) => isShow(a) && get(shows)[a.id])
     if (index < 0) index = items.findIndex((a) => a.type === "image" || a.type === "video" || a.type === "pdf")
     if (index < 0) return
 
-    if ((items[index].type || "show") === "show") {
-        await loadShows([items[index].id])
-        if (get(activeShow) || get(activeProject) !== id) return
-        startupShowId = items[index].id
-    }
+    const item = items[index]
+    if (isShow(item)) await loadShows([item.id])
 
+    // something else was opened while loading
+    if (get(activeShow) || get(activeProject) !== id || get(projectView)) return
+
+    if (isShow(item)) startupShowId = item.id
     openProjectItem(id, index)
 }
