@@ -1,11 +1,14 @@
 <script lang="ts">
+    import { onDestroy } from "svelte"
     import { uid } from "uid"
     import type { ContentProviderId } from "../../../../electron/contentProviders/base/types"
     import { Main } from "../../../../types/IPC/Main"
+    import { ToMain } from "../../../../types/IPC/ToMain"
     import type { ClickEvent, FileFolder } from "../../../../types/Main"
-    import { requestMain } from "../../../IPC/main"
+    import { destroyMain, receiveToMain, requestMain, sendMain } from "../../../IPC/main"
     import { addProjectItem } from "../../../converters/project"
     import { activeDrawerTab, activeEdit, activeFocus, activeMediaTagFilter, activePopup, activeShow, audioFolders, cloudSyncData, drawerTabsData, focusMode, isOptimizedMode, labelsDisabled, media, mediaFolders, mediaOptions, openedMediaFolders, outLocked, outputs, popupData, providerConnections, selectAllMedia, selected, sorted, special, styles } from "../../../stores"
+    import { audioExtensions, mediaExtensions } from "../../../values/extensions"
     import Icon from "../../helpers/Icon.svelte"
     import T from "../../helpers/T.svelte"
     import { clone, keysToID, sortFilenames } from "../../helpers/array"
@@ -31,6 +34,8 @@
     import Canva from "./Canva.svelte"
     import ContentLibraryBrowser from "./ContentLibraryBrowser.svelte"
     import Folder from "./Folder.svelte"
+    import AudioCard from "./AudioCard.svelte"
+    import { addToMediaBin, canEditMediaBin, MEDIA_BIN_ID, mediaBinUpdated } from "./mediaBin"
     import Media from "./MediaCard.svelte"
     import MediaGrid from "./MediaGrid.svelte"
     import { loadFromPixabay } from "./pixabay"
@@ -204,6 +209,27 @@
         openAudioFolder()
     }
 
+    const isAudio = (name: string) => getMediaType(getExtension(name)) === "audio"
+
+    // reload when files are added to or removed from the media bin
+    let binVersion = $mediaBinUpdated
+    $: if ($mediaBinUpdated !== binVersion) {
+        binVersion = $mediaBinUpdated
+        if (active === MEDIA_BIN_ID || active === "all") {
+            prevActive = null
+            updateContent()
+        }
+    }
+
+    function pickBinFiles() {
+        sendMain(Main.OPEN_FILE, { channel: "MEDIA", id: MEDIA_BIN_ID, filter: { name: "Media files", extensions: [...mediaExtensions, ...audioExtensions] }, multiple: true })
+    }
+    const pickListener = receiveToMain(ToMain.OPEN_FILE2, (data) => {
+        if (data.channel !== "MEDIA" || data.id !== MEDIA_BIN_ID || !data.files?.length) return
+        addToMediaBin(data.files.map((path) => ({ name: getFileName(path), path })))
+    })
+    onDestroy(() => destroyMain(pickListener))
+
     let foldersList: FileFolder[] = []
     let filesList: FileFolder[] = []
     let allRelevantFiles: FileFolder[] = []
@@ -230,7 +256,7 @@
             const count = countFolderMediaItems(path, Object.values(data))
             const audioFolderExists = !!Object.values($audioFolders).find((a) => a.path === path)
             // only show if existing or more than half are audio files
-            if (count.audio && (audioFolderExists || count.audio * 2 > count.video + count.image)) {
+            if (active !== MEDIA_BIN_ID && count.audio && (audioFolderExists || count.audio * 2 > count.video + count.image)) {
                 hasAudio = { count: count.audio, exists: audioFolderExists }
             } else {
                 hasAudio = { count: 0, exists: false }
@@ -240,8 +266,8 @@
         allRelevantFiles = Object.values(data).filter((a) => {
             // remove folders with no content
             if (a.isFolder) return !a.noMedia && a.files.length > 0
-            // only image/video files
-            return isMediaExtension(getExtension(a.name))
+            // only image/video files (the media bin has audio as well)
+            return isMediaExtension(getExtension(a.name)) || (active === MEDIA_BIN_ID && isAudio(a.name))
         })
 
         if ($cloudSyncData.enabled && $special.cloudSyncMediaFolder) {
@@ -288,7 +314,7 @@
 
     // arrow selector
     let activeFile: null | number = null
-    $: mediaFilesOnly = searchedFiles.filter((a) => !a.isFolder)
+    $: mediaFilesOnly = searchedFiles.filter((a) => !a.isFolder && !isAudio(a.name))
     function hightlightActive() {
         if (!Array.isArray(mediaFilesOnly)) return
         const activeShowPath = $activeShow?.type === "image" || $activeShow?.type === "video" ? $activeShow?.id : ""
@@ -488,7 +514,7 @@
     $: if ($selectAllMedia) selectAll()
     function selectAll() {
         let data = searchedFiles
-            .filter((a) => !a.isFolder)
+            .filter((a) => !a.isFolder && !isAudio(a.name))
             .map((file) => {
                 let type = getMediaType(getExtension(file.name))
                 return { name: file.name, path: file.path, type, contentProvider: false }
@@ -617,6 +643,8 @@
                                     folderFilesCount={countFolderMediaItems(item.path, allRelevantFiles)}
                                     on:open={(e) => (path = e.detail)}
                                 />
+                            {:else if isAudio(item.name)}
+                                <AudioCard name={item.name} path={item.path} />
                             {:else}
                                 <Media credits={item.credits || {}} name={item.name || ""} path={item.path} thumbnailPath={item.previewUrl || item.thumbnailPath} loadFullImage={$mediaOptions.columns < 3} type={getMediaType(item.extension || getExtension(item.name))} shiftRange={mediaFilesOnly.map((a) => ({ ...a, type: getMediaType(getExtension(a.name)), name: removeExtension(a.name) }))} {active} />
                             {/if}
@@ -625,12 +653,23 @@
                         <VirtualList items={searchedFiles} let:item={file}>
                             {#if file.isFolder}
                                 <Folder name={file.name} path={file.path} mode={$mediaOptions.mode} on:open={(e) => (path = e.detail)} />
+                            {:else if isAudio(file.name)}
+                                <AudioCard name={file.name} path={file.path} />
                             {:else}
                                 <Media credits={file.credits || {}} thumbnail={$mediaOptions.mode !== "list"} name={file.name || ""} path={file.path} loadFullImage={$mediaOptions.columns < 3} type={getMediaType(file.extension || getExtension(file.name))} shiftRange={mediaFilesOnly.map((a) => ({ ...a, type: getMediaType(getExtension(a.name)), name: removeExtension(a.name) }))} {active} />
                             {/if}
                         </VirtualList>
                     {/if}
                 {/key}
+            </div>
+        {:else if active === MEDIA_BIN_ID && rootPath === path && searchValue.length < 2}
+            <div class="context #media" style="display: contents;">
+                <Center>
+                    <div class="emptyBin">
+                        <Icon id="import" size={4} white />
+                        <p><T id="media.bin_empty" /></p>
+                    </div>
+                </Center>
             </div>
         {:else}
             <div class={specialTabs.includes(active || "") ? "" : "context #media"} style="display: contents;">
@@ -725,6 +764,15 @@
         {/if}
     {/if}
 
+    {#if active === MEDIA_BIN_ID && rootPath === path && canEditMediaBin()}
+        <FloatingInputs side="left" onlyOne>
+            <MaterialButton title="media.bin_add_files" on:click={pickBinFiles}>
+                <Icon id="add" />
+                {#if !$labelsDisabled}<T id="media.bin_add_files" />{/if}
+            </MaterialButton>
+        </FloatingInputs>
+    {/if}
+
     <FloatingInputs>
         <!-- {#if open}
             <MaterialButton title="media.{activeView}" on:click={() => setView(nextActiveView[activeView])}>
@@ -785,6 +833,18 @@
     .grid :global(svelte-virtual-list-viewport) {
         width: 100%;
         padding: 5px;
+    }
+
+    .emptyBin {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        padding: 25px 40px;
+        opacity: 0.5;
+        border: 2px dashed var(--primary-lighter);
+        border-radius: 10px;
+        text-align: center;
     }
 
     .gridgap {

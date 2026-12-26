@@ -186,6 +186,25 @@ export interface ActiveEdit {
     data?: any // camera data
 }
 
+// MEDIA BIN
+
+/** a dropped file: "path" when it's on this computer, "data" (base64 data URL) when it's dragged from e.g. a browser */
+export interface MediaBinFile {
+    name: string
+    path?: string
+    data?: string
+}
+export interface MediaBinResult {
+    /** paths in the media bin, including files that were already there */
+    added: string[]
+    /** dropped folders are not copied */
+    folders: string[]
+    /** names of files that can't be played as media */
+    unsupported: string[]
+    /** names of files that could not be copied */
+    failed: string[]
+}
+
 export type FileFolder = { isFolder: false; path: string; name: string; thumbnailPath?: string; stats: Stats } | { isFolder: true; path: string; name: string; files: string[]; noMedia?: boolean }
 
 export type MediaFit = "contain" | "cover" | "fill" | "blur"

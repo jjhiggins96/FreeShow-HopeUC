@@ -365,6 +365,7 @@ export const dataFolderNames = {
     scriptures: "Bibles",
     onlineMedia: "Online",
     media: "Media",
+    mediaBin: "Media Bin",
     exports: "Exports",
     imports: "Imports",
     lessons: "Lessons",

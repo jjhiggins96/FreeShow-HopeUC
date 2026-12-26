@@ -16,6 +16,7 @@ import type { AIProviderId, AiSetupOptions, EngineStatus } from "../ai/Ai"
 import type { SttEngineOptions } from "../ai/AiSettings"
 import type { ErrorLog, FileFolder, LessonsData, LyricSearchResult, MainFilePaths, Media, MediaCodecInfo, OS, SpotifyState, Subtitle } from "../Main"
 import type { Output } from "../Output"
+import type { MediaBinFile, MediaBinResult } from "../Main"
 import type { Folders, Projects } from "../Projects"
 import type { Dictionary, Resolution, Themes } from "../Settings"
 import type { Overlays, Show, Shows, Templates, TrimmedShows } from "../Show"
@@ -147,6 +148,9 @@ export enum Main {
     SET_MEDIA_FOLDER_PATH = "SET_MEDIA_FOLDER_PATH",
     GET_SIMILAR = "GET_SIMILAR",
     BUNDLE_MEDIA_FILES = "BUNDLE_MEDIA_FILES",
+    GET_MEDIA_BIN_PATH = "GET_MEDIA_BIN_PATH",
+    ADD_TO_MEDIA_BIN = "ADD_TO_MEDIA_BIN",
+    REMOVE_FROM_MEDIA_BIN = "REMOVE_FROM_MEDIA_BIN",
     MEDIA_FOLDER_COPY = "MEDIA_FOLDER_COPY",
     READ_BIBLES_FOLDER = "READ_BIBLES_FOLDER",
     FILE_INFO = "FILE_INFO",
@@ -277,6 +281,8 @@ export interface MainSendPayloads {
     [Main.GET_SIMILAR]: { paths: string[] }
     [Main.BUNDLE_MEDIA_FILES]: { openFolder?: boolean; outputPath?: string }
     [Main.MEDIA_FOLDER_COPY]: { paths: string[] }
+    [Main.ADD_TO_MEDIA_BIN]: { files: MediaBinFile[] }
+    [Main.REMOVE_FROM_MEDIA_BIN]: { paths: string[] }
     [Main.FILE_INFO]: string
     [Main.READ_FOLDER]: { path: string | string[]; depth?: number; generateThumbnails?: boolean; captureFolderContent?: boolean }
     [Main.READ_FILE]: { path: string }
@@ -402,6 +408,9 @@ export interface MainReturnPayloads {
     [Main.MEDIA_FOLDER_COPY]: Promise<boolean>
     [Main.LOCATE_MEDIA_FILE]: Promise<{ path: string; hasChanged: boolean } | null>
     [Main.GET_MEDIA_FOLDER_PATH]: string
+    [Main.GET_MEDIA_BIN_PATH]: string
+    [Main.ADD_TO_MEDIA_BIN]: Promise<MediaBinResult>
+    [Main.REMOVE_FROM_MEDIA_BIN]: Promise<{ removed: string[]; failed: string[] }>
     [Main.READ_BIBLES_FOLDER]: { path: string; name: string }[]
     [Main.FILE_INFO]: { path: string; stat: Stats; extension: string; folder: boolean } | null
     [Main.READ_FOLDER]: Promise<{ [key: string]: FileFolder }>
