@@ -138,6 +138,11 @@ test("Settings, the update and the calendar", async () => {
     await screenshot("mac-update")
     await closePopup()
 
+    for (const [id, title] of Object.entries({ styles: "Styles", audio: "Audio", connection: "Connection", files: "Storage", general: "General" })) {
+        await clickMenu(`settings:${id}`)
+        await expect(main.locator("h2", { hasText: title })).toBeVisible()
+    }
+
     await clickMenu("edit_looks")
     await expect(main.locator("h2", { hasText: "Looks" })).toBeVisible()
     await clickMenu("show")

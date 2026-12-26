@@ -43,7 +43,7 @@ describe("macOS menu bar", () => {
     })
 
     it("has the menus in order", () => {
-        expect(template({}).map((a: any) => a.label)).toEqual(["Hope UC Studio", "File", "Edit", "View", "Screens", "Live", "Window", "Help"])
+        expect(template({}).map((a: any) => a.label)).toEqual(["Hope UC Studio", "File", "Settings", "Edit", "View", "Screens", "Live", "Window", "Help"])
     })
 
     it("has the update and settings in the app menu", () => {
@@ -52,6 +52,12 @@ describe("macOS menu bar", () => {
 
         getItem("Hope UC Studio", "Get the Latest Update…").click()
         expect(sendToMain).toHaveBeenCalledWith("MENU", "update")
+    })
+
+    it("lists the most used settings pages", () => {
+        expect(labels(getMenu("Settings"))).toEqual(["General", "Styles", "Audio", "Connection", "Storage"])
+        getItem("Settings", "Storage").click()
+        expect(sendToMain).toHaveBeenCalledWith("MENU", "settings:files")
     })
 
     it("lists looks and stage layouts under Screens", () => {
@@ -75,7 +81,7 @@ describe("macOS menu bar", () => {
     })
 
     it("is translated", () => {
-        expect(template({ menu_bar: { screens: "Skjermer" }, titlebar: { file: "Fil" } } as any).map((a: any) => a.label)).toEqual(["Hope UC Studio", "Fil", "Edit", "View", "Skjermer", "Live", "Window", "Help"])
+        expect(template({ menu_bar: { screens: "Skjermer" }, titlebar: { file: "Fil" } } as any).map((a: any) => a.label)).toEqual(["Hope UC Studio", "Fil", "Settings", "Edit", "View", "Skjermer", "Live", "Window", "Help"])
     })
 
     it("leaves the keyboard to an open file dialog", () => {
