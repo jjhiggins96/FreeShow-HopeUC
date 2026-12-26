@@ -6,9 +6,7 @@
     import Center from "../../system/Center.svelte"
     import Clock from "../../system/Clock.svelte"
     import Date from "../../system/Date.svelte"
-    import AudioInfo from "./AudioInfo.svelte"
     import CalendarInfo from "./CalendarInfo.svelte"
-    import FunctionsInfo from "./FunctionsInfo.svelte"
     import MediaInfo from "./MediaInfo.svelte"
     import ScriptureInfo from "./ScriptureInfo.svelte"
     import ShowInfo from "./ShowInfo.svelte"
@@ -26,8 +24,6 @@
         <ShowInfo {optionsOpen} />
     {:else if !$forceClock && id === "media"}
         <MediaInfo {optionsOpen} />
-    {:else if !$forceClock && id === "audio"}
-        <AudioInfo />
         <!-- {:else if !$forceClock && id === "overlays"}
         <OverlayInfo /> -->
     {:else if !$forceClock && id === "templates"}
@@ -36,8 +32,6 @@
         <ScriptureInfo {optionsOpen} />
     {:else if !$forceClock && id === "calendar"}
         <CalendarInfo {optionsOpen} />
-    {:else if !$forceClock && id === "functions"}
-        <FunctionsInfo />
     {:else}
         <Center>
             <Clock seconds />

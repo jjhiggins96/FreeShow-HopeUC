@@ -3,15 +3,16 @@
     import { uid } from "uid"
     import { Main } from "../../../types/IPC/Main"
     import { sendMain } from "../../IPC/main"
-    import { activePopup, activeProject, activeShow, autoOpenedTimeline, editingProjectTemplate, focusMode, openToolsTab, outputs, projects, projectTemplates, selected, showNotesActive, shows, showsCache, special, styles, templates } from "../../stores"
+    import { activePopup, activeProject, activeShow, autoOpenedTimeline, editingProjectTemplate, focusMode, outputs, projects, projectTemplates, selected, showNotesActive, shows, showsCache, special, styles, templates } from "../../stores"
+    import { serviceMode } from "../main/serviceMode"
     import { translateText } from "../../utils/language"
     import { getAccess } from "../../utils/profile"
     import { clone, keysToID, sortByName } from "../helpers/array"
-    import { duplicate } from "../helpers/clipboard"
     import { history } from "../helpers/history"
     import Icon from "../helpers/Icon.svelte"
     import { allOutputsHasStyleTemplate, getFirstActiveOutput } from "../helpers/output"
     import { removeTemplatesFromShow } from "../helpers/show"
+    import { createArrangement } from "./arrangement"
     import T from "../helpers/T.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import MaterialDropdown from "../inputs/MaterialDropdown.svelte"
@@ -58,7 +59,7 @@
             return
         }
 
-        openToolsTab.set(id)
+        if (id === "metadata") activePopup.set("metadata")
     }
 
     function mousedown(e) {
@@ -135,7 +136,7 @@
 
         const ctrlKey = false // e.detail.ctrl
         if (!ctrlKey) {
-            duplicate({ id: "layout", data: [{ name, newId: layoutId }] })
+            createArrangement({ name, newId: layoutId })
             return
         }
 
@@ -221,6 +222,12 @@
             <!-- <MaterialButton style="width: 32px;height: 100%;padding: 0.3em 0.5em;" title="actions.zoom" on:click={() => }>
             <Icon size={0.9} id="zoomIn" white />
         </MaterialButton> -->
+
+            {#if !$serviceMode}
+                <MaterialButton style="width: 32px;height: 100%;padding: 0.3em 0.5em;" title="tools.metadata" on:click={() => activePopup.set("metadata")}>
+                    <Icon size={0.8} id="info" white />
+                </MaterialButton>
+            {/if}
 
             {#if !hideOptions}
                 <!-- show more -->

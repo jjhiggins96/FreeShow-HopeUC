@@ -1,9 +1,9 @@
 <script lang="ts">
     import { onDestroy } from "svelte"
     import type { Item } from "../../../../types/Show"
-    import { activeDrawerTab, activeTimers, drawer, timers } from "../../../stores"
+    import { activeTimers, activePopup, timers } from "../../../stores"
     import { getCurrentTimerValue } from "../../drawer/timers/timers"
-    import { setDrawerTabData } from "../../helpers/historyHelpers"
+    import { select } from "../../helpers/select"
     import { getStyles } from "../../helpers/style"
     // import { blur } from "svelte/transition"
     import type { StageItem } from "../../../../types/Stage"
@@ -83,14 +83,14 @@
         return time - offset < end
     }
 
-    function openInDrawer() {
+    function openEditor() {
         if (!edit) return
 
-        setDrawerTabData("functions", "timer")
-        activeDrawerTab.set("functions")
+        const timerId = id || item?.timer?.id
+        if (!timerId || !$timers[timerId]) return
 
-        // open drawer if closed
-        if ($drawer.height <= 40) drawer.set({ height: $drawer.stored || 300, stored: null })
+        select("timer", { id: timerId })
+        activePopup.set("timer")
     }
 
     $: shouldWarn = !!timer.warn && getTimerOverflow(currentTime, (timer.warnOffset || 30) + 1)
@@ -149,11 +149,11 @@
 </script>
 
 {#if item?.timer?.viewType === "line"}
-    <div class="line" style="width: {percentage}%;background-color: {itemColor};" on:dblclick={openInDrawer} />
+    <div class="line" style="width: {percentage}%;background-color: {itemColor};" on:dblclick={openEditor} />
 {:else if item?.timer?.viewType === "circle"}
-    <div class="circle" class:mask={item?.timer?.circleMask} style="--percentage: {percentage};--color: {itemColor};" on:dblclick={openInDrawer} />
+    <div class="circle" class:mask={item?.timer?.circleMask} style="--percentage: {percentage};--color: {itemColor};" on:dblclick={openEditor} />
 {:else}
-    <div class="align autoFontSize" style="{style}{item?.alignX ? '' : (item?.align || 'justify-content: center;').replaceAll('text-align', 'justify-content')}" on:dblclick={openInDrawer}>
+    <div class="align autoFontSize" style="{style}{item?.alignX ? '' : (item?.align || 'justify-content: center;').replaceAll('text-align', 'justify-content')}" on:dblclick={openEditor}>
         <div style="display: flex;white-space: nowrap;{overflow ? 'color: ' + (timer.overflowColor || '#FF4136') + ';' : shouldWarn ? 'color: ' + (timer.warnColor || '#FF8000') + ';' : ''}">
             {#if !shouldWarn || isPaused || !blinkingOff}
                 {#if overflow && negative}

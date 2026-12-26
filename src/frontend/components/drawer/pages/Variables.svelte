@@ -18,6 +18,8 @@
     import SelectElem from "../../system/SelectElem.svelte"
 
     export let searchValue
+    /** the narrow right column */
+    export let compact = false
 
     const profile = getAccess("variables")
     const readOnly = profile.global === "read"
@@ -58,7 +60,7 @@
 
 <svelte:window on:mouseup={() => disableDragging.set(false)} on:mousedown={mousedown} />
 
-<div class="variables context #variables{readOnly ? '_readonly' : ''}">
+<div class:compact class="variables context #variables{readOnly ? '_readonly' : ''}">
     {#if filteredVariablesSearch.length}
         <div class="row" style={randomNumberVariables.length + textSetVariables.length + otherVariables.length ? "" : "height: calc(100% - 15px);align-items: center;"}>
             {#each numberVariables as variable}
@@ -257,19 +259,21 @@
     {/if}
 </div>
 
-<FloatingInputs onlyOne>
-    <MaterialButton
-        disabled={readOnly}
-        icon="add"
-        title="new.variable"
-        on:click={() => {
-            selected.set({ id: null, data: [] })
-            activePopup.set("variable")
-        }}
-    >
-        {#if !$labelsDisabled}<T id="new.variable" />{/if}
-    </MaterialButton>
-</FloatingInputs>
+{#if !compact}
+    <FloatingInputs onlyOne>
+        <MaterialButton
+            disabled={readOnly}
+            icon="add"
+            title="new.variable"
+            on:click={() => {
+                selected.set({ id: null, data: [] })
+                activePopup.set("variable")
+            }}
+        >
+            {#if !$labelsDisabled}<T id="new.variable" />{/if}
+        </MaterialButton>
+    </FloatingInputs>
+{/if}
 
 <style>
     .variables {
@@ -280,6 +284,13 @@
     }
     .variables :global(.selectElem:not(.isSelected):nth-child(even)) {
         background-color: rgb(0 0 20 / 0.08);
+    }
+
+    .variables.compact {
+        padding-bottom: 0;
+    }
+    .variables.compact .row :global(.selectElem) {
+        width: 100% !important;
     }
 
     .variables .row {

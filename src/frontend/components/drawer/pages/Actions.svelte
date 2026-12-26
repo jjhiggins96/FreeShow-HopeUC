@@ -15,6 +15,8 @@
     import SelectElem from "../../system/SelectElem.svelte"
 
     export let searchValue
+    /** the narrow right column */
+    export let compact = false
 
     const profile = getAccess("actions")
     const readOnly = profile.global === "read"
@@ -35,7 +37,7 @@
     let showGrid = false
     $: if ($activeActionTagFilter) shouldShowGrid()
     function shouldShowGrid() {
-        if ($activeActionTagFilter.length !== 1) {
+        if (compact || $activeActionTagFilter.length !== 1) {
             showGrid = false
             return
         }
@@ -78,11 +80,11 @@
 
 <div class="context #actions{readOnly ? '_readonly' : ''}" style="position: relative;height: 100%;overflow-y: auto;display: flex;flex-direction: column;">
     {#if filteredActionsSearch.length}
-        <div class="actions{showGrid ? ' grid' : ''}{showGrid && gridCentered ? ' grid-centered' : ''}">
+        <div class:compact class="actions{showGrid ? ' grid' : ''}{showGrid && gridCentered ? ' grid-centered' : ''}">
             {#each filteredActionsSearch as action}
                 {@const isReadOnly = readOnly || action.tags?.some((tagId) => profile[tagId] === "read")}
 
-                <div class="action context #action{isReadOnly ? '_readonly' : ''}{showGrid ? ' grid-item' : ''}">
+                <div class:deactivated={compact && action.enabled === false} class="action context #action{isReadOnly ? '_readonly' : ''}{showGrid ? ' grid-item' : ''}">
                     <SelectElem id="action" data={action} style={showGrid ? "display: block; width: 100%; height: 100%;" : "display: flex; flex: 1;"} draggable>
                         <Button
                             title="{translateText('media.play')}: <b>{action.name}</b>"
@@ -126,7 +128,7 @@
                                     </span>
                                 </span>
 
-                                {#if !showGrid}
+                                {#if !showGrid && !compact}
                                     <p style="opacity: 0.8;display: flex;gap: 20px;" class:deactivated={action.enabled === false}>
                                         {#if action.customActivation || action.startupEnabled}
                                             <span>
@@ -170,7 +172,7 @@
                             {/if}
 
                             <!-- tags -->
-                            {#if $activeActionTagFilter.length && !showGrid}
+                            {#if $activeActionTagFilter.length && !showGrid && !compact}
                                 <span class="tags">
                                     {#each action.tags as tagId}
                                         {@const tag = $actionTags[tagId]}
@@ -194,7 +196,7 @@
     {/if}
 </div>
 
-{#if $activeActionTagFilter.length === 1}
+{#if $activeActionTagFilter.length === 1 && !compact}
     <FloatingInputs side="left">
         <MaterialButton on:click={toggleShowGrid} title="show.{showGrid ? 'grid' : 'list'}">
             <Icon size={1.3} id={showGrid ? "grid" : "list"} white />
@@ -202,11 +204,13 @@
     </FloatingInputs>
 {/if}
 
-<FloatingInputs onlyOne>
-    <MaterialButton disabled={readOnly} icon="add" title="new.action" on:click={newAction}>
-        {#if !$labelsDisabled}<T id="new.action" />{/if}
-    </MaterialButton>
-</FloatingInputs>
+{#if !compact}
+    <FloatingInputs onlyOne>
+        <MaterialButton disabled={readOnly} icon="add" title="new.action" on:click={newAction}>
+            {#if !$labelsDisabled}<T id="new.action" />{/if}
+        </MaterialButton>
+    </FloatingInputs>
+{/if}
 
 <style>
     .actions {
@@ -214,6 +218,9 @@
         overflow: auto;
 
         padding-bottom: 60px;
+    }
+    .actions.compact {
+        padding-bottom: 0;
     }
     .actions :global(.action:nth-child(even)) {
         background-color: rgb(0 0 20 / 0.08);

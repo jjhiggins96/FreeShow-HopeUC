@@ -68,6 +68,8 @@ export interface DrawerTabs {
 }
 
 export type DrawerTabIds = "shows" | "media" | "overlays" | "audio" | "scripture" | "calendar" | "timers" | "templates" | "functions"
+/** tabs in the tools panel at the bottom of the right column (show page) */
+export type SideTools = "timer" | "actions" | "audio" | "variables" | "obs"
 export type SettingsTabs = "general" | "files" | "display_settings" | "audio" | "styles" | "connection" | "profiles" | "theme" | "ai" | "other" // "calendar"
-export type TopViews = "show" | "edit" | "reflow" | "draw" | "stage" | "calendar" | "settings"
+export type TopViews = "show" | "edit" | "reflow" | "draw" | "stage" | "scripture" | "calendar" | "settings"
 export type EditMode = "default" | "chords" | "text_edit"

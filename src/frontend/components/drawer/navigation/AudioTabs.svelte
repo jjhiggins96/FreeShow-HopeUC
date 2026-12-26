@@ -5,7 +5,7 @@
     import { ToMain } from "../../../../types/IPC/ToMain"
     import { AudioPlaylist } from "../../../audio/audioPlaylist"
     import { destroyMain, receiveToMain, requestMain, sendMain } from "../../../IPC/main"
-    import { activeRename, audioFolders, audioPlaylists, drawerTabsData, effectsLibrary, labelsDisabled, media } from "../../../stores"
+    import { activeRename, audioFolders, audioPlaylists, drawerTabsData, effectsLibrary, labelsDisabled, media, mediaFolders } from "../../../stores"
     import { getAccess } from "../../../utils/profile"
     import { keysToID, sortObject } from "../../helpers/array"
     import { addDrawerFolder } from "../../helpers/dropActions"
@@ -14,6 +14,7 @@
     import { countFolderMediaItems } from "../../helpers/media"
     import T from "../../helpers/T.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
+    import { MEDIA_BIN_ID, mediaBinUpdated } from "../media/mediaBin"
     import NavigationSections from "./NavigationSections.svelte"
 
     const profile = getAccess("audio")
@@ -27,9 +28,10 @@
 
     let allCount = 0
     let folderLengths: { [key: string]: number } = {}
-    $: if (foldersList.length) getCounts()
+    $: binPath = $mediaFolders[MEDIA_BIN_ID]?.path || ""
+    $: if (foldersList.length || binPath || $mediaBinUpdated) getCounts()
     async function getCounts() {
-        const folderPaths = foldersList.map((a) => a.path || "")
+        const folderPaths = [...foldersList.map((a) => a.path || ""), binPath].filter(Boolean)
         const data = keysToID((await requestMain(Main.READ_FOLDER, { path: folderPaths })) || {})
         const newFolderLengths: { [key: string]: number } = {}
         allCount = 0

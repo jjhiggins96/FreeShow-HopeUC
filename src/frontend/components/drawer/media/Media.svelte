@@ -7,13 +7,13 @@
     import type { ClickEvent, FileFolder } from "../../../../types/Main"
     import { destroyMain, receiveToMain, requestMain, sendMain } from "../../../IPC/main"
     import { addProjectItem } from "../../../converters/project"
-    import { activeDrawerTab, activeEdit, activeFocus, activeMediaTagFilter, activePopup, activeShow, audioFolders, cloudSyncData, drawerTabsData, focusMode, isOptimizedMode, labelsDisabled, media, mediaFolders, mediaOptions, openedMediaFolders, outLocked, outputs, popupData, providerConnections, selectAllMedia, selected, sorted, special, styles } from "../../../stores"
+    import { activeEdit, activeFocus, activeMediaTagFilter, activePopup, activeShow, audioFolders, cloudSyncData, drawerTabsData, focusMode, isOptimizedMode, labelsDisabled, media, mediaFolders, mediaOptions, openedMediaFolders, outLocked, outputs, popupData, providerConnections, selectAllMedia, selected, sorted, special, styles } from "../../../stores"
     import { audioExtensions, mediaExtensions } from "../../../values/extensions"
     import Icon from "../../helpers/Icon.svelte"
     import T from "../../helpers/T.svelte"
     import { clone, keysToID, sortFilenames } from "../../helpers/array"
     import { splitPath } from "../../helpers/get"
-    import { setDrawerTabData } from "../../helpers/historyHelpers"
+    import { openAudio } from "../../edit/scripts/edit"
     import { countFolderMediaItems, getExtension, getFileName, getMediaLayerType, getMediaStyle, getMediaType, isMediaExtension, removeExtension } from "../../helpers/media"
     import { getFirstActiveOutput, setOutput } from "../../helpers/output"
     import FloatingInputs from "../../input/FloatingInputs.svelte"
@@ -199,8 +199,7 @@
         const tabId = keysToID($audioFolders).find((a) => a.path === path)?.id
         if (!tabId) return
 
-        setDrawerTabData("audio", tabId)
-        activeDrawerTab.set("audio")
+        openAudio(tabId)
     }
     function createAudioFolder() {
         audioFolders.update((a) => {

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount } from "svelte"
-    import { actions, activePage, activePopup, activeShow, activeTimers, contextActive, groups, guideActive, isOptimizedMode, outLocked, outputs, overlayTimers, playingAudio, playingMetronome, resized, slideTimers, special } from "../../../stores"
+    import { actions, activePage, activePopup, activeShow, activeTimers, contextActive, focusMode, groups, guideActive, isOptimizedMode, outLocked, outputs, overlayTimers, playingAudio, playingMetronome, resized, slideTimers, special } from "../../../stores"
     import { DEFAULT_WIDTH, isDarkTheme } from "../../../utils/common"
     import { formatSearch } from "../../../utils/search"
     import { getNormalizedKey, previewCtrlShortcuts, previewShortcuts } from "../../../utils/shortcuts"
@@ -26,6 +26,8 @@
     import ClearButtons from "./ClearButtons.svelte"
     import IcecastStatus from "./IcecastStatus.svelte"
     import MultiOutputs from "./MultiOutputs.svelte"
+    import { serviceMode } from "../../main/serviceMode"
+    import SideTools from "../tools/SideTools.svelte"
     import SlidePreview from "./SlidePreview.svelte"
     import { previewMode } from "./slidePreview"
     import SpotifyController from "./SpotifyController.svelte"
@@ -239,6 +241,9 @@
     $: linesPercentage = slideLines && outputLine !== null ? outputLine / slideLines : 0
     $: linesIndex = maxLines !== null ? Math.floor(maxLines * linesPercentage) : 0
 
+    // the clear buttons, audio etc. are also needed when finding Bible verses
+    $: isPresenting = $activePage === "show" || $activePage === "scripture"
+
     // HIDE PREVIEW
 
     let enablePreview = true
@@ -265,7 +270,7 @@
         observer.observe(parent)
         return () => observer.disconnect()
     })
-    $: compact = $previewMode && enablePreview && $activePage === "show" && availableHeight > 0 && availableHeight < mainWidth * 1.125 + 250
+    $: compact = $previewMode && enablePreview && isPresenting && availableHeight > 0 && availableHeight < mainWidth * 1.125 + 250
 
     $: isSplitted = $resized.rightPanel > DEFAULT_WIDTH * 1.8
 </script>
@@ -292,12 +297,12 @@
     {/if}
 
     {#if enablePreview}
-        <div class="section" style="margin-bottom: 2px;" class:float={!isSplitted && $activePage !== "show" && $activePage !== "settings"} class:light class:isOptimized>
+        <div class="section" style="margin-bottom: 2px;" class:float={!isSplitted && !isPresenting && $activePage !== "settings"} class:light class:isOptimized>
             <ShowActions {currentOutput} {ref} {linesIndex} {maxLines} />
         </div>
     {/if}
 
-    {#if $activePage === "show"}
+    {#if isPresenting}
         <div class="section clear-btns" style="margin-top: 2px;">
             <ClearButtons bind:autoChange activeClear={updatedActiveClear} on:update={(e) => (activeClear = e.detail)} />
 
@@ -322,6 +327,9 @@
 
         <IcecastStatus />
         <SpotifyController />
+        {#if $activePage === "show" && !$focusMode && !$serviceMode}
+            <SideTools {availableHeight} />
+        {/if}
     {/if}
 </div>
 

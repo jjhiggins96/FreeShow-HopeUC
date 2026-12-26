@@ -54,6 +54,7 @@ import ImportScripture from "../components/main/popups/ImportScripture.svelte"
 import Initialize from "../components/main/popups/Initialize.svelte"
 import InteractionInput from "../components/main/popups/InteractionInput.svelte"
 import Translate from "../components/main/popups/localization/Translate.svelte"
+import ShowMetadata from "../components/show/tools/Metadata.svelte"
 import ManageColors from "../components/main/popups/ManageColors.svelte"
 import ManageDynamicValues from "../components/main/popups/ManageDynamicValues.svelte"
 import ManageFonts from "../components/main/popups/ManageFonts.svelte"
@@ -172,6 +173,7 @@ export const popups: { [key in Popups]: ComponentType } = {
     action: Action,
     category_action: CategoryAction,
     custom_action: CustomAction,
+    metadata: ShowMetadata,
     slide_midi: SlideMidi,
     connect: Connect,
     cloud_sync: CloudSync,

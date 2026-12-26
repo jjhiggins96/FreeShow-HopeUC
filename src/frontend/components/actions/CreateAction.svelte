@@ -83,6 +83,8 @@
     const rtmpOutputs = Object.values($outputs).some((a) => a.rtmp)
     const smartEnabled = !!$ai?.enabled
 
+    const hiddenActions = ["start_scene", "clear_scene", "interaction_start", "interaction_stop", "interaction_next", "interaction_previous"]
+
     let previousSection = ""
     $: ACTIONS = [
         ...Object.keys(API_ACTIONS)
@@ -106,6 +108,9 @@
                 if (!existingActionsFiltered.find((a) => a.includes("wait")) && actionData[id].incompatible?.find((id) => existingActionsFiltered.includes(id))) return false
                 // don't display GET actions
                 if (id.includes("get_")) return false
+
+                // scenes & interactions are hidden from the interface (existing actions using them still work)
+                if (hiddenActions.includes(id)) return false
 
                 // remove any OBS ones if not enabled
                 if (id.startsWith("obs_") && !obsEnabled) return false

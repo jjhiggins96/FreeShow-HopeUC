@@ -3,7 +3,7 @@
     import type { Show } from "../../../types/Show"
     import { syncCanvaShow } from "../../converters/canvaPresentation"
     import { sendMain } from "../../IPC/main"
-    import { activeDrawerTab, activeShow, drawer, labelsDisabled, openedInteractionId, openScripture, scriptures, shows } from "../../stores"
+    import { activePage, activeShow, labelsDisabled, openScripture, scriptures, shows } from "../../stores"
     import { createSlides, getDateString, getSelectedEvents, sortDays } from "../drawer/calendar/calendar"
     import { history } from "../helpers/history"
     import { setDrawerTabData } from "../helpers/historyHelpers"
@@ -42,21 +42,8 @@
         openScripture.set(show.reference!.data)
 
         setDrawerTabData("scripture", collection)
-        activeDrawerTab.set("scripture")
+        activePage.set("scripture")
         // WIP set book, chapter and verses too
-
-        // open drawer if closed
-        if ($drawer.height <= 40) drawer.set({ height: $drawer.stored || 300, stored: null })
-    }
-
-    function openInteraction() {
-        openedInteractionId.set(data.id)
-
-        setDrawerTabData("functions", "interactions")
-        activeDrawerTab.set("functions")
-
-        // open drawer if closed
-        if ($drawer.height <= 40) drawer.set({ height: $drawer.stored || 300, stored: null })
     }
 
     function openURL(url: string) {
@@ -94,7 +81,7 @@
             {#if !$labelsDisabled}<T id="show.update" />{/if}
         </MaterialButton>
     {:else if show?.reference?.type === "scripture"}
-        <p data-title={data.version || ""}><T id="tabs.scripture" />: {data.version || ""}</p>
+        <p data-title={data.version || ""}><T id="category.scripture" />: {data.version || ""}</p>
 
         <div class="divider" />
 
@@ -132,13 +119,6 @@
         <p>
             <T id="tabs.interactions" />: {data.name || ""}
         </p>
-
-        <div class="divider" />
-
-        <MaterialButton title="main.open" on:click={openInteraction}>
-            <Icon id="game" />
-            {#if !$labelsDisabled}<T id="main.open" />{/if}
-        </MaterialButton>
     {/if}
 </div>
 

@@ -1,8 +1,8 @@
 <script lang="ts">
     import { onDestroy } from "svelte"
     import type { Item } from "../../../../types/Show"
-    import { activeDrawerTab, drawer, variables } from "../../../stores"
-    import { setDrawerTabData } from "../../helpers/historyHelpers"
+    import { activePopup, variables } from "../../../stores"
+    import { select } from "../../helpers/select"
     import { replaceDynamicValues } from "../../helpers/showActions"
 
     export let id = ""
@@ -14,14 +14,14 @@
 
     $: variable = $variables[id || item?.variable?.id] || {}
 
-    function openInDrawer() {
+    function openEditor() {
         if (!edit) return
 
-        setDrawerTabData("functions", "variables")
-        activeDrawerTab.set("functions")
+        const variableId = id || item?.variable?.id || ""
+        if (!$variables[variableId]) return
 
-        // open drawer if closed
-        if ($drawer.height <= 40) drawer.set({ height: $drawer.stored || 300, stored: null })
+        select("variable", { id: variableId })
+        activePopup.set("variable")
     }
 
     // UPDATE DYNAMIC VALUES e.g. {time_} EVERY SECOND
@@ -49,7 +49,7 @@
     onDestroy(() => stopInterval())
 </script>
 
-<div class="align autoFontSize" style="{style}{item?.align || ''}" class:hidden={variable.enabled === false} on:dblclick={openInDrawer}>
+<div class="align autoFontSize" style="{style}{item?.align || ''}" class:hidden={variable.enabled === false} on:dblclick={openEditor}>
     <div class="line">
         {#if variable.type === "number"}
             {Number(variable.number || 0)}

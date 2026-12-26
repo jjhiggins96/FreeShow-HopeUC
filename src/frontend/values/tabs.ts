@@ -3,17 +3,20 @@ import type { SettingsTabs } from "../../types/Tabs"
 export const settingsTabs: SettingsTabs[] = ["general", "display_settings", "styles", "audio", "connection", "files", "profiles", "theme", "ai", "other"]
 
 export const drawerTabs = {
-    shows: { name: "tabs.shows", icon: "shows", title: "tabs.shows_info" },
-    media: { name: "tabs.media", icon: "media", title: "" },
-    audio: { name: "tabs.audio", icon: "audio", title: "" },
-    overlays: { name: "tabs.overlays", icon: "overlays", title: "" },
+    // shows, media & overlays are combined in one tab (see LIBRARY_TABS)
+    shows: { name: "tabs.media", icon: "media", title: "" },
     templates: { name: "tabs.templates", icon: "templates", title: "" },
+    calendar: { name: "tabs.calendar", icon: "calendar", title: "" }
 
-    scripture: { name: "tabs.scripture", icon: "scripture", title: "" },
-    calendar: { name: "tabs.calendar", icon: "calendar", title: "" },
-
-    functions: { name: "tabs.functions", icon: "functions", title: "" }
+    // scripture is a page in the top bar ("Bibles")
+    // audio, timers, actions & variables are in the right column (SideTools.svelte)
 }
+
+/** drawer pages in the combined "Media" tab */
+export const LIBRARY_TABS = ["shows", "media", "overlays"]
+
+/** which tab button a drawer page belongs to */
+export const getDrawerTabId = (id: string) => (LIBRARY_TABS.includes(id) ? "shows" : id)
 
 // export const drawerTabs = {
 //     shows: { name: "tabs.shows", icon: "shows", style: "background-color: #4b0b0b !important;color: #ff3a3a;" },

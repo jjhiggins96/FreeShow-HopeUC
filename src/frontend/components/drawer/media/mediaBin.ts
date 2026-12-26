@@ -7,6 +7,7 @@ import { newToast } from "../../../utils/common"
 import { translateText } from "../../../utils/language"
 import { confirmCustom } from "../../../utils/popup"
 import { getAccess } from "../../../utils/profile"
+import { LIBRARY_TABS } from "../../../values/tabs"
 import { addDrawerFolder } from "../../helpers/dropActions"
 import { setDrawerTabData } from "../../helpers/historyHelpers"
 
@@ -104,7 +105,10 @@ export async function addToMediaBin(files: MediaBinFile[]) {
     newToast("media.bin_added")
 
     // show the new files
-    if (get(activeDrawerTab) === "media") setDrawerTabData("media", MEDIA_BIN_ID)
+    if (LIBRARY_TABS.includes(get(activeDrawerTab))) {
+        setDrawerTabData("media", MEDIA_BIN_ID)
+        activeDrawerTab.set("media")
+    }
 }
 
 export async function removeFromMediaBin(paths: string[]) {

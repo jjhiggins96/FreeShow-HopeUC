@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onDestroy, onMount } from "svelte"
     import { uid } from "uid"
-    import { actionMoreOptionsUsed, actions, activePopup, activeShow, drawerTabsData, groups, overlays, popupData, showsCache, templates, timers } from "../../../stores"
+    import { actionMoreOptionsUsed, actions, activePopup, activeShow, activeActionTagFilter, groups, overlays, popupData, showsCache, templates, timers } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import { imageExtensions } from "../../../values/extensions"
     import CreateAction from "../../actions/CreateAction.svelte"
@@ -303,8 +303,8 @@
             let exists = !!$actions[id]
             actions.update((a) => {
                 // set tag
-                if (!exists && $drawerTabsData.functions?.activeSubTab === "actions" && $drawerTabsData.functions?.activeSubmenu) {
-                    action.tags = [$drawerTabsData.functions?.activeSubmenu]
+                if (!exists && $activeActionTagFilter.length) {
+                    action.tags = [...$activeActionTagFilter]
                 }
 
                 a[id] = clone(action)

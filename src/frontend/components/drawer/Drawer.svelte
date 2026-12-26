@@ -1,16 +1,17 @@
 <script lang="ts">
     import { onDestroy } from "svelte"
     import type { DrawerTabIds } from "../../../types/Tabs"
-    import { activeDrawerTab, activeEdit, activeFocus, activePage, activePopup, activeProject, activeShow, activeTriggerFunction, dictionary, drawer, drawerOpenedInEdit, drawerTabsData, focusMode, labelsDisabled, mediaOptions, os, previousShow, projects, quickTextCache, scriptureSettings, selected, showsCache } from "../../stores"
+    import { activeDrawerTab, activeEdit, activeFocus, activePage, activePopup, activeProject, activeShow, activeTriggerFunction, dictionary, drawer, drawerOpenedInEdit, drawerTabsData, focusMode, labelsDisabled, mediaOptions, os, previousShow, projects, quickTextCache, selected, showsCache } from "../../stores"
     import { DEFAULT_DRAWER_HEIGHT, DEFAULT_WIDTH, MENU_BAR_HEIGHT } from "../../utils/common"
     import { startResizing, stopResizing } from "../../utils/cursor"
     import { translateText } from "../../utils/language"
     import { getAccess } from "../../utils/profile"
     import { getNormalizedKey, shouldOpenReplace } from "../../utils/shortcuts"
     import { isTypingTarget } from "../../utils/shortcutsHelper"
-    import { drawerTabs } from "../../values/tabs"
+    import { drawerTabs, getDrawerTabId, LIBRARY_TABS } from "../../values/tabs"
     import { SERVICE_MODE_DRAWER_TABS, serviceMode } from "../main/serviceMode"
     import Content from "../drawer/Content.svelte"
+    import LibraryNavigation from "../drawer/LibraryNavigation.svelte"
     import Navigation from "../drawer/Navigation.svelte"
     import { keysToID } from "../helpers/array"
     import { history } from "../helpers/history"
@@ -90,7 +91,7 @@
 
         if (height > minHeight) {
             // close drawer
-            if (e === null || e?.target.classList.contains("top") || e?.target?.closest("#" + $activeDrawerTab)) closeDrawer()
+            if (e === null || e?.target.classList.contains("top") || e?.target?.closest("#" + getDrawerTabId($activeDrawerTab))) closeDrawer()
             drawerOpenedInEdit.set(false)
             return
         }
@@ -100,7 +101,7 @@
         if ($activePage === "edit") drawerOpenedInEdit.set(true)
 
         // if drawer is closed when searching, set category to "all"
-        if (e === null && ["shows", "overlays", "templates", "media", "audio"].includes($activeDrawerTab)) {
+        if (e === null && ["shows", "overlays", "templates", "media"].includes($activeDrawerTab)) {
             if ($activeDrawerTab === "media") mediaOptions.update((a) => ({ ...a, view: "all" }))
             setDrawerTabData($activeDrawerTab, "all")
         }
@@ -130,10 +131,13 @@
         if (mouse) stopResizing()
     })
 
-    $: activeTab = $activeDrawerTab
+    // the last used tab might have been removed (scripture, audio & functions)
+    $: if (!drawerTabs[getDrawerTabId($activeDrawerTab)]) activeDrawerTab.set("shows")
+
+    $: activeTab = getDrawerTabId($activeDrawerTab)
     function openDrawerTab(tab: { id: string; name: string; icon: string }) {
         const newId = tab.id as DrawerTabIds
-        if ($activeDrawerTab === newId) return
+        if (getDrawerTabId($activeDrawerTab) === newId) return
 
         // open visually immediately
         activeTab = newId
@@ -174,7 +178,7 @@
             // auto change to "Shows" tab, when closed on a "Media" tab, as commonly people don't change back after adding backgrounds
             // (not really needed as we have Quick search)
             const isClosed = $drawer.height <= minHeight
-            const mediaTab = ["media", "audio"].includes($activeDrawerTab)
+            const mediaTab = $activeDrawerTab === "media"
             if (isClosed && mediaTab) {
                 activeDrawerTab.set("shows")
                 setDrawerTabData("shows", "all")
@@ -297,16 +301,6 @@
                 {#if !$labelsDisabled && !$focusMode}<p style="opacity: 0.8;font-size: 1.1em;"><T id="main.search" /></p>{/if}
             </Button>
         {:else}
-            {#if $activeDrawerTab === "scripture"}
-                <div class="clearSearch autocomplete">
-                    <Icon id="autofill" white />
-                </div>
-                <div class="clearSearch options" on:mousedown|stopPropagation on:mouseup|stopPropagation>
-                    <Button style="height: 100%;" title={translateText("edit.options")} on:click={() => activePopup.set("drawer_search_options")}>
-                        <Icon id="options" white={!$scriptureSettings.enterSwapped} />
-                    </Button>
-                </div>
-            {/if}
             <div class="clearSearch">
                 <Button
                     style="height: 100%;"
@@ -323,12 +317,12 @@
     </div>
 
     <div class="content">
-        {#if $activeDrawerTab === "media"}
+        {#if LIBRARY_TABS.includes($activeDrawerTab)}
             <MediaBinDropZone>
                 <Resizeable id="leftPanelDrawer">
-                    <Navigation id="media" />
+                    <LibraryNavigation />
                 </Resizeable>
-                <Content id="media" bind:searchValue bind:firstMatch />
+                <Content id={$activeDrawerTab} bind:searchValue bind:firstMatch />
             </MediaBinDropZone>
         {:else}
             <Resizeable id="leftPanelDrawer">
@@ -413,16 +407,6 @@
         height: calc(100% - 4px);
         z-index: 1;
     }
-    .clearSearch.options {
-        right: 40px;
-    }
-    .clearSearch.autocomplete {
-        right: 90px;
-        display: flex;
-        align-items: center;
-        opacity: 0.2;
-        pointer-events: none;
-    }
 
     .hidden {
         display: none;
@@ -443,10 +427,6 @@
     .right.row :global(.scroll.split .border) {
         border-inline-end: 2px solid var(--primary-lighter);
         overflow-y: auto;
-    }
-    /* scripture preview */
-    .right.row :global(.scroll.split .zoomed) {
-        flex: 1;
     }
 
     @media screen and (max-width: 750px) {

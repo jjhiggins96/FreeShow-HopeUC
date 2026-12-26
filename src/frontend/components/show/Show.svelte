@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { activeProject, activeShow, autoOpenedTimeline, outLocked, projects, resized, showsCache, special, templateApplied } from "../../stores"
+    import { activeProject, activeShow, autoOpenedTimeline, newArrangement, outLocked, projects, resized, showsCache, special, templateApplied } from "../../stores"
     import { DEFAULT_WIDTH } from "../../utils/common"
     import Capture from "../drawer/live/Capture.svelte"
     import NdiStream from "../drawer/live/NDIStream.svelte"
@@ -22,6 +22,7 @@
     import Section from "./Section.svelte"
     import ShowNotes from "./ShowNotes.svelte"
     import Slides from "./Slides.svelte"
+    import SlideGroups from "./tools/SlideGroups.svelte"
 
     $: show = $activeShow
 
@@ -29,6 +30,9 @@
     $: if (show?.id) createGlobalTimerFromLocalTimer(show?.id)
 
     $: position = $projects[$activeProject || ""]?.shows?.findIndex((a) => a.id === show?.id)
+
+    // the groups are only needed when making a new arrangement
+    $: isNewArrangement = !!$newArrangement && $newArrangement.showId === show?.id && $newArrangement.layoutId === $showsCache[show?.id || ""]?.settings?.activeLayout
 
     // TIMELINE
 
@@ -118,6 +122,9 @@
                     <FolderShow path={show.id} index={show.index || 0} />
                 {/key}
             {:else if (show.type || "show") === "show"}
+                {#if isNewArrangement}
+                    <SlideGroups bar on:done={() => newArrangement.set(null)} />
+                {/if}
                 <Slides showId={$activeShow?.id || ""} />
                 <Layouts />
             {:else if show.type === "show_placeholder"}

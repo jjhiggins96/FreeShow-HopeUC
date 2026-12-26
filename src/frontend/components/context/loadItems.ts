@@ -19,7 +19,7 @@ import { type ContextMenuItem } from "./contextMenus"
 
 const loadActions = {
     enabled_drawer_tabs: (items: ContextMenuItem[]) => {
-        const tabsToRemove = 2
+        const tabsToRemove = 1
         const tabs = keysToID(clone(drawerTabs)).slice(tabsToRemove)
         items = tabs.map((a) => {
             const enabled = get(drawerTabsData)[a.id]?.enabled !== false
@@ -65,8 +65,7 @@ const loadActions = {
         return createTagItems(actionTags, selectedTags, true)
     },
     action_tag_filter: () => {
-        let sortedTags = createTagItems(actionTags, get(activeActionTagFilter))
-        if (get(activeActionTagFilter).length) sortedTags = sortedTags.filter((a) => typeof a === "string" || a.id !== get(drawerTabsData).functions?.activeSubmenu)
+        const sortedTags = createTagItems(actionTags, get(activeActionTagFilter))
         setContextData("action_tags", sortedTags.length)
         return sortedTags
     },
@@ -75,8 +74,7 @@ const loadActions = {
         return createTagItems(variableTags, selectedTags, true)
     },
     variable_tag_filter: () => {
-        let sortedTags = createTagItems(variableTags, get(activeVariableTagFilter))
-        sortedTags = sortedTags.filter((a) => typeof a === "string" || a.id !== get(drawerTabsData).functions?.activeSubmenu)
+        const sortedTags = createTagItems(variableTags, get(activeVariableTagFilter))
         setContextData("variable_tags", sortedTags.length)
         return sortedTags
     },
@@ -85,8 +83,7 @@ const loadActions = {
         return createTagItems(timerTags, selectedTags, true)
     },
     timer_tag_filter: () => {
-        let sortedTags = createTagItems(timerTags, get(activeTimerTagFilter))
-        sortedTags = sortedTags.filter((a) => typeof a === "string" || a.id !== get(drawerTabsData).functions?.activeSubmenu)
+        const sortedTags = createTagItems(timerTags, get(activeTimerTagFilter))
         setContextData("timer_tags", sortedTags.length)
         return sortedTags
     },

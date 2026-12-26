@@ -107,7 +107,8 @@ async function dragFiles(paths: string[], events: string[], selector = "[data-te
 }
 
 test("Files dropped in the media drawer are kept in the media bin", async () => {
-    await main.locator("#media").click()
+    await main.locator(".drawer #shows").click()
+    await main.getByTestId("library_media").click()
     await zone().getByText("Media bin", { exact: true }).click()
     await expect(zone()).toContainText("Drag images, videos and audio here")
     await screenshot("empty")

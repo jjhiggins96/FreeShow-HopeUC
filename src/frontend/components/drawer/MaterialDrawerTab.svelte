@@ -1,8 +1,11 @@
 <script lang="ts">
-    import { createEventDispatcher } from "svelte"
+    import { createEventDispatcher, getContext } from "svelte"
     import type { SelectIds } from "../../../types/Main"
-    import { actions, activeActionTagFilter, activeDrawerTab, activePlaylist, activeTimerTagFilter, activeVariableTagFilter, audioPlaylists, drawerTabsData, outputs, selected, templates } from "../../stores"
+    import type { DrawerTabIds } from "../../../types/Tabs"
+    import { actions, activeActionTagFilter, activeDrawerTab, activePlaylist, activeTimerTagFilter, activeVariableTagFilter, audioPlaylists, drawerTabsData, outputs, selected, templates, dictionary } from "../../stores"
+    import { activeCategoryTab } from "./activeCategoryTab"
     import { translateText } from "../../utils/language"
+    import { LIBRARY_TABS } from "../../values/tabs"
     import { customIconsColors } from "../../values/customIcons"
     import { getActionIcon } from "../actions/actions"
     import { clone } from "../helpers/array"
@@ -34,12 +37,16 @@
     export let active: string
 
     $: submenuActive = isSubmenu ? (active === "actions" ? $activeActionTagFilter.includes(id) : active === "variables" ? $activeVariableTagFilter.includes(id) : active === "timer" ? $activeTimerTagFilter.includes(id) : false) : false
-    $: isActive = submenuActive || active === id
+    // set when many are shown at once (LibraryNavigation.svelte) or outside the drawer (AudioTool.svelte)
+    const sectionId = getContext<DrawerTabIds | undefined>("drawerId")
+    const inLibrary = !!sectionId && LIBRARY_TABS.includes(sectionId)
+
+    $: isActive = (submenuActive || active === id) && (!inLibrary || $activeDrawerTab === sectionId)
 
     $: output = getFirstActiveOutput($outputs)
     $: showOutline = drawerId === "scripture" ? (output?.out?.slide as any)?.categoryId === id : drawerId === "audio" ? $activePlaylist?.id === id : false
 
-    $: drawerId = $activeDrawerTab
+    $: drawerId = sectionId || $activeCategoryTab
     $: selectId = `category_${drawerId}${drawerId === "scripture" ? "___" + icon : ""}` as SelectIds
 
     const dispatch = createEventDispatcher()
@@ -49,6 +56,8 @@
 
         if (category.openTrigger) category.openTrigger(id, shift)
         if (shift) return
+
+        if (inLibrary && sectionId) activeDrawerTab.set(sectionId)
 
         drawerTabsData.update((a) => {
             if (!a[drawerId]) a[drawerId] = { enabled: true, activeSubTab: null }
@@ -105,19 +114,19 @@
 
 <SelectElem style="width: 100%;" id={selectId} selectable={!noEdit || canDropTag} {draggable} borders="center" trigger="column" data={id}>
     <MaterialButton class={className} style="width: 100%;font-weight: normal;padding: 0.2em {boxedIcon ? 0.64 : 0.8}em;" {isActive} {showOutline} on:click={click} on:dblclick={dblclick} tab>
-        <div style="max-width: 85%;{boxedIcon ? 'gap: 9px;' : ''}" data-title={translateText(label)}>
+        <div style="max-width: 85%;{boxedIcon ? 'gap: 9px;' : ''}" data-title={translateText(label, $dictionary)}>
             <Icon id={icon} size={isSubmenu ? 0.85 : 1} color={isSubmenu ? category.color : boxedIcon ? customIconsColors[icon] || "" : ""} white custom={customIcon} boxed={isSubmenu || boxedIcon} />
 
             {#if noEdit || isSubmenu}
                 <p style="margin: {isSubmenu ? 3 : 5}px;">
                     {#if label}
-                        {translateText(label)}
+                        {translateText(label, $dictionary)}
                     {:else}
                         <span style="opacity: 0.5;font-style: italic;pointer-events: none;">{translateText("main.unnamed")}</span>
                     {/if}
                 </p>
             {:else}
-                <HiddenInput value={translateText(label)} id="category_{drawerId}_{id}" on:edit={rename} />
+                <HiddenInput value={translateText(label, $dictionary)} id="category_{drawerId}_{id}" on:edit={rename} />
             {/if}
         </div>
 
@@ -144,7 +153,7 @@
             {/if}
 
             {#if count}
-                <span class="count" style={translateText(label).length > 25 ? "min-width: 10px;" : ""}>{count}</span>
+                <span class="count" style={translateText(label, $dictionary).length > 25 ? "min-width: 10px;" : ""}>{count}</span>
             {/if}
         </div>
 

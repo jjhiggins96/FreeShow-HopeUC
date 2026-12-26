@@ -91,7 +91,7 @@ test("Launch electron app", async () => {
         if ((await skipGuide.count()) > 0) await skipGuide.click({ timeout: timeoutMs })
 
         // Create a new project, then try creating a new show under the project
-        await window.getByText("New project").first().click({ timeout: timeoutMs })
+        await window.getByText("New event").first().click({ timeout: timeoutMs })
         await window.getByText("New show").first().click({ timeout: timeoutMs })
 
         // Expect the create-show popup to be visible (the name input is part of it)
@@ -113,17 +113,21 @@ test("Launch electron app", async () => {
         // Click new show
         await window.getByTestId("create.show.popup.new.show").click({ timeout: timeoutMs })
 
-        // Try changing group for Chorus (group names render as text in the #group list)
-        await window.locator("#group").getByText("Chorus").first().click({ timeout: timeoutMs })
-        //await window.getByText("Change group").hover({ timeout: timeoutMs })
+        // The groups are shown when creating a new arrangement
+        const groups = window.getByTestId("arrangement_groups")
         await window
-            .locator("#group")
+            .locator('button[data-title*="arrangement" i]')
+            .first()
+            .click({ timeout: 5 * timeoutMs })
+        await window.locator(".popup").getByText("Rename").last().click({ timeout: timeoutMs })
+        await groups
             .getByText("Verse")
             .first()
             .click({ timeout: 5 * timeoutMs })
 
-        // Verify the group changing was successful
-        await expect(window.locator("#group").getByText("Verse").first()).toBeVisible({ timeout: timeoutMs })
+        // Verify that the group was added
+        await expect(window.locator(".grid > .main")).toHaveCount(3, { timeout: 5 * timeoutMs })
+        await groups.getByText("Done").click({ timeout: timeoutMs })
 
         // Manual save via keyboard shortcut (Ctrl+S) — robust across menu changes; the app also auto-saves
         await window.keyboard.press("Escape")
