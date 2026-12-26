@@ -63,6 +63,27 @@ export function trimPlayerId(id: string, type: "youtube" | "vimeo") {
     return id
 }
 
+// get the video id if the URL is a YouTube video (not a channel, playlist, or any other page)
+export function getYouTubeVideoId(value: string): string {
+    try {
+        value = value.trim()
+        const url = new URL(/^[a-z]+:\/\//i.test(value) ? value : "https://" + value)
+        const host = url.hostname.replace(/^(www|m|music)\./, "")
+        const segments = url.pathname.split("/").filter(Boolean)
+
+        let id = ""
+        if (host === "youtu.be") id = segments[0] || ""
+        else if (host === "youtube.com" || host === "youtube-nocookie.com") {
+            if (segments[0] === "watch") id = url.searchParams.get("v") || ""
+            else if (["live", "shorts", "embed"].includes(segments[0])) id = segments[1] || ""
+        }
+
+        return /^[\w-]{11}$/.test(id) && id !== "live_stream" ? id : ""
+    } catch {
+        return ""
+    }
+}
+
 // start time from a pasted video URL (?t=1234, &start=90, #t=1m30s)
 export function getUrlTimestamp(url: string): number {
     const match = url.match(/[?&#](?:t|start)=([^&#]+)/)
@@ -142,4 +163,21 @@ export async function getVimeoData(id: string): Promise<{ name: string; duration
     } finally {
         isLoadingIds = isLoadingIds.filter((loadingId) => loadingId !== id)
     }
+}
+
+/** fades the volume to 0, then calls "done". Returns a function that stops the fade. */
+export function fadeOutVolume(startVolume: number, duration: number, setVolume: (volume: number) => void, done: () => void) {
+    // finish a bit early, as the player is removed when the transition is done
+    const fadeTime = Math.max(1, duration * 0.9)
+    const start = performance.now()
+    const timer = setInterval(() => {
+        const level = Math.max(0, 1 - (performance.now() - start) / fadeTime)
+        setVolume(startVolume * level)
+        if (level > 0) return
+
+        clearInterval(timer)
+        done()
+    }, 40)
+
+    return () => clearInterval(timer)
 }

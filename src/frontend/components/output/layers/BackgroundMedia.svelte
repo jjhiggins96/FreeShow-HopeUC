@@ -27,6 +27,10 @@
 
     $: id = data.path || data.id || ""
 
+    // the same player is reused if shown again before it has faded out
+    let clearing = false
+    $: fadeOutDuration = clearing ? (transition?.out?.duration ?? transition?.duration ?? 800) : 0
+
     let type = "media"
     $: type = data.type || "media"
     $: if (type === "video" || type === "image") type = "media"
@@ -39,7 +43,16 @@
     $: if (data && currentStyle) mediaStyle = getMediaStyle($media[id], currentStyle) // { ...$media[id], ...data }
 </script>
 
-<OutputTransition {transition} inTransition={transition.in} outTransition={transition.out} on:outrostart={() => (fadingOut = true)}>
+<OutputTransition
+    {transition}
+    inTransition={transition.in}
+    outTransition={transition.out}
+    on:introstart={() => (clearing = false)}
+    on:outrostart={() => {
+        fadingOut = true
+        clearing = true
+    }}
+>
     {#if type === "media"}
         <!-- on:ended={videoEnded} -->
         <Media {outputId} path={id} {data} {animationStyle} {mirror} {mediaStyle} {fadingOut} {layerable} on:loaded />
@@ -69,7 +82,7 @@
         <!-- prevent showing controls in output -->
         {#if $special.hideCursor || $playerVideos[id]?.type !== "youtube"}<div class="overlay" />{/if}
         <!-- on:ended={videoEnded} -->
-        <Player {outputId} {id} {mirror} on:loaded />
+        <Player {outputId} {id} {mirror} {fadeOutDuration} on:loaded />
     {/if}
 </OutputTransition>
 

@@ -22,6 +22,72 @@ interface CaptureEntry {
 
 const active = new Map<string, CaptureEntry>()
 
+// the windows stay open when a website is cleared, so only the ones that are live should be heard
+let audible = new Set<string>()
+export function setAudibleWebsites(ids: string[], fadeDuration = 0) {
+    audible = new Set(ids)
+    active.forEach(({ win }, id) => {
+        if (win.isDestroyed()) return
+
+        if (audible.has(id)) {
+            if (cancelFade(win)) runInAllFrames(win, RESTORE_VOLUME)
+            win.webContents.setAudioMuted(false)
+        } else if (fadeDuration > 0) {
+            if (!fading.has(win) && !win.webContents.isAudioMuted()) fadeOutAudio(win, fadeDuration)
+        } else {
+            if (cancelFade(win)) runInAllFrames(win, RESTORE_VOLUME)
+            win.webContents.setAudioMuted(true)
+        }
+    })
+}
+
+// Electron can only mute a window, so the volume is faded on the media elements inside the page.
+// Any other sound on the page is cut when the fade is done.
+const fading = new Map<BrowserWindow, NodeJS.Timeout>()
+const RESTORE_VOLUME = "window.__restoreVolume?.()"
+
+function cancelFade(win: BrowserWindow) {
+    clearTimeout(fading.get(win))
+    return fading.delete(win)
+}
+
+function fadeOutAudio(win: BrowserWindow, duration: number) {
+    runInAllFrames(
+        win,
+        `(() => {
+            window.__restoreVolume?.()
+            const media = [...document.querySelectorAll("video, audio")].map((elem) => ({ elem, volume: elem.volume }))
+            const start = performance.now()
+            const timer = setInterval(() => {
+                const level = Math.max(0, 1 - (performance.now() - start) / ${Number(duration)})
+                media.forEach(({ elem, volume }) => (elem.volume = volume * level))
+                if (level === 0) clearInterval(timer)
+            }, 25)
+            window.__restoreVolume = () => {
+                clearInterval(timer)
+                media.forEach(({ elem, volume }) => (elem.volume = volume))
+                delete window.__restoreVolume
+            }
+        })()`
+    )
+
+    const timeout = setTimeout(() => {
+        fading.delete(win)
+        if (win.isDestroyed()) return
+
+        win.webContents.setAudioMuted(true)
+        // wait for the mute to take effect, so the restored volume is not heard
+        setTimeout(() => runInAllFrames(win, RESTORE_VOLUME), 100)
+    }, duration)
+    fading.set(win, timeout)
+}
+
+function runInAllFrames(win: BrowserWindow, code: string) {
+    if (win.isDestroyed()) return
+    // embedded players are often inside an iframe
+    win.webContents.mainFrame.framesInSubtree.forEach((frame) => frame.executeJavaScript(code).catch(() => {}))
+}
+
 function sendToMain(channel: string, data: any) {
     const main = getMainWindow()
     if (main && !main.isDestroyed()) main.webContents.send(OUTPUT, { channel, data })
@@ -107,6 +173,7 @@ export function setWebsiteCapture(data: { id: string; action: "start" | "stop" |
 
     const newEntry: CaptureEntry = { win: newWin, homeUrl: data.url, lastFrame: 0, cachedFrame: null, sendNav }
     active.set(id, newEntry)
+    newWin.webContents.setAudioMuted(!audible.has(id))
 
     newWin.webContents.setFrameRate(30)
     newWin.webContents.on("paint", (_event, _dirty, image) => {
@@ -135,12 +202,14 @@ function stopCapture(id: string) {
     if (!current) return
 
     active.delete(id)
+    cancelFade(current.win)
     if (!current.win.isDestroyed()) current.win.destroy()
 }
 
 function captureThumbnail(id: string, rawUrl: string) {
     const url = /^[a-z]+:\/\//i.test(rawUrl.trim()) ? rawUrl.trim() : "https://" + rawUrl.trim()
     const win = createOffscreenWindow(1280, 720)
+    win.webContents.setAudioMuted(true)
 
     let done = false
     const finish = () => {
