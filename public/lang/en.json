@@ -631,6 +631,7 @@
         "question_delete": "Would you like to delete?"
     },
     "toast": {
+        "arrangement_live": "This arrangement is on the screens. Clear it before deleting it.",
         "saving": "Saving...",
         "saved": "Saved",
         "autosize_disabled": "Auto size disabled",
@@ -702,6 +703,7 @@
         "category": "Category",
         "arrangement": "Arrangement",
         "new_arrangement": "New arrangement",
+        "delete_arrangement_tip": "The slides stay in the song.",
         "new_layout": "New layout",
         "grid": "Grid view",
         "simple": "Simple view",

@@ -331,6 +331,60 @@ test("Groups are only shown when creating an arrangement", async () => {
     await screenshot("groups_done")
 })
 
+test("Arrangements can be deleted from the list", async () => {
+    const list = main.locator(".header .dropdown-trigger")
+    const options = main.locator(".header .dropdown li[aria-selected]")
+    const remove = (index: number) => options.nth(index).locator(".delete-button").click()
+
+    // one more, that can be deleted
+    await list.click()
+    await main.locator(".header .dropdown").getByText("New arrangement").click()
+    await main.locator('.header .dropdown input[type="text"]').fill("Extra")
+    await main.keyboard.press("Enter")
+    await expect(list).toContainText("Extra")
+
+    await list.click()
+    await expect(options).toHaveCount(3)
+    await expect(options.locator(".delete-button")).toHaveCount(3)
+    await screenshot("arrangement_list")
+
+    // cancel
+    const extra = (await options.allInnerTexts()).findIndex((a) => a.includes("Extra"))
+    await remove(extra)
+    await expect(main.locator(".popup")).toContainText("Extra")
+    await screenshot("arrangement_delete")
+    await main.keyboard.press("Escape")
+    await expect(main.locator(".popup")).toHaveCount(0)
+    await expect(list).toContainText("Extra")
+
+    // an arrangement on the screens is kept
+    await slides().first().click()
+    await expect(live()).toContainText("slide text")
+    if (!(await options.count())) await list.click()
+    await remove(extra)
+    await expect(main.getByText("This arrangement is on the screens")).toBeVisible()
+    await expect(main.locator(".popup")).toHaveCount(0)
+    await main.getByText("Clear all").first().click()
+
+    await main.waitForTimeout(500)
+    if (!(await options.count())) await list.click()
+    await remove(extra)
+    await main
+        .locator(".popup button")
+        .filter({ hasText: /yes|delete|confirm/i })
+        .first()
+        .click()
+    await expect(main.locator(".popup")).toHaveCount(0)
+
+    // back to another arrangement, with all of its slides
+    await expect(list).not.toContainText("Extra")
+    await expect(slides().first()).toBeVisible()
+    if (!(await options.count())) await list.click()
+    await expect(options).toHaveCount(2)
+    await options.filter({ hasText: "Default 2" }).click()
+    await expect(slides()).toHaveCount(3)
+})
+
 test("The media bin button opens and closes the bottom section", async () => {
     const button = main.locator("#media_bin_button")
     const height = async () => (await main.locator(".drawer").boundingBox())!.height

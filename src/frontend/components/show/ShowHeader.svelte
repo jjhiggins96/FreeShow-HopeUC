@@ -12,7 +12,7 @@
     import Icon from "../helpers/Icon.svelte"
     import { allOutputsHasStyleTemplate, getFirstActiveOutput } from "../helpers/output"
     import { removeTemplatesFromShow } from "../helpers/show"
-    import { createArrangement } from "./arrangement"
+    import { createArrangement, deleteArrangement } from "./arrangement"
     import T from "../helpers/T.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import MaterialDropdown from "../inputs/MaterialDropdown.svelte"
@@ -188,7 +188,7 @@
                 <Icon id="next" style="opacity: 0.8;transform: translateY(2px);" size={1.2} white />
 
                 {#if activeLayoutData}
-                    <MaterialDropdown label="show.arrangement" options={sortedLayouts.map((layout) => ({ value: layout.id, label: layout.name }))} value={activeLayout} class="context #layout" on:change={(e) => setLayout(e.detail)} addNew={disabledLayouts ? "" : "show.new_arrangement"} on:new={addLayout} inline />
+                    <MaterialDropdown label="show.arrangement" options={sortedLayouts.map((layout) => ({ value: layout.id, label: layout.name }))} value={activeLayout} class="context #layout" on:change={(e) => setLayout(e.detail)} addNew={disabledLayouts ? "" : "show.new_arrangement"} on:new={addLayout} on:delete={(e) => deleteArrangement(e.detail)} allowDeleting={!isLocked && !$focusMode && !$serviceMode} allowDeletingSelected inline />
                 {/if}
             {:else if !disabledLayouts && !hasReference && !$focusMode}
                 <MaterialButton on:click={() => addLayout()} style="margin-left: 3px;padding: 3px 4px 2px 4px;" title="show.new_arrangement" center>
