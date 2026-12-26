@@ -3,6 +3,7 @@ import { getMainWindow, isMac, isProd } from ".."
 import { ToMain } from "../../types/IPC/ToMain"
 import type { MenuBarState } from "../../types/Main"
 import type { Dictionary } from "../../types/Settings"
+import type { SettingsTabs } from "../../types/Tabs"
 import { sendToMain } from "../IPC/main"
 import { openURL } from "../IPC/responsesMain"
 
@@ -75,6 +76,19 @@ function macTemplate(strings: Dictionary, state: MenuBarState) {
             separator,
             item("save", strings.actions?.save || "Save", "Cmd+S")
         ]
+    }
+
+    // the other pages are in the settings window (and "Screens" has its own menu)
+    const settingsPages: [SettingsTabs, string][] = [
+        ["general", "General"],
+        ["styles", "Styles"],
+        ["audio", "Audio"],
+        ["connection", "Connection"],
+        ["files", "Storage"]
+    ]
+    const settingsMenu = {
+        label: strings.menu?.settings || "Settings",
+        submenu: settingsPages.map(([id, name]) => item(`settings:${id}`, strings.settings?.[id] || name))
     }
 
     const editMenu = {
@@ -154,7 +168,7 @@ function macTemplate(strings: Dictionary, state: MenuBarState) {
 
     const helpMenu = { label: strings.titlebar?.help || "Help", role: "help", submenu: getHelpItems(strings) }
 
-    return [appMenu, fileMenu, editMenu, viewMenu, screensMenu, liveMenu, windowMenu, helpMenu]
+    return [appMenu, fileMenu, settingsMenu, editMenu, viewMenu, screensMenu, liveMenu, windowMenu, helpMenu]
 }
 
 function showMainWindow() {
