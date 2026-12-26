@@ -1,9 +1,10 @@
 {
-    "name": "freeshow",
+    "name": "hope-uc-studio",
+    "productName": "Hope UC Studio",
     "version": "1.6.9-beta.1",
     "private": true,
     "main": "build/electron/index.js",
-    "description": "Show song lyrics and more for free!",
+    "description": "Hope UC Studio: lyrics, slides, video and visuals for church services",
     "repository": "git@github.com:ChurchApps/FreeShow.git",
     "author": "ChurchApps <support@livecs.org>",
     "license": "GPL-3.0",
