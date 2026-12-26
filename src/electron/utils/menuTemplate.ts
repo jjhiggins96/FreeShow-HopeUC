@@ -3,7 +3,7 @@ import { getMainWindow, isMac, isProd } from ".."
 import { ToMain } from "../../types/IPC/ToMain"
 import type { MenuBarState } from "../../types/Main"
 import type { Dictionary } from "../../types/Settings"
-import type { SettingsTabs } from "../../types/Tabs"
+import { settingsTabs, type SettingsTabs } from "../../types/Tabs"
 import { sendToMain } from "../IPC/main"
 import { openURL } from "../IPC/responsesMain"
 
@@ -52,9 +52,13 @@ function macTemplate(strings: Dictionary, state: MenuBarState) {
         return { label, accelerator, click }
     }
 
+    // opened with Cmd + , as well (a menu item with a submenu can't have a shortcut)
+    const pageNames: { [key in SettingsTabs]?: string } = { display_settings: "Screens", files: "Storage" }
+    const settingsPages = settingsTabs.map((id) => item(`settings:${id}`, strings.settings?.[id] || pageNames[id] || id.charAt(0).toUpperCase() + id.slice(1)))
+
     const appMenu = {
         label: app.name,
-        submenu: [{ label: strings.main?.about || "About", role: "about" }, item("update", text("update", "Get the Latest Update…")), separator, item("settings", `${strings.menu?.settings || "Settings"}…`, "Cmd+,"), separator, { role: "services" }, separator, { role: "hide" }, { role: "hideOthers" }, { role: "unhide" }, separator, { label: strings.main?.quit || "Quit", role: "quit" }]
+        submenu: [{ label: strings.main?.about || "About", role: "about" }, separator, { label: `${strings.menu?.settings || "Settings"}…`, submenu: settingsPages }, item("update", text("update", "Get the Latest Update…")), separator, { role: "services" }, separator, { role: "hide" }, { role: "hideOthers" }, { role: "unhide" }, separator, { label: strings.main?.quit || "Quit", role: "quit" }]
     }
 
     const fileMenu = {
@@ -76,19 +80,6 @@ function macTemplate(strings: Dictionary, state: MenuBarState) {
             separator,
             item("save", strings.actions?.save || "Save", "Cmd+S")
         ]
-    }
-
-    // the other pages are in the settings window (and "Screens" has its own menu)
-    const settingsPages: [SettingsTabs, string][] = [
-        ["general", "General"],
-        ["styles", "Styles"],
-        ["audio", "Audio"],
-        ["connection", "Connection"],
-        ["files", "Storage"]
-    ]
-    const settingsMenu = {
-        label: strings.menu?.settings || "Settings",
-        submenu: settingsPages.map(([id, name]) => item(`settings:${id}`, strings.settings?.[id] || name))
     }
 
     const editMenu = {
@@ -167,7 +158,7 @@ function macTemplate(strings: Dictionary, state: MenuBarState) {
 
     const helpMenu = { label: strings.titlebar?.help || "Help", role: "help", submenu: getHelpItems(strings) }
 
-    return [appMenu, fileMenu, settingsMenu, editMenu, viewMenu, screensMenu, liveMenu, windowMenu, helpMenu]
+    return [appMenu, fileMenu, editMenu, viewMenu, screensMenu, liveMenu, windowMenu, helpMenu]
 }
 
 function showMainWindow() {

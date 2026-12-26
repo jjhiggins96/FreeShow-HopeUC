@@ -13,7 +13,7 @@
     import Top from "./components/main/Top.svelte"
     import { initMenuBar } from "./components/menuBar/menuBar"
     import Preview from "./components/output/preview/Preview.svelte"
-    import SettingsTabs from "./components/settings/SettingsTabs.svelte"
+    import { initSettingsWindow } from "./components/settings/openSettings"
     import { isOpenedOnStartup } from "./components/show/lastEvent"
     import Projects from "./components/show/Projects.svelte"
     import Show from "./components/show/Show.svelte"
@@ -21,10 +21,11 @@
     import StageLayouts from "./components/stage/StageLayouts.svelte"
     import Resizeable from "./components/system/Resizeable.svelte"
     import Timeline from "./components/timeline/Timeline.svelte"
-    import { activeDrawerTab, activeEdit, activePage, activeProfile, activeProject, activeShow, activeStage, ai, calendarOpen, currentWindow, drawer, editMode, focusMode, loaded, openScripture, os, projectView, resized, showChangeProfileMenu, showsCache, special } from "./stores"
+    import { activeDrawerTab, activeEdit, activePage, activeProfile, activeProject, activeShow, activeStage, ai, currentWindow, drawer, editMode, focusMode, loaded, openScripture, os, projectView, resized, settingsWindow, showChangeProfileMenu, showsCache, special } from "./stores"
     import { DEFAULT_WIDTH } from "./utils/common"
 
     initServiceMode()
+    if (!$currentWindow) initSettingsWindow()
     if (!$currentWindow) initMenuBar()
     if (!$currentWindow) initMediaBin()
 
@@ -59,7 +60,7 @@
     {#if !$focusMode || $serviceMode || page === "scripture"}
         <Top {isWindows} />
     {/if}
-    <div class="row">
+    <div class="row body">
         <div class="main">
             <div class="row">
                 <Resizeable id="leftPanel">
@@ -74,8 +75,6 @@
                             <StageLayouts />
                         {:else if page === "scripture"}
                             <DrawerNavigation id="scripture" />
-                        {:else if page === "settings"}
-                            <SettingsTabs />
                         {/if}
                     </div>
                 </Resizeable>
@@ -89,12 +88,6 @@
                         {/if}
                     {:else if page === "edit"}
                         <LazyLoad component={() => import("./components/edit/Editor.svelte")} show={page === "edit"} />
-                    {:else if page === "settings"}
-                        {#if $calendarOpen}
-                            <LazyLoad component={() => import("./components/settings/SettingsCalendar.svelte")} show={$calendarOpen} />
-                        {:else}
-                            <LazyLoad component={() => import("./components/settings/Settings.svelte")} show={page === "settings"} />
-                        {/if}
                     {:else if page === "scripture"}
                         <LazyLoad component={() => import("./components/drawer/bible/BiblesPage.svelte")} show={page === "scripture"} />
                     {:else if page === "stage"}
@@ -149,12 +142,6 @@
                         </div>
                     {:else if page === "stage" && $activeStage.id}
                         <LazyLoad component={() => import("./components/stage/StageTools.svelte")} show={page === "stage" && !!$activeStage.id} />
-                    {:else if page === "settings" && $calendarOpen}
-                        <div class="drawerInfo border">
-                            <DrawerInfo id="calendar" />
-                        </div>
-                    {:else if page === "settings"}
-                        <LazyLoad component={() => import("./components/settings/SettingsTools.svelte")} show={page === "settings"} />
                     {/if}
                 </div>
                 {#if drawerOpen}
@@ -165,6 +152,10 @@
                 {/if}
             </div>
         </Resizeable>
+
+        {#if $settingsWindow}
+            <LazyLoad component={() => import("./components/settings/SettingsWindow.svelte")} show={!!$settingsWindow} />
+        {/if}
     </div>
 
     {#if scriptureUsed && page !== "scripture"}
@@ -197,6 +188,10 @@
     .row {
         flex: 1;
         overflow: hidden;
+    }
+
+    .body {
+        position: relative;
     }
 
     /* everything beside the right column */

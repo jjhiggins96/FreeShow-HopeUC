@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { TopViews } from "../../../types/Tabs"
-    import { activeEdit, activePage, activeShow, dictionary, editHistory, labelsDisabled, shows, special } from "../../stores"
+    import { activeEdit, activePage, activeShow, dictionary, editHistory, labelsDisabled, settingsWindow, shows, special } from "../../stores"
     import { translateText } from "../../utils/language"
     import Icon from "../helpers/Icon.svelte"
     import T from "../helpers/T.svelte"
@@ -14,7 +14,15 @@
 
     const keys = { show: 1, edit: 2, stage: 3, settings: 4, scripture: 5 }
 
+    // opens in a window over the current page
+    $: isActive = id === "settings" ? !!$settingsWindow : $activePage === id
+
     function openPage() {
+        if (id === "settings" && $settingsWindow) {
+            settingsWindow.set(null)
+            return
+        }
+
         activePage.set(id)
 
         if (id === "edit") openActiveShow()
@@ -43,8 +51,8 @@
 </script>
 
 <!-- border-top-left-radius: 12px;border-top-right-radius: 12px; -->
-<MaterialButton style="border-radius: 0;border-bottom: 2px solid var(--primary);{label ? 'padding: 0.3em 1.2em;' : ''}" title={translateText(`menu._title_${id}${$special.numberKeys ? "" : ` [${keys[id]}]`}`, $dictionary)} isActive={$activePage === id} {disabled} on:click={openPage} {red}>
-    <Icon {id} size={1.5} white={$activePage === id} />
+<MaterialButton style="border-radius: 0;border-bottom: 2px solid var(--primary);{label ? 'padding: 0.3em 1.2em;' : ''}" title={translateText(`menu._title_${id}${$special.numberKeys ? "" : ` [${keys[id]}]`}`, $dictionary)} {isActive} {disabled} on:click={openPage} {red}>
+    <Icon {id} size={1.5} white={isActive} />
     {#if label}<span><T id="menu.{id}" /></span>{/if}
 </MaterialButton>
 

@@ -5,6 +5,7 @@
     import Icon from "../helpers/Icon.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import Tip from "../main/Tip.svelte"
+    import SettingsTools from "./SettingsTools.svelte"
     import AudioGeneral from "./tabs/AudioGeneral.svelte"
     import AudioRouting from "./tabs/AudioRouting.svelte"
     import Connection from "./tabs/Connection.svelte"
@@ -107,6 +108,8 @@
         {:else if tabId === "other"}
             <Other />
         {/if}
+
+        <SettingsTools />
     </div>
 
     <div class="tabs">
@@ -136,7 +139,7 @@
 
         position: relative;
 
-        --padding: 150px;
+        --padding: 25px;
     }
 
     .title {
@@ -144,14 +147,14 @@
         align-items: center;
         justify-content: space-between;
 
-        padding: 15px var(--padding);
+        padding: 10px var(--padding);
         border-bottom: 1px solid var(--primary-lighter);
 
         transition: 0.2s box-shadow ease;
     }
 
     h2 {
-        font-size: 1.6em;
+        font-size: 1.4em;
         color: var(--text);
 
         overflow: visible;
@@ -169,21 +172,5 @@
 
     .tabs {
         z-index: 1;
-    }
-
-    @media (max-width: 1300px) {
-        main {
-            --padding: 100px;
-        }
-    }
-    @media (max-width: 1100px) {
-        main {
-            --padding: 50px;
-        }
-    }
-    @media (max-width: 800px) {
-        main {
-            --padding: 20px;
-        }
     }
 </style>

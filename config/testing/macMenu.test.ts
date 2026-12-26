@@ -17,6 +17,7 @@ const settingsTitle = () => main.locator("h2", { hasText: "General" })
 const clickMenu = (id: string) => app.evaluate(({ BrowserWindow }, data) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.getURL().includes("index.html") && w.webContents.send("MAIN", { channel: "MENU", data })), id)
 
 const popup = () => main.locator(".popup")
+const settingsWindow = () => main.getByTestId("settings_window")
 const slides = () => main.locator(".grid > .main")
 const findOutputWindow = () => app.windows().find((w) => w !== main && w.url().includes("index.html"))
 const textOnScreens = async () => (await Promise.all(app.windows().map((w) => (w === main || !w.url().includes("index.html") ? "" : w.locator("body").innerText())))).join()
@@ -140,13 +141,51 @@ test("Settings, the update and the calendar", async () => {
 
     for (const [id, title] of Object.entries({ styles: "Styles", audio: "Audio", connection: "Connection", files: "Storage", general: "General" })) {
         await clickMenu(`settings:${id}`)
-        await expect(main.locator("h2", { hasText: title })).toBeVisible()
+        await expect(settingsWindow().locator("h2", { hasText: title })).toBeVisible()
     }
 
     await clickMenu("edit_looks")
     await expect(main.locator("h2", { hasText: "Looks" })).toBeVisible()
+    await screenshot("mac-looks")
+    await settingsWindow().locator(".window-close").click()
+    await expect(settingsWindow()).toHaveCount(0)
+})
+
+test("Presenting works while the settings are open", async () => {
     await clickMenu("show")
-    await expect(settingsTitle()).toHaveCount(0)
+    await clickMenu("settings:general")
+    await expect(settingsTitle()).toBeVisible()
+    await expect(slides()).toHaveCount(2)
+    await slides()
+        .first()
+        .click({ position: { x: 20, y: 20 } })
+    await expect.poll(textOnScreens).toContain("first slide text")
+    await screenshot("mac-settings-live")
+
+    // the arrows, also after clicking in the settings
+    await main.keyboard.press("ArrowRight")
+    await expect.poll(textOnScreens).toContain("second slide text")
+    await settingsWindow().locator("h2").click()
+    await main.keyboard.press("ArrowLeft")
+    await expect.poll(textOnScreens).toContain("first slide text")
+
+    // Escape closes the settings when they were used last, without clearing the screens
+    await main.keyboard.press("Escape")
+    await expect(settingsWindow()).toHaveCount(0)
+    await delay(300)
+    expect(await textOnScreens()).toContain("first slide text")
+
+    // and clears the screens when the slides were used last
+    await clickMenu("settings")
+    await slides()
+        .first()
+        .click({ position: { x: 20, y: 20 } })
+    await main.keyboard.press("Escape")
+    await delay(300)
+    if ((await textOnScreens()).includes("slide text")) await main.keyboard.press("Escape")
+    await expect.poll(textOnScreens).not.toContain("slide text")
+    await expect(settingsWindow()).toBeVisible()
+    await settingsWindow().locator(".window-close").click()
 })
 
 test("Shortcuts run once, although macOS clicks the menu item as well", async () => {
@@ -165,7 +204,9 @@ test("Shortcuts run once, although macOS clicks the menu item as well", async ()
 
     await main.keyboard.press("Meta+,")
     // the page that was open last
-    await expect(main.locator("h2", { hasText: "Looks" })).toBeVisible()
+    await expect(settingsTitle()).toBeVisible()
+    await main.keyboard.press("Escape")
+    await expect(settingsWindow()).toHaveCount(0)
     await main.keyboard.press("Meta+Control+1")
     await expect(slides()).toHaveCount(2)
     // the app is hidden by macOS
@@ -184,18 +225,18 @@ test("Configures the screens", async () => {
     await clickMenu("show")
 
     await main.keyboard.press("Meta+Alt+1")
-    await expect(popup()).toContainText("Screen Configuration")
-    const list = (id: string) => popup().getByTestId(`screens_${id}`)
+    await expect(settingsWindow()).toContainText("Screen Configuration")
+    const list = (id: string) => settingsWindow().getByTestId(`screens_${id}`)
     const items = (id: string) => list(id).locator("button.screen")
     await expect(items("audience")).toHaveCount(1)
     await expect(
-        popup()
+        settingsWindow()
             .getByRole("switch", { name: "Use this screen" })
-            .or(popup().locator("[role=switch]", { hasText: "Use this screen" }))
+            .or(settingsWindow().locator("[role=switch]", { hasText: "Use this screen" }))
     ).toHaveClass(/disabled/)
 
     // position
-    const width = popup().locator(".textfield", { hasText: "Width" }).locator("input")
+    const width = settingsWindow().locator(".textfield", { hasText: "Width" }).locator("input")
     await width.fill("1280")
     await width.blur()
     await expect(items("audience").first()).toContainText("1280 x")
@@ -207,16 +248,16 @@ test("Configures the screens", async () => {
     await list("audience").locator(".header button").first().click()
     await expect(items("audience")).toHaveCount(2)
     await expect(items("audience").filter({ hasText: "Off" })).toContainText("Audience 1")
-    await popup().locator("[role=switch]", { hasText: "Use this screen" }).click()
+    await settingsWindow().locator("[role=switch]", { hasText: "Use this screen" }).click()
     await expect(items("audience").filter({ hasText: "Off" })).toHaveCount(0)
     await expect.poll(async () => (await outputSizes()).length).toBe(2)
 
     // stage
     await list("stage").locator(".header button").first().click()
     await expect(items("stage")).toHaveCount(1)
-    await expect(popup()).toContainText("There is no free display")
+    await expect(settingsWindow()).toContainText("There is no free display")
     expect((await menuState()).stageScreens).toHaveLength(0)
-    await popup().locator("[role=switch]", { hasText: "Use this screen" }).click()
+    await settingsWindow().locator("[role=switch]", { hasText: "Use this screen" }).click()
     await expect.poll(async () => (await menuState()).stageScreens.length).toBe(1)
     await screenshot("mac-screens-stage")
 
@@ -234,13 +275,14 @@ test("Configures the screens", async () => {
     // rename & remove
     await items("audience").filter({ hasText: "Audience" }).click()
     await screenshot("mac-screens")
-    await popup().locator(".textfield", { hasText: "Name" }).locator("input").fill("Foyer TV")
-    await popup().locator(".textfield", { hasText: "Name" }).locator("input").blur()
+    await settingsWindow().locator(".textfield", { hasText: "Name" }).locator("input").fill("Foyer TV")
+    await settingsWindow().locator(".textfield", { hasText: "Name" }).locator("input").blur()
     await expect(items("audience").filter({ hasText: "Foyer TV" })).toHaveCount(1)
-    await popup().getByText("Remove screen").click()
+    await settingsWindow().getByText("Remove screen").click()
     await expect(items("audience").filter({ hasText: "Foyer TV" })).toHaveCount(0)
     await expect(items("audience")).toHaveCount(1)
-    await closePopup()
+    await settingsWindow().locator(".window-close").click()
+    await expect(settingsWindow()).toHaveCount(0)
 })
 
 test("Only presenting works in service mode", async () => {

@@ -3,7 +3,7 @@ import { Main } from "../../../types/IPC/Main"
 import type { MenuBarState } from "../../../types/Main"
 import type { SettingsTabs, TopViews } from "../../../types/Tabs"
 import { sendMain } from "../../IPC/main"
-import { activeEdit, activePage, activePopup, activeProfile, activeShow, activeStage, dictionary, guideActive, os, outputs, outputState, popupData, profiles, resized, shows, special, stageShows } from "../../stores"
+import { activeEdit, activePage, activePopup, activeShow, activeStage, dictionary, guideActive, os, outputs, outputState, popupData, resized, shows, special, stageShows } from "../../stores"
 import { DEFAULT_WIDTH, newToast, triggerFunction } from "../../utils/common"
 import { translateText } from "../../utils/language"
 import { getAccess } from "../../utils/profile"
@@ -21,7 +21,7 @@ import { selectProjectShow } from "../helpers/showActions"
 import { serviceMode } from "../main/serviceMode"
 import { clearAll } from "../output/clear"
 import { togglePreviewMode } from "../output/preview/slidePreview"
-import { openSettings } from "../settings/openSettings"
+import { openScreenConfiguration, openSettings } from "../settings/openSettings"
 import { findMenuShortcut } from "./menuBarShortcuts"
 
 // The macOS menu bar (see menuTemplate.ts). It can be clicked at any time, so every item is checked here first.
@@ -107,12 +107,7 @@ const actions: { [id: string]: MenuBarAction } = {
             openPage("stage")
         }
     },
-    configure_screens: {
-        run: () => {
-            if (get(profiles)[get(activeProfile) || ""]?.access.settings?.display_settings === "none") return
-            activePopup.set("screen_configuration")
-        }
-    },
+    configure_screens: { run: () => openScreenConfiguration() },
 
     // live
     next_slide: { run: () => OutputHelper.advanceOutputs("next"), ...live },

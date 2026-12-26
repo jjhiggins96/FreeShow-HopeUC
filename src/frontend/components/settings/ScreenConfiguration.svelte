@@ -2,28 +2,28 @@
     import type { Display } from "electron"
     import { onMount, tick } from "svelte"
     import { uid } from "uid"
-    import { OUTPUT } from "../../../../types/Channels"
-    import { Main } from "../../../../types/IPC/Main"
-    import type { Output } from "../../../../types/Output"
-    import { requestMain } from "../../../IPC/main"
-    import { activePopup, currentOutputSettings, outputs, outputState, stageShows, toggleOutputEnabled } from "../../../stores"
-    import { translateText } from "../../../utils/language"
-    import { send } from "../../../utils/request"
-    import { keysToID, sortByName } from "../../helpers/array"
-    import { deleteAction } from "../../helpers/clipboard"
-    import Icon from "../../helpers/Icon.svelte"
-    import { addOutput, toggleOutputs } from "../../helpers/output"
-    import T from "../../helpers/T.svelte"
-    import InputRow from "../../input/InputRow.svelte"
-    import MaterialButton from "../../inputs/MaterialButton.svelte"
-    import MaterialDropdown from "../../inputs/MaterialDropdown.svelte"
-    import MaterialNumberInput from "../../inputs/MaterialNumberInput.svelte"
-    import MaterialTextInput from "../../inputs/MaterialTextInput.svelte"
-    import MaterialToggleSwitch from "../../inputs/MaterialToggleSwitch.svelte"
-    import { areScreensOn, getScreens, toggleScreens, type ScreenGroup } from "../../menuBar/menuBar"
-    import PreviewOutput from "../../output/preview/PreviewOutput.svelte"
-    import { openSettings } from "../../settings/openSettings"
-    import Tip from "../Tip.svelte"
+    import { OUTPUT } from "../../../types/Channels"
+    import { Main } from "../../../types/IPC/Main"
+    import type { Output } from "../../../types/Output"
+    import { requestMain } from "../../IPC/main"
+    import { currentOutputSettings, outputs, outputState, stageShows, toggleOutputEnabled } from "../../stores"
+    import { translateText } from "../../utils/language"
+    import { send } from "../../utils/request"
+    import { keysToID, sortByName } from "../helpers/array"
+    import { deleteAction } from "../helpers/clipboard"
+    import Icon from "../helpers/Icon.svelte"
+    import { addOutput, toggleOutputs } from "../helpers/output"
+    import T from "../helpers/T.svelte"
+    import InputRow from "../input/InputRow.svelte"
+    import MaterialButton from "../inputs/MaterialButton.svelte"
+    import MaterialDropdown from "../inputs/MaterialDropdown.svelte"
+    import MaterialNumberInput from "../inputs/MaterialNumberInput.svelte"
+    import MaterialTextInput from "../inputs/MaterialTextInput.svelte"
+    import MaterialToggleSwitch from "../inputs/MaterialToggleSwitch.svelte"
+    import { areScreensOn, getScreens, toggleScreens, type ScreenGroup } from "../menuBar/menuBar"
+    import PreviewOutput from "../output/preview/PreviewOutput.svelte"
+    import { openSettings } from "./openSettings"
+    import Tip from "../main/Tip.svelte"
 
     type Screen = Output & { id: string }
 
@@ -153,11 +153,6 @@
     function remove() {
         deleteAction({ id: "output", data: [{ id: selectedId }] })
     }
-
-    function openMore() {
-        activePopup.set(null)
-        openSettings("display_settings")
-    }
 </script>
 
 <div class="config">
@@ -222,7 +217,7 @@
             {/key}
 
             <div class="buttons">
-                <MaterialButton variant="outlined" icon="settings" style="flex: 1;" on:click={openMore}>
+                <MaterialButton variant="outlined" icon="settings" style="flex: 1;" on:click={() => openSettings("display_settings")}>
                     <T id="screen_configuration.more" />
                 </MaterialButton>
                 <MaterialButton variant="outlined" icon="delete" style="flex: 1;" title={isLastAudience ? "screen_configuration.last_audience" : ""} disabled={isLastAudience} on:click={remove}>
@@ -237,16 +232,13 @@
     .config {
         display: flex;
         gap: 20px;
-        width: 900px;
-        max-width: 100%;
-        font-size: 0.85em;
     }
 
     .list {
         display: flex;
         flex-direction: column;
         gap: 20px;
-        width: 290px;
+        width: 270px;
         flex-shrink: 0;
     }
 
