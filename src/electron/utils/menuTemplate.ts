@@ -81,7 +81,6 @@ function macTemplate(strings: Dictionary, state: MenuBarState) {
     // the other pages are in the settings window (and "Screens" has its own menu)
     const settingsPages: [SettingsTabs, string][] = [
         ["general", "General"],
-        ["styles", "Styles"],
         ["audio", "Audio"],
         ["connection", "Connection"],
         ["files", "Storage"]
@@ -119,6 +118,7 @@ function macTemplate(strings: Dictionary, state: MenuBarState) {
             item("edit", text("edit", "Edit"), "Ctrl+Cmd+2"),
             item("stage", text("stage", "Stage"), "Ctrl+Cmd+3"),
             item("settings", text("settings", "Settings"), "Ctrl+Cmd+4"),
+            item("themes", text("themes", "Themes"), "Ctrl+Cmd+5"),
             separator,
             item("preview_first", text("preview_first", "Preview First"), "Alt+Cmd+P", { type: "checkbox", checked: state.previewFirst }),
             separator,

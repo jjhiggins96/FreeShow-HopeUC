@@ -160,7 +160,7 @@
         { id: "shows", label: "tabs.shows", icon: "shows", access: showsCategoryAccess, options: accessInputsRW, list: showsCategoryList },
         // WIP AUDIO PLAYLISTS?
         { id: "overlays", label: "tabs.overlays", icon: "overlays", access: overlayCategoryAccess, options: accessInputsRW, list: overlayCategoryList },
-        { id: "templates", label: "tabs.templates", icon: "templates", access: templateCategoryAccess, options: accessInputs, list: templateCategoryList },
+        { id: "templates", label: "themes.slide_themes", icon: "templates", access: templateCategoryAccess, options: accessInputs, list: templateCategoryList },
         // WIP SCRIPTURE?
         // WIP CALENDAR?
         { id: "actions", label: "tabs.actions", icon: "actions", access: actionsAccess, options: accessInputsRW, list: actionsList },

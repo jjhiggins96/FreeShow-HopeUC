@@ -55,7 +55,7 @@ describe("macOS menu bar", () => {
     })
 
     it("lists the most used settings pages", () => {
-        expect(labels(getMenu("Settings"))).toEqual(["General", "Styles", "Audio", "Connection", "Storage"])
+        expect(labels(getMenu("Settings"))).toEqual(["General", "Audio", "Connection", "Storage"])
         getItem("Settings", "Storage").click()
         expect(sendToMain).toHaveBeenCalledWith("MENU", "settings:files")
     })

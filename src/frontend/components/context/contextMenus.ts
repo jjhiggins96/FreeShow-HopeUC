@@ -146,7 +146,7 @@ export const contextMenuItems: { [key: string]: ContextMenuItem } = {
     disable: { label: "actions.disable", icon: "disable", iconColor: "#ff5454" },
     hide: { label: "profile.hide", icon: "hide" },
     edit: { label: "menu.edit", icon: "edit", iconColor: "#97c7ff" },
-    change_style: { label: "edit.style", icon: "styles", iconColor: "#97c7ff" },
+    change_style: { label: "themes.screen_theme", icon: "styles", iconColor: "#97c7ff" },
     edit_style: { label: "menu.edit", icon: "edit", iconColor: "#97c7ff" },
     recolor: { label: "actions.recolor", icon: "color", iconColor: "#6effbe" },
     actions: { label: "actions.slide_actions", icon: "actions", iconColor: "#d497ff", items: ["LOAD_actions"] },

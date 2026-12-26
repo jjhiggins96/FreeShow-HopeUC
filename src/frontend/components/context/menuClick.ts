@@ -1,3 +1,4 @@
+import { openScreenTheme } from "../themes/openThemes"
 import { get } from "svelte/store"
 import { uid } from "uid"
 import { EXPORT, OUTPUT } from "../../../types/Channels"
@@ -28,7 +29,6 @@ import {
     activeRename,
     activeShow,
     activeStage,
-    activeStyle,
     activeTagFilter,
     activeTimers,
     activeTimerTagFilter,
@@ -549,7 +549,7 @@ const clickActions = {
     },
     reset_defaults: () => {
         const activeTab = get(activeDrawerTab)
-        if (activeTab === "templates") setExampleTemplates()
+        if (get(activePage) === "themes") setExampleTemplates()
         else if (activeTab === "overlays") {
             const subTab = get(drawerTabsData).overlays?.activeSubTab
             if (subTab === "effects") setExampleEffects()
@@ -1433,9 +1433,7 @@ const clickActions = {
 
         if (!output.style) return
 
-        activeStyle.set(output.style)
-        settingsTab.set("styles")
-        activePage.set("settings")
+        openScreenTheme(output.style)
     },
     manage_groups: () => {
         // settingsTab.set("general")

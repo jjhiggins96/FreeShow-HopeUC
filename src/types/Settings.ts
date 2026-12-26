@@ -35,6 +35,7 @@ export interface Styles {
     templateScripture_3?: string
     templateScripture_4?: string
     metadata?: Metadata
+    madeFrom?: { template: string; base: string } // created when choosing a slide theme (template) for a screen
 }
 
 export interface Metadata {

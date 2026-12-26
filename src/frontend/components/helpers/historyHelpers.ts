@@ -1,3 +1,4 @@
+import { openThemes } from "../themes/openThemes"
 import { get } from "svelte/store"
 import { uid } from "uid"
 import { REMOTE } from "../../../types/Channels"
@@ -265,8 +266,7 @@ export const _updaters = {
         select: (id: string, _data, initializing: boolean) => {
             if (!initializing) return
 
-            setDrawerTabData("templates", id)
-            activeDrawerTab.set("templates")
+            openThemes(id)
             activeRename.set("category_templates_" + id)
         }
     },

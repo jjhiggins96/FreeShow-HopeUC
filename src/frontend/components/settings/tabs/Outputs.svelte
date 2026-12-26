@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { openScreenTheme } from "../../themes/openThemes"
     import { onDestroy } from "svelte"
     import { uid } from "uid"
     import { BLACKMAGIC, NDI, OMT, OUTPUT } from "../../../../types/Channels"
@@ -7,7 +8,7 @@
     import type { Output, RtmpDestination } from "../../../../types/Output"
     import { AudioAnalyser } from "../../../audio/audioAnalyser"
     import { requestMain } from "../../../IPC/main"
-    import { activePage, activePopup, activeStage, activeStyle, alertMessage, currentOutputSettings, ndiData, omtData, os, outputDisplay, outputs, rtmpStatus, saved, settingsTab, stageShows, styles, toggleOutputEnabled } from "../../../stores"
+    import { activePage, activePopup, activeStage, alertMessage, currentOutputSettings, ndiData, omtData, os, outputDisplay, outputs, rtmpStatus, saved, stageShows, styles, toggleOutputEnabled } from "../../../stores"
     import { newToast } from "../../../utils/common"
     import { translateText } from "../../../utils/language"
     import { destroy, receive, send } from "../../../utils/request"
@@ -108,8 +109,7 @@
 
     $: styleId = currentOutput?.style || ""
     function editStyle() {
-        activeStyle.set(styleId)
-        settingsTab.set("styles")
+        openScreenTheme(styleId)
     }
 
     $: stageId = currentOutput?.stageOutput || ""
@@ -380,7 +380,7 @@
     </InputRow>
 {:else}
     <InputRow>
-        <MaterialPopupButton label="settings.active_style" value={styleId} name={$styles[styleId]?.name} icon="styles" popupId="select_style" on:change={(e) => updateOutput("style", e.detail)} allowEmpty />
+        <MaterialPopupButton label="themes.theme" value={styleId} name={$styles[styleId]?.name} icon="styles" popupId="select_style" on:change={(e) => updateOutput("style", e.detail)} allowEmpty />
         {#if $styles[styleId]}
             <MaterialButton title="titlebar.edit" icon="edit" on:click={editStyle} />
         {/if}

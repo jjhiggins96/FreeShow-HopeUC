@@ -20,6 +20,8 @@
     import ShowTools from "./components/show/ShowTools.svelte"
     import StageLayouts from "./components/stage/StageLayouts.svelte"
     import Resizeable from "./components/system/Resizeable.svelte"
+    import { editingScreenTheme } from "./components/themes/openThemes"
+    import ThemesNavigation from "./components/themes/ThemesNavigation.svelte"
     import Timeline from "./components/timeline/Timeline.svelte"
     import { activeDrawerTab, activeEdit, activePage, activeProfile, activeProject, activeShow, activeStage, ai, calendarOpen, currentWindow, drawer, editMode, focusMode, loaded, openScripture, os, projectView, resized, showChangeProfileMenu, showsCache, special } from "./stores"
     import { DEFAULT_WIDTH } from "./utils/common"
@@ -74,6 +76,8 @@
                             <StageLayouts />
                         {:else if page === "scripture"}
                             <DrawerNavigation id="scripture" />
+                        {:else if page === "themes"}
+                            <ThemesNavigation />
                         {:else if page === "settings"}
                             <SettingsTabs />
                         {/if}
@@ -97,6 +101,8 @@
                         {/if}
                     {:else if page === "scripture"}
                         <LazyLoad component={() => import("./components/drawer/bible/BiblesPage.svelte")} show={page === "scripture"} />
+                    {:else if page === "themes"}
+                        <LazyLoad component={() => import("./components/themes/ThemesPage.svelte")} show={page === "themes"} />
                     {:else if page === "stage"}
                         <LazyLoad component={() => import("./components/stage/StageLayout.svelte")} show={page === "stage"} />
                     {/if}
@@ -146,6 +152,10 @@
                     {:else if page === "scripture"}
                         <div class="drawerInfo border">
                             <DrawerInfo id="scripture" />
+                        </div>
+                    {:else if page === "themes" && !$editingScreenTheme}
+                        <div class="drawerInfo border">
+                            <DrawerInfo id="templates" />
                         </div>
                     {:else if page === "stage" && $activeStage.id}
                         <LazyLoad component={() => import("./components/stage/StageTools.svelte")} show={page === "stage" && !!$activeStage.id} />

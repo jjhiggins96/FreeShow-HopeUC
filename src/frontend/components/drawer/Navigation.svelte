@@ -1,8 +1,6 @@
 <script lang="ts">
-    import DropArea from "../system/DropArea.svelte"
     import CalendarTabs from "./navigation/CalendarTabs.svelte"
     import ScriptureTabs from "./navigation/ScriptureTabs.svelte"
-    import TemplatesTabs from "./navigation/TemplatesTabs.svelte"
 
     export let id: "shows" | "media" | "overlays" | "audio" | "effects" | "scripture" | "calendar" | "functions" | "templates" | "timers"
 </script>
@@ -13,12 +11,6 @@
             <ScriptureTabs />
         {:else if id === "calendar"}
             <CalendarTabs />
-        {:else}
-            <DropArea id="navigation" selectChildren>
-                {#if id === "templates"}
-                    <TemplatesTabs />
-                {/if}
-            </DropArea>
         {/if}
     </div>
 </div>

@@ -1,10 +1,11 @@
 import { derived, get } from "svelte/store"
 import { uid } from "uid"
 import type { Look, LookOutput, Looks } from "../../../types/Looks"
-import { outputs, special, styles } from "../../stores"
+import { outputs, special, styles, templates } from "../../stores"
 import { clone } from "./array"
 import { applyLook, DEFAULT_LOOK } from "./looks"
-import { refreshOut } from "./output"
+import { GET_DEFAULT_STYLE, refreshOut } from "./output"
+import { findOrMakeTheme } from "./screenThemes"
 
 export const looks = derived(special, ($special) => ($special.looks || {}) as Looks)
 export const activeLook = derived(special, ($special) => (($special.looks || {})[$special.activeLook] ? $special.activeLook : DEFAULT_LOOK) as string)
@@ -48,6 +49,40 @@ export function deleteLook(id: string) {
         delete newLooks[id]
         return { ...a, looks: newLooks }
     })
+}
+
+/** the theme a screen has when the look does not choose one */
+export function setOwnTheme(outputId: string, styleId: string) {
+    let changed = false
+    outputs.update((a) => {
+        const output = a[outputId]
+        if (!output) return a
+
+        // the live look has another theme on the screen
+        if (output.lookStyle && output.lookStyle.applied === output.style) {
+            output.lookStyle.base = styleId
+            return a
+        }
+
+        delete output.lookStyle
+        output.style = styleId
+        changed = true
+        return a
+    })
+    if (changed) refreshOut([outputId])
+}
+
+/** put a slide theme (template) on a screen: returns the id of the screen theme to use */
+export function getThemeFromTemplate(templateId: string, currentStyleId: string): string {
+    const template = get(templates)[templateId]
+    if (!template) return currentStyleId
+
+    const { id, style } = findOrMakeTheme(get(styles), templateId, template, currentStyleId, GET_DEFAULT_STYLE())
+    if (!style) return id
+
+    const newId = uid()
+    styles.update((a) => ({ ...a, [newId]: style }))
+    return newId
 }
 
 /** a change to the live look is shown on the screens right away */

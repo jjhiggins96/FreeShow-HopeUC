@@ -16,6 +16,8 @@
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import Clock from "../system/Clock.svelte"
     import ServiceModeBar from "./ServiceModeBar.svelte"
+    import { screenThemesHidden } from "../themes/openThemes"
+    import ThemesMenu from "../themes/ThemesMenu.svelte"
     import { enterServiceMode, serviceMode } from "./serviceMode"
 
     export let isWindows = false
@@ -126,6 +128,9 @@
             <TopButton id="stage" />
             {#if getAccess("scripture").global !== "none"}
                 <TopButton id="scripture" />
+            {/if}
+            {#if !$screenThemesHidden || getAccess("templates").global !== "none"}
+                <ThemesMenu />
             {/if}
         </span>
     {/if}

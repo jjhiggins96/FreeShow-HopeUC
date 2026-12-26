@@ -6,7 +6,6 @@
     import Media from "./media/Media.svelte"
     import Overlays from "./pages/Overlays.svelte"
     import Shows from "./pages/Shows.svelte"
-    import Templates from "./pages/Templates.svelte"
 
     export let id: string
     export let searchValue: string
@@ -49,8 +48,6 @@
         <Media {active} {searchValue} bind:streams />
     {:else if id === "overlays"}
         <Overlays {active} {searchValue} />
-    {:else if id === "templates"}
-        <Templates {active} {searchValue} />
     {:else if id === "calendar"}
         <Calendar {active} {searchValue} />
     {/if}

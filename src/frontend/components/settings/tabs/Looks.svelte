@@ -1,11 +1,17 @@
 <script lang="ts">
     import { onMount } from "svelte"
-    import { outputs, settingsTab, styles } from "../../../stores"
+    import { activeEdit, activePage, activePopup, outputs, popupData, settingsTab, styles, templates } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import { confirmCustom } from "../../../utils/popup"
     import { keysToID, sortByName } from "../../helpers/array"
     import { DEFAULT_LOOK, getLookLayers, getOwnStyle, isLayerShown, LOOK_LAYERS, setLayerShown, type LookLayer } from "../../helpers/looks"
-    import { activeLook, createLook, deleteLook, looks, renameLook, setLook, updateLook } from "../../helpers/looksStore"
+    import { activeLook, createLook, deleteLook, getThemeFromTemplate, looks, renameLook, setLook, setOwnTheme, updateLook } from "../../helpers/looksStore"
+    import { getBaseTheme, getMadeFrom } from "../../helpers/screenThemes"
+    import { getResolution } from "../../helpers/output"
+    import TemplateSlide from "../../drawer/pages/TemplateSlide.svelte"
+    import { openScreenTheme } from "../../themes/openThemes"
+    import ScreenThemePreview from "../../themes/ScreenThemePreview.svelte"
+    import Icon from "../../helpers/Icon.svelte"
     import T from "../../helpers/T.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
     import MaterialTextInput from "../../inputs/MaterialTextInput.svelte"
@@ -20,13 +26,14 @@
 
     // stage screens are set up with a stage layout
     $: screens = sortByName(keysToID($outputs).filter((a) => !a.stageOutput && a.enabled))
-    $: stylesList = sortByName(keysToID($styles))
 
     $: columns = screens.map((screen) => {
         const data = look?.outputs[screen.id]
         const ownStyle = getOwnStyle(screen)
         const style = data?.style && $styles[data.style] ? data.style : ""
-        return { id: screen.id, name: screen.name, color: screen.color, style, ownStyle, layers: getLookLayers(data, $styles[style || ownStyle]) }
+        const shownStyle = $styles[style || ownStyle] ? style || ownStyle : ""
+        const template = getMadeFrom($styles[shownStyle])
+        return { id: screen.id, name: screen.name, color: screen.color, style, ownStyle, shownStyle, template: $templates[template] ? template : "", layers: getLookLayers(data, $styles[style || ownStyle]) }
     })
 
     function newLook(copyOf = "") {
@@ -43,7 +50,39 @@
     }
 
     const toggle = (column: (typeof columns)[0], layer: LookLayer, e: any) => updateLook(selectedId, column.id, { layers: setLayerShown(column.layers, layer, e.currentTarget.checked) })
-    const setStyle = (outputId: string, e: any) => updateLook(selectedId, outputId, { style: e.currentTarget.value || undefined })
+
+    // THEME
+
+    function chooseTheme(column: (typeof columns)[0]) {
+        const lookId = look ? selectedId : ""
+
+        popupData.set({
+            active: column.shownStyle,
+            outputId: column.id,
+            screenName: column.name,
+            canRemove: lookId ? !!column.style : !!column.ownStyle,
+            removeLabel: lookId ? "themes.use_own" : "themes.remove",
+            trigger: (value: { style?: string; template?: string } | null) => {
+                let id = value?.style || ""
+                if (value?.template) id = getThemeFromTemplate(value.template, column.shownStyle)
+
+                if (lookId) updateLook(lookId, column.id, { style: id || undefined })
+                // back to how the screen was before a slide theme was chosen
+                else setOwnTheme(column.id, value ? id : getMadeFrom($styles[column.ownStyle]) ? getBaseTheme($styles, column.ownStyle) : "")
+            }
+        })
+        activePopup.set("select_screen_theme")
+    }
+
+    function editTheme(column: (typeof columns)[0]) {
+        if (!column.template) {
+            openScreenTheme(column.shownStyle)
+            return
+        }
+
+        activeEdit.set({ type: "template", id: column.template, items: [] })
+        activePage.set("edit")
+    }
 </script>
 
 <div class="page">
@@ -83,6 +122,34 @@
                     </tr>
                 </thead>
                 <tbody>
+                    <tr class="themeRow">
+                        <th scope="row"><T id="themes.theme" /></th>
+                        {#each columns as column (column.id)}
+                            {@const theme = $styles[column.shownStyle]}
+                            <td>
+                                <div class="themeBox">
+                                    <button class="theme" aria-label="{column.name}: {translateText('themes.choose')}" data-title={translateText("themes.choose")} on:click={() => chooseTheme(column)}>
+                                        <div class="thumbnail">
+                                            {#if column.template}
+                                                <TemplateSlide templateId={column.template} template={$templates[column.template]} preview />
+                                            {:else if theme}
+                                                {#key column.shownStyle}
+                                                    <ScreenThemePreview styleId={column.shownStyle} style={theme} resolution={getResolution(null, $styles, false, column.id, column.shownStyle)} />
+                                                {/key}
+                                            {:else}
+                                                <Icon id="theme" size={1.6} white />
+                                            {/if}
+                                        </div>
+                                        <span>{column.template ? $templates[column.template].name : theme?.name || translateText("themes.choose")}</span>
+                                        {#if look && !column.style}<small><T id="looks.own_style" /></small>{/if}
+                                    </button>
+                                    {#if theme}
+                                        <MaterialButton icon="edit" title="themes.edit" on:click={() => editTheme(column)} white />
+                                    {/if}
+                                </div>
+                            </td>
+                        {/each}
+                    </tr>
                     {#each LOOK_LAYERS as layer}
                         <tr>
                             <th scope="row"><T id="looks.{layer}" /></th>
@@ -94,19 +161,6 @@
                             {/each}
                         </tr>
                     {/each}
-                    <tr class="styleRow">
-                        <th scope="row"><T id="looks.style" /></th>
-                        {#each columns as column (column.id)}
-                            <td>
-                                <select aria-label="{column.name}: {translateText('looks.style')}" value={column.style} disabled={!look} on:change={(e) => setStyle(column.id, e)}>
-                                    <option value="">{translateText("looks.own_style")}{$styles[column.ownStyle] ? ` (${$styles[column.ownStyle].name})` : ""}</option>
-                                    {#each stylesList as style (style.id)}
-                                        <option value={style.id}>{style.name}</option>
-                                    {/each}
-                                </select>
-                            </td>
-                        {/each}
-                    </tr>
                 </tbody>
             </table>
         </div>
@@ -228,23 +282,54 @@
         accent-color: var(--secondary);
         cursor: pointer;
     }
-    input:disabled,
-    select:disabled {
+    input:disabled {
         opacity: 0.5;
         cursor: default;
     }
 
-    select {
-        width: 100%;
-        min-width: 110px;
-        max-width: 220px;
+    .themeBox {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+    }
+    .theme {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 150px;
         padding: 6px;
         font: inherit;
-        font-size: 0.9em;
         color: var(--text);
         background-color: var(--primary-darkest);
         border: 1px solid var(--primary-lighter);
-        border-radius: 4px;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+    .theme:hover {
+        border-color: var(--secondary);
+    }
+    .theme span {
+        max-width: 100%;
+        margin-top: 4px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 0.9em;
+    }
+    .theme small {
+        opacity: 0.6;
+    }
+    .thumbnail {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        aspect-ratio: 16/9;
+        overflow: hidden;
+        background-color: black;
+        pointer-events: none;
     }
 
     .tip {

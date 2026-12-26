@@ -24,6 +24,7 @@ import { requestMain, sendMain } from "../IPC/main"
 import { changeSlidesView } from "../show/slides"
 import { activeDrawerTab, activeEdit, activeFocus, activePage, activePopup, activeProject, activeStage, alertMessage, audioChannelsData, contextActive, drawer, editMode, focusedArea, focusMode, guideActive, media, os, outLocked, outputs, playingVideoState, projects, quickSearchActive, refreshEditSlide, selected, showRecentlyUsedProjects, special, spellcheck, styles, timelineRecordingAction, topContextActive } from "../stores"
 import { audioExtensions, imageExtensions, videoExtensions } from "../values/extensions"
+import { createSlideTheme, toggleThemesMenu } from "../components/themes/openThemes"
 import { drawerTabs } from "../values/tabs"
 import { activeShow } from "./../stores"
 import { hideDisplay, isOutputWindow, togglePanels, triggerFunction } from "./common"
@@ -33,7 +34,7 @@ import { send } from "./request"
 import { save } from "./save"
 import { isTypingTarget } from "./shortcutsHelper"
 
-const menus: TopViews[] = ["show", "edit", "stage", "settings", "scripture"] // draw is hidden
+const menus: TopViews[] = ["show", "edit", "stage", "settings", "scripture", "themes"] // draw is hidden
 
 const ctrlKeys = {
     a: () => selectAll(),
@@ -256,6 +257,10 @@ export function keydown(e: KeyboardEvent) {
     // change tab with number keys
     const menu = menus[Number(e.key) - 1]
     if (document.activeElement === document.body && !get(special).numberKeys && menu) {
+        if (menu === "themes") {
+            toggleThemesMenu()
+            return
+        }
         activePage.set(menu)
 
         // open edit
@@ -478,6 +483,7 @@ function createNew() {
     const selectId = get(selected)?.id || get(focusedArea)
 
     if (get(activePage) === "scripture") createScriptureShow()
+    else if (get(activePage) === "themes" && !selectId.includes("category_")) createSlideTheme()
     else if (selectId === "slide")
         history({ id: "SLIDES" }) // show
     else if (selectId === "show")

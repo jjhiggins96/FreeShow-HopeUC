@@ -1,18 +1,15 @@
 <script lang="ts">
+    import { openScreenTheme } from "../../themes/openThemes"
+    import ScreenThemePreview from "../../themes/ScreenThemePreview.svelte"
     import { uid } from "uid"
-    import type { OutData } from "../../../../types/Output"
-    import type { Styles } from "../../../../types/Settings"
-    import { activePage, activePopup, activeStyle, currentOutputSettings, outputs, popupData, settingsTab, styles } from "../../../stores"
+    import { activePopup, currentOutputSettings, outputs, popupData, styles } from "../../../stores"
     import Card from "../../drawer/Card.svelte"
-    import { DEFAULT_ITEM_STYLE } from "../../edit/scripts/itemHelpers"
-    import { clone, keysToID, sortByName } from "../../helpers/array"
+    import { keysToID, sortByName } from "../../helpers/array"
     import { history } from "../../helpers/history"
     import { getResolution } from "../../helpers/output"
     import T from "../../helpers/T.svelte"
     import CombinedInput from "../../inputs/CombinedInput.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
-    import Output from "../../output/Output.svelte"
-    import { getStyleResolution } from "../../slide/getStyleResolution"
     import Center from "../../system/Center.svelte"
 
     let outputStyles = sortByName(keysToID($styles))
@@ -36,29 +33,13 @@
         })
     }
 
-    const outOverride: OutData = {
-        slide: {
-            id: "tempText",
-            tempItems: [{ style: DEFAULT_ITEM_STYLE, lines: [] }]
-        }
-    }
-    const text = "Lorem ipsum dolor sit amet,\nconsectetur adipiscing elit.\nDonec eget condimentum diam,\na sollicitudin lorem."
-    function getOverride(style: Styles) {
-        let override = clone(outOverride)
-        const lines = text.split("\n").map((a) => ({ align: "", text: [{ value: a, style: "" }] }))
-        override.slide!.tempItems![0].lines = lines.slice(0, style.lines || 10)
-        return override
-    }
-
     $: outputData = $outputs[outputId]?.out ? { ...$outputs[outputId].out, scene: null } : undefined
 
     function createNew() {
         const styleId = uid()
         history({ id: "UPDATE", newData: { data: { name: "" } }, oldData: { id: styleId }, location: { page: "settings", id: "settings_style" } })
         select(styleId)
-        activeStyle.set(styleId)
-        settingsTab.set("styles")
-        activePage.set("settings")
+        openScreenTheme(styleId)
     }
 </script>
 
@@ -70,7 +51,7 @@
             {#each outputStyles as style}
                 {@const resolution = getResolution(null, null, false, outputId, style.id)}
                 <Card width={25} active={active === style.id} label={style.name} {resolution} on:click={() => select(style.id)}>
-                    <Output {outputId} style={getStyleResolution(resolution, resolution.width, resolution.height, "fit")} styleIdOverride={style.id} outOverride={outputData?.slide ? outputData : getOverride(style)} mirror />
+                    <ScreenThemePreview styleId={style.id} {style} {resolution} {outputId} out={outputData} />
                 </Card>
             {/each}
 

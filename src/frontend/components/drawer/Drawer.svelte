@@ -100,7 +100,7 @@
         if ($activePage === "edit") drawerOpenedInEdit.set(true)
 
         // if drawer is closed when searching, set category to "all"
-        if (e === null && ["shows", "overlays", "templates", "media"].includes($activeDrawerTab)) {
+        if (e === null && ["shows", "overlays", "media"].includes($activeDrawerTab)) {
             if ($activeDrawerTab === "media") mediaOptions.update((a) => ({ ...a, view: "all" }))
             setDrawerTabData($activeDrawerTab, "all")
         }
@@ -258,7 +258,7 @@
         setTimeout(() => (searchActive = true))
     }
 
-    const hiddenInFocusMode = ["templates", "calendar"]
+    const hiddenInFocusMode = ["calendar"]
 </script>
 
 <svelte:window on:mouseup={mouseup} on:mousemove={mousemove} on:keydown={keydown} />

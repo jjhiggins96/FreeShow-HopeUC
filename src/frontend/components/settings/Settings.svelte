@@ -20,9 +20,6 @@
     import Profiles from "./tabs/Profiles.svelte"
     import ProfilesButtons from "./tabs/ProfilesButtons.svelte"
     import ProfilesTabs from "./tabs/ProfilesTabs.svelte"
-    import Styles from "./tabs/Styles.svelte"
-    import StylesButtons from "./tabs/StylesButtons.svelte"
-    import StylesTabs from "./tabs/StylesTabs.svelte"
     import Theme from "./tabs/Theme.svelte"
     import ThemeButtons from "./tabs/ThemeButtons.svelte"
     import ThemeTabs from "./tabs/ThemeTabs.svelte"
@@ -38,7 +35,6 @@
     const hints = {
         display_settings: "settings.outputs_hint",
         looks: "looks.hint",
-        styles: "settings.styles_hint",
         audio: "settings.audio_hint",
         profiles: "profile.profiles_hint",
         ai: "ai.hint<br><br>ai.privacy_details"
@@ -57,9 +53,7 @@
                 <Tip type="info" value={translateText(hints[tabId])} style="opacity: 0.7;" hiddenText white />
             {/if}
 
-            {#if tabId === "styles"}
-                <StylesButtons />
-            {:else if tabId === "audio"}
+            {#if tabId === "audio"}
                 <MaterialButton title="create_show.more_options" on:click={() => (showGlobalAudioOptions = !showGlobalAudioOptions)}>
                     <Icon id="options" white={!showGlobalAudioOptions} />
                 </MaterialButton>
@@ -86,8 +80,6 @@
             {/if}
         {:else if tabId === "looks"}
             <Looks />
-        {:else if tabId === "styles"}
-            <Styles />
         {:else if tabId === "audio"}
             {#if showGlobalAudioOptions}
                 <AudioGeneral />
@@ -114,8 +106,6 @@
             {#if !showGlobalOutputOptions}
                 <OutputsTabs />
             {/if}
-        {:else if tabId === "styles"}
-            <StylesTabs />
         {:else if tabId === "files"}
             <FilesButtons />
         {:else if tabId === "profiles"}

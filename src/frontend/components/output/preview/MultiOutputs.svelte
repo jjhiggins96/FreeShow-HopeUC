@@ -1,6 +1,7 @@
 <script lang="ts">
+    import { openScreenTheme } from "../../themes/openThemes"
     import { onDestroy } from "svelte"
-    import { activePage, activeRecording, activeStyle, audioChannelsData, dictionary, outputs, rtmpStatus, selected, settingsTab, special, streamStats, styles, templates, toggleOutputEnabled } from "../../../stores"
+    import { activeRecording, audioChannelsData, dictionary, outputs, rtmpStatus, selected, special, streamStats, styles, templates, toggleOutputEnabled } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import AudioMeter from "../../drawer/audio/AudioMeter.svelte"
     import { stopMediaRecorder } from "../../drawer/live/recorder"
@@ -77,9 +78,7 @@
                 return
             }
 
-            activeStyle.set(output?.style || "")
-            settingsTab.set("styles")
-            activePage.set("settings")
+            openScreenTheme(output?.style || "")
             return
         }
 

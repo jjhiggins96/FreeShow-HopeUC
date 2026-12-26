@@ -22,6 +22,7 @@ import { serviceMode } from "../main/serviceMode"
 import { clearAll } from "../output/clear"
 import { togglePreviewMode } from "../output/preview/slidePreview"
 import { openSettings } from "../settings/openSettings"
+import { toggleThemesMenu } from "../themes/openThemes"
 import { findMenuShortcut } from "./menuBarShortcuts"
 
 // The macOS menu bar (see menuTemplate.ts). It can be clicked at any time, so every item is checked here first.
@@ -89,6 +90,7 @@ const actions: { [id: string]: MenuBarAction } = {
     show: { run: () => openPage("show"), service: true },
     edit: { run: () => openPage("edit") },
     stage: { run: () => openPage("stage") },
+    themes: { run: () => toggleThemesMenu(true) },
     preview_first: { run: () => togglePreviewMode() },
     toggle_events: { run: () => toggleLeftPanel() },
     focus_mode: { run: () => menuClick("focus_mode") },

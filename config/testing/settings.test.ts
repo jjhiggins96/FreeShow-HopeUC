@@ -44,7 +44,7 @@ async function screenshot(name: string) {
 
 const tab = (name: string) => main.locator(".main > button#button", { hasText: name })
 const openSettings = () => main.locator(".top button[data-title*=Settings i]").click()
-const themeDropdown = () => main.locator(".textfield", { hasText: "Theme" })
+const themeDropdown = () => main.locator(".textfield", { hasText: "App colors" })
 const primaryColor = () => main.evaluate(() => document.documentElement.style.getPropertyValue("--primary"))
 
 async function selectTheme(name: string) {
@@ -69,7 +69,7 @@ test.afterAll(async () => {
 })
 
 test("Lists the settings pages", async () => {
-    await expect(main.locator(".main > button#button")).toHaveText(["General", "Screens", "Looks", "Styles", "Audio", "Connection", "Storage", "Profiles", "Other"])
+    await expect(main.locator(".main > button#button")).toHaveText(["General", "Screens", "Looks", "Audio", "Connection", "Storage", "Profiles", "Other"])
 
     await tab("Screens").click()
     await expect(main.locator("h2", { hasText: "Screens" })).toBeVisible()

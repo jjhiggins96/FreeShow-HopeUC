@@ -74,7 +74,8 @@ export type SettingsTabs = "general" | "files" | "display_settings" | "looks" | 
 
 // "theme" & "ai" are hidden: theme is a dropdown in "general", and Smart features are turned off (see updateSettings.ts)
 // add them back here to show the pages again (also in the macOS menu bar)
-export const settingsTabs: SettingsTabs[] = ["general", "display_settings", "looks", "styles", "audio", "connection", "files", "profiles", "other"]
+// "styles" are called screen themes, and are on the Themes page (components/themes)
+export const settingsTabs: SettingsTabs[] = ["general", "display_settings", "looks", "audio", "connection", "files", "profiles", "other"]
 
-export type TopViews = "show" | "edit" | "reflow" | "draw" | "stage" | "scripture" | "calendar" | "settings"
+export type TopViews = "show" | "edit" | "reflow" | "draw" | "stage" | "scripture" | "calendar" | "themes" | "settings"
 export type EditMode = "default" | "chords" | "text_edit"

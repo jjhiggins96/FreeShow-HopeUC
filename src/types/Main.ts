@@ -430,6 +430,7 @@ export type Popups =
     | "delete_show"
     | "select_show"
     | "select_template"
+    | "select_screen_theme"
     | "select_style"
     | "select_overlay"
     | "select_stage_layout"

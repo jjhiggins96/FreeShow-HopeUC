@@ -53,5 +53,5 @@
         <MaterialDropdown label={output.name} options={stylesList} value={styleOutputs.outputs[output.id]} on:change={(e) => setOutputStyle(output.id, e.detail)} allowEmpty />
     {/each}
 {:else}
-    <MaterialDropdown label="edit.style" options={stylesList} value={styleId} on:change={(e) => updateStyle("outputStyle", e.detail)} allowEmpty />
+    <MaterialDropdown label="themes.screen_theme" options={stylesList} value={styleId} on:change={(e) => updateStyle("outputStyle", e.detail)} allowEmpty />
 {/if}
