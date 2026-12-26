@@ -1,5 +1,6 @@
 import { derived, get } from "svelte/store"
-import { activePage, activePopup, activeProfile, profiles } from "../../stores"
+import { activePage, activePopup, activeProfile, profiles, settingsTab } from "../../stores"
+import type { SettingsTabs } from "../../../types/Tabs"
 import { settingsTabs } from "../../values/tabs"
 import { serviceMode } from "../main/serviceMode"
 
@@ -9,8 +10,14 @@ export const settingsDisabled = derived([profiles, activeProfile], ([$profiles, 
     return settingsTabs.every((id) => access?.[id] === "none")
 })
 
-/** "Settings…" in the macOS menu bar, which can be clicked at any time */
-export function openSettings() {
+/** from the macOS menu bar, which can be clicked at any time */
+export function openSettings(tab: SettingsTabs | null = null) {
     if (get(serviceMode) || get(settingsDisabled) || get(activePopup)) return
+
+    if (tab) {
+        if (get(profiles)[get(activeProfile) || ""]?.access.settings?.[tab] === "none") return
+        settingsTab.set(tab)
+    }
+
     activePage.set("settings")
 }

@@ -31,8 +31,19 @@ describe("menu bar", () => {
         expect(findSettings(template({ menu: { settings: "Innstillinger" } } as any))[0].label).toBe("Innstillinger…")
     })
 
+    it("has a menu for each settings page, next to the others", () => {
+        const pages = { general: "General", display_settings: "Screens", styles: "Styles", audio: "Audio", connection: "Connection", files: "Storage", profiles: "Profiles", other: "Other" }
+        const menus = template({ settings: pages } as any)
+        expect(menus.map((menu: any) => menu.label)).toEqual(["Hope UC Studio", "File", "Edit", "View", ...Object.values(pages), "Help"])
+
+        menus.find((menu: any) => menu.label === "Screens").submenu[0].click()
+        expect(sendToMain).toHaveBeenCalledWith("MENU", "open_settings_display_settings")
+    })
+
     it("is not added on other systems, which keep the button in the window", () => {
         platform.isMac = false
-        expect(findSettings(template({}))).toEqual([])
+        const menus = template({ settings: { general: "General" } } as any)
+        expect(findSettings(menus)).toEqual([])
+        expect(menus.map((menu: any) => menu.label)).toEqual(["File", "Edit", "View", "Help"])
     })
 })

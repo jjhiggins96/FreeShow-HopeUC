@@ -1,8 +1,4 @@
-import type { SettingsTabs } from "../../types/Tabs"
-
-// "theme" & "ai" are hidden: theme is a dropdown in "general", and Smart features are turned off (see updateSettings.ts)
-// add them back here to show the pages again
-export const settingsTabs: SettingsTabs[] = ["general", "display_settings", "styles", "audio", "connection", "files", "profiles", "other"]
+export { settingsTabs } from "../../types/Tabs"
 
 export const drawerTabs = {
     shows: { name: "tabs.shows", icon: "shows", title: "tabs.shows_info" },
