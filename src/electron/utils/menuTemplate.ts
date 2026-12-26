@@ -10,7 +10,7 @@ const mc = (id: string) => sendToMain(ToMain.MENU, id)
 export function template(strings: Dictionary): any {
     const appMenu = {
         label: app.name,
-        submenu: [{ label: strings.main?.about || "About", role: "about" }, { type: "separator" }, { role: "services" }, { type: "separator" }, { role: "hide" }, { role: "hideOthers" }, { role: "unhide" }, { type: "separator" }, { label: strings.main?.quit || "Quit", role: "quit" }]
+        submenu: [{ label: strings.main?.about || "About", role: "about" }, { type: "separator" }, { label: `${strings.menu?.settings || "Settings"}…`, accelerator: "Cmd+,", click: () => mc("open_settings") }, { type: "separator" }, { role: "services" }, { type: "separator" }, { role: "hide" }, { role: "hideOthers" }, { role: "unhide" }, { type: "separator" }, { label: strings.main?.quit || "Quit", role: "quit" }]
     }
 
     const fileMenu = {
