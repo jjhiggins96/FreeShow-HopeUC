@@ -9,6 +9,7 @@
     import Icon from "../../helpers/Icon.svelte"
     import { splitPath } from "../../helpers/get"
     import { getExtension, getMediaType } from "../../helpers/media"
+    import { mutedWebsites, toggleWebsiteBackgroundMute } from "../../helpers/websiteAudio"
     import FloatingInputs from "../../input/FloatingInputs.svelte"
     import Button from "../../inputs/Button.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
@@ -34,7 +35,9 @@
     $: path = background?.path || background?.id
     $: type = background?.type || "image"
     if (path && !type) type = getMediaType(getExtension(path)) as MediaType
-    $: isVideo = type === "video" || (type === "player" && $playerVideos[path || ""]?.type !== "website")
+    $: isWebsite = type === "player" && $playerVideos[path || ""]?.type === "website"
+    $: isVideo = type === "video" || (type === "player" && !isWebsite)
+    $: websiteMuted = !!$mutedWebsites[path || ""]
 
     // LISTENER
 
@@ -197,6 +200,12 @@
                 </Button>
                 <Button center title={translateText(videoData.muted === false ? "actions.mute" : "actions.unmute")} disabled={$outLocked} on:click={toggleMute}>
                     <Icon id={videoData.muted === false ? "volume" : "muted"} white={videoData.muted !== false} size={1.2} />
+                </Button>
+            </span>
+        {:else if isWebsite}
+            <span class="group" style="justify-content: center;">
+                <Button center title={translateText(websiteMuted ? "actions.unmute" : "actions.mute")} disabled={$outLocked} on:click={() => toggleWebsiteBackgroundMute(path || "")}>
+                    <Icon id={websiteMuted ? "muted" : "volume"} white={websiteMuted} size={1.2} />
                 </Button>
             </span>
         {/if}

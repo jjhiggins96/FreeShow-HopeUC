@@ -4,11 +4,11 @@
     import { OUTPUT } from "../../../../types/Channels"
     import { Main } from "../../../../types/IPC/Main"
     import { sendMain } from "../../../IPC/main"
-    import { playerVideos, popupData } from "../../../stores"
+    import { drawerTabsData, playerVideos, popupData } from "../../../stores"
     import { newToast } from "../../../utils/common"
     import { translateText } from "../../../utils/language"
     import { destroy, receive } from "../../../utils/request"
-    import { getUrlTimestamp, getVimeoData, getYouTubeData, trimPlayerId } from "../../drawer/player/playerHelper"
+    import { getUrlTimestamp, getVimeoData, getYouTubeData, getYouTubeVideoId, trimPlayerId } from "../../drawer/player/playerHelper"
     import { clone } from "../../helpers/array"
     import { addVideoMarker } from "../../helpers/media"
     import { joinTime, secondsToTime } from "../../helpers/time"
@@ -24,6 +24,16 @@
     let nameEdited = !!data.name
 
     function setValue(key: "id" | "name", value: string, isAuto = false) {
+        // a YouTube video added as a website has no video controls, and is not displayed in full screen
+        if (key === "id" && active === "website" && getYouTubeVideoId(value)) {
+            active = "youtube"
+            newToast("info.website_to_youtube")
+            drawerTabsData.update((a) => {
+                if (a.media) a.media.openedSubSubTab = { ...a.media.openedSubSubTab, online: "youtube" }
+                return a
+            })
+        }
+
         if (key === "id" && active === "website") {
             value = value.trim()
         } else if (key === "id" && active !== "website") {

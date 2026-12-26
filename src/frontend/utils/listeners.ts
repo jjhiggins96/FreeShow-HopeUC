@@ -4,6 +4,7 @@ import { AudioPlayer } from "../audio/audioPlayer"
 import { midiInListen } from "../components/actions/midi"
 import { hidInListen } from "../components/actions/hid"
 import { getAllActiveOutputIds, getAllNormalOutputs, updateSyncedOutputs } from "../components/helpers/output"
+import { initWebsiteAudio } from "../components/helpers/websiteAudio"
 import { loadShows } from "../components/helpers/setShow"
 import { getShowCacheId, syncCachedShows, updateCachedShow, updateCachedShows, updateShowsList } from "../components/helpers/show"
 import {
@@ -223,6 +224,7 @@ export function storeSubscriber() {
     playerVideos.subscribe((data) => {
         send(OUTPUT, ["PLAYER_VIDEOS"], data)
     })
+    initWebsiteAudio()
     stageShows.subscribe(async (data) => {
         if (await hasNewerUpdate("LISTENER_STAGE", 50)) return
 

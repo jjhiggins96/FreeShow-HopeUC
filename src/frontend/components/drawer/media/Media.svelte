@@ -146,6 +146,8 @@
 
     const onlineTabs = ["website", "youtube", "vimeo"]
     let onlineTab = $drawerTabsData.media?.openedSubSubTab?.online || "website"
+    // can be changed when adding a link
+    $: if ($drawerTabsData.media?.openedSubSubTab?.online) onlineTab = $drawerTabsData.media.openedSubSubTab.online
     $: if (active === "online" && onlineTab === "pixabay" && (searchValue !== null || activeView)) loadFilesAsync()
     $: if (active === "online" && onlineTab === "unsplash" && (searchValue !== null || activeView)) loadFilesAsync()
 
