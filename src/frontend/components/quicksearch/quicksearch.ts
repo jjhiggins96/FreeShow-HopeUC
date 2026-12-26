@@ -558,18 +558,17 @@ function enableConnection(id: string) {
 
 /// //
 
-const top = ["show", "edit", "stage", "scripture", "draw", "settings"]
+const top = ["show", "edit", "stage", "scripture", "settings"]
 const mainPages = [
     // top pages
     { id: "show", name: "menu.show", icon: "show", aliases: ["-Home"] },
     { id: "edit", name: "menu.edit", icon: "edit" },
     { id: "stage", name: "menu.stage", icon: "stage" },
     { id: "scripture", name: "menu.scripture", icon: "scripture", aliases: ["-Scripture"] },
-    { id: "draw", name: "menu.draw", icon: "draw" },
     { id: "settings", name: "menu.settings", icon: "settings" },
     // drawer tabs
     { id: "shows", name: "tabs.shows", icon: "shows", aliases: ["category.song", "category.presentation", "-Library", "-Preview"] },
-    { id: "media", name: "tabs.media", icon: "media", aliases: ["category.pictures", "category.videos", "-Photos", "-Images", "-Films"] },
+    { id: "media", name: "media.images_videos", icon: "media", aliases: ["tabs.media", "category.pictures", "category.videos", "-Photos", "-Images", "-Films"] },
     { id: "audio", name: "tabs.audio", icon: "audio", aliases: ["category.music", "media.volume", "audio.metronome", "audio.settings"] },
     { id: "overlays", name: "tabs.overlays", icon: "overlays", aliases: ["-Props", "-Alerts", "-Messages", "-Popups", "-Notices"] },
     { id: "templates", name: "tabs.templates", icon: "templates" },

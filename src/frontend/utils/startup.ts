@@ -4,6 +4,7 @@ import { OUTPUT, STARTUP } from "../../types/Channels"
 import { Main } from "../../types/IPC/Main"
 import { checkStartupActions } from "../components/actions/actions"
 import { syncIcsCalendars } from "../components/drawer/calendar/calendars"
+import { openLastEvent } from "../components/show/lastEvent"
 import { getTimeFromInterval } from "../components/helpers/time"
 import { requestMain, requestMainMultiple, sendMain, sendMainMultiple } from "../IPC/main"
 import { cameraManager } from "../media/cameraManager"
@@ -79,6 +80,8 @@ async function startupMain() {
 
     const hasProfiles = Object.keys(get(profiles)).filter((a) => a !== "admin").length > 0
     if (!hasProfiles || get(activeProfile) !== null) checkStartupActions()
+
+    openLastEvent()
 
     startTracking()
     contentProviderSync(true)

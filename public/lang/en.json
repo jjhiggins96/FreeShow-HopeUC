@@ -230,6 +230,7 @@
         "flip_horizontally": "Flip horizontally",
         "flip_vertically": "Flip vertically",
         "bin": "Media bin",
+        "toggle_bin": "Show or hide the media bin",
         "bin_drop": "Drop to add to the media bin",
         "bin_empty": "Drag images, videos and audio here to keep them ready to use",
         "bin_add_files": "Add files",
@@ -454,9 +455,11 @@
         "change_folder": "Choose another location"
     },
     "tabs": {
+        "drawer_info": "Show details and options",
         "shows": "Shows",
         "shows_info": "A show is made up of slides; it can be a song, presentation, media, scripture, and more.",
         "media": "Media",
+        "library": "Library",
         "overlays": "Overlays",
         "audio": "Audio",
         "effects": "Effects",
@@ -562,7 +565,7 @@
         "import": "Import",
         "export": "Export",
         "importing": "Importing...",
-        "import_scripture": "Import scripture",
+        "import_scripture": "Import Bible",
         "create_collection": "Create collection",
         "scripture_show": "Scripture show options",
         "import_calendar": "Import calendar",
@@ -629,6 +632,7 @@
         "question_delete": "Would you like to delete?"
     },
     "toast": {
+        "arrangement_live": "This arrangement is on the screens. Clear it before deleting it.",
         "saving": "Saving...",
         "saved": "Saved",
         "autosize_disabled": "Auto size disabled",
@@ -685,6 +689,7 @@
         "overlay": "New overlay",
         "template": "New template",
         "scripture": "New scripture",
+        "bible": "New Bible",
         "collection": "New collection",
         "action": "New action",
         "event": "New calendar event",
@@ -699,6 +704,7 @@
         "category": "Category",
         "arrangement": "Arrangement",
         "new_arrangement": "New arrangement",
+        "delete_arrangement_tip": "The slides stay in the song.",
         "new_layout": "New layout",
         "grid": "Grid view",
         "simple": "Simple view",
@@ -1656,6 +1662,10 @@
         "red_jesus": "Jesus words in red",
         "show_all": "Show all",
         "search": "Search in the Bible",
+        "book": "Book",
+        "chapter": "Chapter",
+        "verse": "Verse",
+        "choose_verse": "Choose a book, chapter and verse",
         "find_verse": "Find a verse, e.g. John 3:16"
     },
     "filter": {

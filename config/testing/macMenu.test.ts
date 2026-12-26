@@ -124,7 +124,7 @@ test("Moves between slides and pages", async () => {
 
 test("Settings, the update and the calendar", async () => {
     // opened from the menu bar only
-    await expect(main.locator(".top button[data-title*='Drawing' i]")).toBeVisible()
+    await expect(main.locator("#media_bin_button")).toBeVisible()
     await expect(main.locator(".top button[data-title*='Settings' i]")).toHaveCount(0)
 
     await clickMenu("settings")
@@ -137,6 +137,11 @@ test("Settings, the update and the calendar", async () => {
     await expect(popup()).toContainText("Updates only work in the downloaded Mac app.")
     await screenshot("mac-update")
     await closePopup()
+
+    for (const [id, title] of Object.entries({ styles: "Styles", audio: "Audio", connection: "Connection", files: "Storage", general: "General" })) {
+        await clickMenu(`settings:${id}`)
+        await expect(main.locator("h2", { hasText: title })).toBeVisible()
+    }
 
     await clickMenu("edit_looks")
     await expect(main.locator("h2", { hasText: "Looks" })).toBeVisible()

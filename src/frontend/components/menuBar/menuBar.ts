@@ -1,7 +1,7 @@
 import { get } from "svelte/store"
 import { Main } from "../../../types/IPC/Main"
 import type { MenuBarState } from "../../../types/Main"
-import type { TopViews } from "../../../types/Tabs"
+import type { SettingsTabs, TopViews } from "../../../types/Tabs"
 import { sendMain } from "../../IPC/main"
 import { activeEdit, activePage, activePopup, activeProfile, activeShow, activeStage, dictionary, guideActive, os, outputs, outputState, popupData, profiles, resized, shows, special, stageShows } from "../../stores"
 import { DEFAULT_WIDTH, newToast, triggerFunction } from "../../utils/common"
@@ -38,7 +38,7 @@ const live = { service: true, popup: true }
 
 const actions: { [id: string]: MenuBarAction } = {
     // app
-    settings: { run: () => openSettings() },
+    settings: { run: (tab) => openSettings((tab as SettingsTabs) || null) },
     update: { run: () => activePopup.set("app_update") },
 
     // file
@@ -89,7 +89,6 @@ const actions: { [id: string]: MenuBarAction } = {
     show: { run: () => openPage("show"), service: true },
     edit: { run: () => openPage("edit") },
     stage: { run: () => openPage("stage") },
-    draw: { run: () => openPage("draw") },
     preview_first: { run: () => togglePreviewMode() },
     toggle_events: { run: () => toggleLeftPanel() },
     focus_mode: { run: () => menuClick("focus_mode") },

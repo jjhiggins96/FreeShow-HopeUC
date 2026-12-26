@@ -84,6 +84,29 @@ export const screenIdentifyOptions: BrowserWindowConstructorOptions = {
     }
 }
 
+export const closeScreenOptions: BrowserWindowConstructorOptions = {
+    width: 48,
+    height: 48,
+    transparent: true,
+    backgroundColor: "#00000000",
+    show: false,
+    alwaysOnTop: true,
+    resizable: false,
+    movable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    focusable: false,
+    acceptFirstMouse: true, // the first click should close, even when another window is focused
+    frame: false,
+    skipTaskbar: true,
+    hasShadow: false,
+    webPreferences: {
+        nodeIntegration: false,
+        contextIsolation: true
+    }
+}
+
 export const exportOptions: BrowserWindowConstructorOptions = {
     // show: !isProd,
     show: false,

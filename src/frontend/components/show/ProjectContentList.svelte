@@ -463,7 +463,7 @@
             {/if}
 
             {#if $drawerTabsData.scripture?.enabled !== false}
-                <MaterialButton variant="outlined" icon="scripture" title="new.scripture" on:click={() => openSearch("scripture")} white>
+                <MaterialButton variant="outlined" icon="scripture" title="tabs.scripture" on:click={() => openSearch("scripture")} white>
                     <div class="label">
                         <p><T id="tabs.scripture" /></p>
                     </div>

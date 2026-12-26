@@ -1,10 +1,11 @@
 <script lang="ts">
     import { slide } from "svelte/transition"
-    import { activeEdit, activePage, activeProfile, activeProject, activeShow, cloudUsers, dictionary, drawSettings, drawTool, os, outputDisplay, outputs, paintCache, profiles, saved, settingsTab, shows } from "../../stores"
+    import { activeEdit, activePage, activeProfile, activeProject, activeShow, cloudUsers, dictionary, drawer, os, outputDisplay, outputs, profiles, saved, settingsTab, shows } from "../../stores"
     import { getCloudUsers } from "../../utils/cloudSync"
     import { translateText } from "../../utils/language"
     import { getAccess } from "../../utils/profile"
     import { DEFAULT_DISPLAY_NAME } from "../../utils/SocketHelper"
+    import { CLOSED_DRAWER_HEIGHT, toggleMediaBin } from "../drawer/toggleDrawer"
     import Icon from "../helpers/Icon.svelte"
     import { toggleOutputs } from "../helpers/output"
     import { dateToString } from "../helpers/time"
@@ -59,6 +60,8 @@
         settingsTab.set("display_settings")
         activePage.set("settings")
     }
+
+    $: mediaBinOpen = ($activePage === "show" || $activePage === "edit") && $drawer.height > CLOSED_DRAWER_HEIGHT
 
     // date shown when hovering the clock
     let now = new Date()
@@ -127,11 +130,15 @@
         </span>
     {/if}
     <span style="min-width: var(--navigation-width);justify-content: flex-end;">
+        {#if getAccess("media").global !== "none"}
+            <MaterialButton id="media_bin_button" style="border-radius: 0;border-bottom: 2px solid var(--primary);" title="media.toggle_bin" isActive={mediaBinOpen} on:click={toggleMediaBin}>
+                <Icon id="media" size={1.3} white={!mediaBinOpen} />
+            </MaterialButton>
+        {/if}
         {#if !$serviceMode}
             <MaterialButton style="border-radius: 0;" title="service_mode.enter_tip" on:click={enterServiceMode}>
                 <Icon id="lock" size={1.3} white />
             </MaterialButton>
-            <TopButton id="draw" red={$drawTool === "fill" || ($drawTool === "zoom" && $drawSettings.zoom?.size !== 100) || !!($drawTool === "paint" && $paintCache?.length)} hideLabel />
             <!-- opened from the menu bar on macOS (see menuTemplate.ts) -->
             {#if !$settingsDisabled && $os.platform !== "darwin"}
                 <TopButton id="settings" hideLabel />

@@ -2,7 +2,7 @@ export { settingsTabs } from "../../types/Tabs"
 
 export const drawerTabs = {
     // shows, media & overlays are combined in one tab (see LIBRARY_TABS)
-    shows: { name: "tabs.media", icon: "media", title: "" },
+    shows: { name: "tabs.library", icon: "media", title: "" },
     templates: { name: "tabs.templates", icon: "templates", title: "" }
 
     // calendar is opened from Settings > General
@@ -10,7 +10,7 @@ export const drawerTabs = {
     // audio, timers, actions & variables are in the right column (SideTools.svelte)
 }
 
-/** drawer pages in the combined "Media" tab */
+/** drawer pages in the combined "Library" tab */
 export const LIBRARY_TABS = ["shows", "media", "overlays"]
 
 /** which tab button a drawer page belongs to */

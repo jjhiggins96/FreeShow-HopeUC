@@ -65,6 +65,7 @@ export const activeDrawerTab: Writable<DrawerTabIds> = writable("shows")
 export const activeSideTool: Writable<SideTools> = writable("timer")
 export const audioToolView: Writable<"list" | "content" | "mixer"> = writable("list")
 export const newArrangement: Writable<{ showId: string; layoutId: string } | null> = writable(null) // the arrangement being created (shows the groups)
+export const drawerInfoOpened: Writable<boolean> = writable(false) // details & options of the drawer tab
 export const drawerOpenedInEdit: Writable<boolean> = writable(false)
 export const activeStyle: Writable<string> = writable("")
 export const selectedProfile: Writable<string | null> = writable(null)

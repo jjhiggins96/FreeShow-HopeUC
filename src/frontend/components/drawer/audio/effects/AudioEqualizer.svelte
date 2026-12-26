@@ -47,9 +47,9 @@
                 bands = [...bands]
             }
         } else {
-            const rightPanelDrawer = document.querySelector("#rightPanelDrawer")
-            if (rightPanelDrawer) {
-                const drawerRect = rightPanelDrawer.getBoundingClientRect()
+            const rightPanel = document.querySelector("#rightPanel")
+            if (rightPanel) {
+                const drawerRect = rightPanel.getBoundingClientRect()
                 const padding = 20
                 const newWidth = Math.max(100, drawerRect.width - padding)
 
@@ -89,12 +89,12 @@
                     resizeObserver.observe(containerElement.parentElement)
                 }
             } else {
-                const rightPanelDrawer = document.querySelector("#rightPanelDrawer")
-                if (rightPanelDrawer) {
+                const rightPanel = document.querySelector("#rightPanel")
+                if (rightPanel) {
                     resizeObserver = new ResizeObserver(() => {
                         updateCanvasWidth()
                     })
-                    resizeObserver.observe(rightPanelDrawer)
+                    resizeObserver.observe(rightPanel)
                 }
             }
         }
@@ -407,7 +407,6 @@
         }
         return `${freq}`
     }
-
 </script>
 
 <div class="equalizer-container" style="--accent: #5295ad;" bind:this={containerElement}>

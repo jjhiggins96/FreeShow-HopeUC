@@ -23,6 +23,7 @@ import { MediaLayers } from "./MediaLayers"
 import { setOutputAlwaysOnTop, useOutputPanel } from "./OutputAlwaysOnTop"
 import { OutputPresenter } from "./OutputPresenter"
 import { OutputVisibility } from "./OutputVisibility"
+import { OutputCloseButton } from "./OutputCloseButton"
 import { RenderGroups } from "./RenderGroups"
 
 // Tracks timing stages for off-main GPU readback and transmission (in ms)
@@ -1650,6 +1651,7 @@ export class OutputLifecycle {
     private static closingAllOutputs = false
     static async closeAllOutputs() {
         this.closingAllOutputs = true
+        OutputCloseButton.destroy()
         try {
             await Promise.all(OutputHelper.getKeys().map(async (id) => await this.removeOutput(id)))
         } finally {

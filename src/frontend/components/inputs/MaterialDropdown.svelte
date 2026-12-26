@@ -25,6 +25,7 @@
 
     export let addNew: string | null = null
     export let allowDeleting = false
+    export let allowDeletingSelected = false
 
     const dispatch = createEventDispatcher()
     let open = false
@@ -351,7 +352,7 @@
                             <div class="data" data-title={option.data}>{option.data}</div>
                         {/if}
 
-                        {#if allowDeleting && option.value !== value}
+                        {#if allowDeleting && (allowDeletingSelected || option.value !== value)}
                             <MaterialButton
                                 label="actions.delete"
                                 class="delete-button"
@@ -394,7 +395,7 @@
                             <div class="data" data-title={option.data}>{option.data}</div>
                         {/if}
 
-                        {#if allowDeleting && option.value !== value}
+                        {#if allowDeleting && (allowDeletingSelected || option.value !== value)}
                             <MaterialButton
                                 label="actions.delete"
                                 class="delete-button"

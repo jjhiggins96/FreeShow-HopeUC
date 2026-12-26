@@ -3,14 +3,13 @@
     import { ApiBible } from "json-bible/lib/api"
     import type { Verse } from "json-bible/lib/Bible"
     import type { VerseReference } from "json-bible/lib/reference"
-    import { onMount } from "svelte"
+    import { onDestroy, onMount } from "svelte"
     import { defaultBibleBookNames } from "../../../converters/bebliaBible"
-    import { activeEdit, activeScripture, activeTriggerFunction, customScriptureBooks, notFound, openScripture, outLocked, outputs, resized, scriptureHistory, scriptureMode, scriptures, scriptureSettings, selected } from "../../../stores"
+    import { activeEdit, activeScripture, activeTriggerFunction, customScriptureBooks, notFound, openScripture, outLocked, outputs, scriptureHistory, scriptures, scriptureSettings, selected } from "../../../stores"
     import { escapeRegExp, wait } from "../../../utils/common"
     import { translateText } from "../../../utils/language"
     import { getNormalizedKey } from "../../../utils/shortcuts"
     import { clone } from "../../helpers/array"
-    import { brightenDarkColor, fadeColor } from "../../helpers/color"
     import { setDrawerTabData } from "../../helpers/historyHelpers"
     import Icon from "../../helpers/Icon.svelte"
     import T from "../../helpers/T.svelte"
@@ -18,11 +17,12 @@
     import InputRow from "../../input/InputRow.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
     import MaterialCheckbox from "../../inputs/MaterialCheckbox.svelte"
+    import MaterialDropdown from "../../inputs/MaterialDropdown.svelte"
     import MaterialNumberInput from "../../inputs/MaterialNumberInput.svelte"
     import TextInput from "../../inputs/TextInput.svelte"
     import Loader from "../../main/Loader.svelte"
     import Center from "../../system/Center.svelte"
-    import { createScriptureShow, formatBibleText, getShortBibleName, getVerseIdParts, getVersePartLetter, joinRange, loadJsonBible, moveSelection, outputIsScripture, playScripture, sanitizeVerseText, scriptureRangeSelect, sortScriptureSelection, splitText, swapPreviewBible } from "./scripture"
+    import { createScriptureShow, formatBibleText, getShortBibleName, getVerseIdParts, getVersePartLetter, joinRange, loadJsonBible, moveSelection, outputIsScripture, playScripture, sanitizeVerseText, scriptureIncomplete, scriptureRangeSelect, sortScriptureSelection, splitText, swapPreviewBible } from "./scripture"
 
     export let active: string | null
     export let searchValue: string
@@ -179,6 +179,57 @@
         verses: $activeScripture.reference?.verses || []
     }
 
+    /// BOOK, CHAPTER & VERSE MENUS ///
+
+    // the verse is only shown (and can only be played) when all of them are chosen
+    type Chosen = "none" | "book" | "chapter" | "verse"
+    let chosen: Chosen = background || $activeScripture.reference?.verses?.[0]?.length ? "verse" : "none"
+    $: complete = chosen === "verse"
+    $: if (!background) scriptureIncomplete.set(!complete)
+    onDestroy(() => {
+        if (!background) scriptureIncomplete.set(false)
+    })
+
+    $: chosenVerses = [...new Set((activeReference.verses[activeReference.verses.length - 1] || []).map((id) => getVerseIdParts(id).id))]
+    $: shownVerses = splittedVerses.filter((a) => chosenVerses.includes(getVerseIdParts(a.id).id))
+
+    $: bookOptions = (books || []).map((book, i) => ({ value: book.number?.toString(), label: $customScriptureBooks[previewBibleId]?.[i] || book.name }))
+    $: chapterOptions = (chapters || []).map((chapter) => ({ value: chapter.number.toString(), label: chapter.number.toString() }))
+    $: verseOptions = [
+        // several verses can be chosen from the search
+        ...(complete && chosenVerses.length > 1 ? [{ value: SEVERAL, label: joinRange(sortScriptureSelection(activeReference.verses[activeReference.verses.length - 1] || [])) }] : []),
+        ...(verses || []).map((verse) => ({ value: verse.number.toString(), label: `${verse.number}${verse.endNumber ? "-" + verse.endNumber : ""}` }))
+    ]
+    const SEVERAL = "several"
+
+    $: bookValue = chosen === "none" ? "" : activeReference.book?.toString() || ""
+    $: chapterValue = chosen === "chapter" || complete ? activeReference.chapters[activeReference.chapters.length - 1]?.toString() || "" : ""
+    $: verseValue = complete ? (chosenVerses.length > 1 ? SEVERAL : chosenVerses[0]?.toString() || "") : ""
+
+    function chooseBook(id: string) {
+        searchValue = ""
+        historyOpened = false
+        chosen = "book"
+        openBook(id)
+    }
+    function chooseChapter(id: string) {
+        searchValue = ""
+        historyOpened = false
+        chosen = "chapter"
+        openChapter([id])
+    }
+    function chooseVerse(id: string) {
+        const verse = splittedVerses.find((a) => getVerseIdParts(a.id).id === Number(id))
+        if (!verse) return
+
+        searchValue = ""
+        historyOpened = false
+        chosen = "verse"
+        openVerse([[verse.id]])
+        // same as clicking a verse: change it right away if a verse is already showing
+        if (isActiveInOutput) setTimeout(() => playScripture())
+    }
+
     type BibleReturn = Awaited<ReturnType<typeof JSONBible>> | Awaited<ReturnType<typeof ApiBible>>
     type TBook = Awaited<ReturnType<BibleReturn["getBook"]>>
     type TChapter = Awaited<ReturnType<TBook["getChapter"]>>
@@ -198,9 +249,6 @@
     $: chapters = currentBibleData?.bookData?.data?.chapters?.filter((chapter) => chapter?.number != null) || null
     // $: verses = currentBibleData?.chapterData?.data?.verses || null
     $: verses = currentBibleData?.chapterData?.data?.verses?.map((a) => ({ ...a, text: currentBibleData?.chapterData?.getVerse(a.number).getHTML() || "" })) || null
-
-    // category color / abbreviation data
-    $: booksData = currentBibleData?.bibleData?.getBooksData() || []
 
     // Check if any translation in collection supports splitting for verses
     function checkCollectionSplitSupport(): { [verseNumber: number]: number } {
@@ -240,7 +288,7 @@
     $: splittedVerses = updateSplitted(verses, $scriptureSettings, collectionSplitCounts)
     // Changing chapter selects verse 1 as a plain number. That plays every split part on one slide.
     // Keep just the first part, for a single Bible and for a collection.
-    $: if (splitEnabled) focusFirstSplitPart(splittedVerses, activeReference.verses)
+    $: if (splitEnabled && complete) focusFirstSplitPart(splittedVerses, activeReference.verses)
 
     let apiError = false
 
@@ -299,20 +347,6 @@
         const base = baseVisible ? `${id}${endNumber ? "-" + endNumber : ""}` : ""
         const suffix = showSuffix && subverse ? getVersePartLetter(subverse) : ""
         return { base, suffix }
-    }
-
-    function toggleChapter(e: any, id: string) {
-        if (e.ctrlKey || e.metaKey) {
-            if (activeReference.chapters?.find((cid) => cid?.toString() === id)) {
-                // remove chapter
-                const newChapters = activeReference.chapters.filter((cid) => cid.toString() !== id)
-                const newVerses = activeReference.verses.filter((_, i) => i < newChapters.length)
-                openChapter(newChapters, newVerses)
-            } else {
-                // add chapter
-                openChapter([...activeReference.chapters, id], [...activeReference.verses, []])
-            }
-        } else openChapter([id])
     }
 
     let navigationId = 0
@@ -416,7 +450,7 @@
 
         // newToast(translateText("toast.verse_undefined").replace("{}", verse))
 
-        if (activeReference.verses[0]?.length && activeReference.book !== null) {
+        if (complete && activeReference.verses[0]?.length && activeReference.book !== null) {
             activeScripture.set({
                 id: previewBibleId,
                 reference: {
@@ -434,7 +468,7 @@
     }
 
     // update active reference
-    $: if (activeReference.verses[0]?.length && activeReference.book !== null) {
+    $: if (complete && activeReference.verses[0]?.length && activeReference.book !== null) {
         activeScripture.set({
             id: previewBibleId,
             reference: {
@@ -472,6 +506,7 @@
         if (!Array.isArray(verses)) verses = [[1]]
         if (!Array.isArray(verses[0])) verses = [verses]
 
+        chosen = "verse"
         openBook(Number($openScripture.book), [$openScripture.chapter], verses)
 
         openScripture.set(null)
@@ -502,26 +537,6 @@
         openScripture.set({ book: item.book, chapter: item.chapter, verses: item.verse, play: true })
     }
 
-    /// AUTOSCROLL ///
-
-    let booksScrollElem: HTMLElement | undefined
-    let chaptersScrollElem: HTMLElement | undefined
-    let versesScrollElem: HTMLElement | undefined
-    $: if (activeScriptureId && activeReference.book) setTimeout(() => scrollToActive(booksScrollElem))
-    $: if (activeScriptureId && activeReference.chapters.length) setTimeout(() => scrollToActive(chaptersScrollElem))
-    $: if (activeScriptureId && activeReference.verses[0]?.length) setTimeout(() => scrollToActive(versesScrollElem))
-    function scrollToActive(scrollElem) {
-        if (!scrollElem || isSelected) return
-
-        let selectedElemTop = scrollElem.querySelector(".isActive")?.offsetTop || 0
-
-        // don't scroll if elem is in view
-        let visibleElemPos = selectedElemTop - scrollElem.scrollTop
-        if (visibleElemPos > 0 && visibleElemPos < scrollElem.offsetHeight) return
-
-        scrollElem.scrollTo(0, Math.max(0, selectedElemTop - 70))
-    }
-
     /// SELECTION ///
 
     onMount(() => {
@@ -529,8 +544,6 @@
     })
 
     let previousSelection: (number | string)[] = []
-    let isSelected = false
-    let selectedTimeout: NodeJS.Timeout | null = null
     function updateVersesSelection(e: any, verseNumber: string, isClick: boolean = false) {
         const selectedVerses = clone(activeReference.verses)
 
@@ -542,10 +555,6 @@
         }
 
         previousSelection = clone(selectedVerses[selectedVerses.length - 1]) || []
-
-        isSelected = true
-        if (selectedTimeout) clearTimeout(selectedTimeout)
-        selectedTimeout = setTimeout(() => (isSelected = false), 100)
 
         const keys = e.ctrlKey || e.metaKey || e.shiftKey
         const clicked = verseNumber.toString()
@@ -599,6 +608,7 @@
     function selectAllVerses() {
         if (!splittedVerses) return
 
+        chosen = "verse"
         openVerse([splittedVerses.map((a) => a.id)])
 
         // update
@@ -636,6 +646,7 @@
             // normalize the search box so it reflects the exact selection the user will get
             searchValue = multiReference.referenceLabel
             await openBook(multiReference.bookNumber, multiReference.chapters, multiReference.verses)
+            if (searchId === currentSearchId) chosen = "verse"
             return
         }
 
@@ -665,6 +676,9 @@
             newVerses = !bookChanged && !chapterChanged && splittedVerses ? [splittedVerses.filter((a) => result.verses.includes(a.number)).map((a) => a.id)] : [result.verses]
         }
 
+        // the verse is shown when it has been found
+        if (result.book && !result.verses?.length) chosen = result.chapter ? "chapter" : "book"
+
         let success = true
         if (bookChanged) {
             // prevent inputs right after auto complete
@@ -685,6 +699,7 @@
         }
 
         if (searchId !== currentSearchId || !success) return
+        if (newVerses) chosen = "verse"
 
         if (result.chapter && !newVerses) {
             selectAllTimeout = setTimeout(selectAllVerses)
@@ -967,7 +982,7 @@
     $: if ($activeTriggerFunction === "scripture_next") _moveSelection(false, true)
     $: if ($activeTriggerFunction === "scripture_previous") _moveSelection(true, true)
     async function _moveSelection(moveLeft: boolean, skipPreview = false) {
-        if (!activeReference.book) return
+        if (!activeReference.book || !complete) return
 
         // WIP this seems like duplicated code
         // most of the time the code underneath is never run I think, but it's the main code
@@ -1071,6 +1086,16 @@
 
 <svelte:window on:keydown={keydown} on:mouseup={mouseup} />
 
+{#if !background && books?.length && !apiError}
+    <div class="menus" data-testid="verse_menus">
+        <div class={isApi || isCollection || !Object.values(defaultBibleBookNames).includes(books.find((a) => a.number?.toString() === bookValue)?.name || "") ? "book" : "book context #bible_book_local"} id={bookValue}>
+            <MaterialDropdown label="scripture.book" value={bookValue} options={bookOptions} on:change={(e) => chooseBook(e.detail)} />
+        </div>
+        <MaterialDropdown label="scripture.chapter" value={chapterValue} options={chapterOptions} disabled={!bookValue || !chapters?.length} on:change={(e) => chooseChapter(e.detail)} />
+        <MaterialDropdown label="scripture.verse" value={verseValue} options={verseOptions} disabled={!chapterValue || !verses?.length} on:change={(e) => e.detail !== SEVERAL && chooseVerse(e.detail)} />
+    </div>
+{/if}
+
 <div class="scroll" style="flex: 1;overflow-y: auto;">
     <div class="main scripture">
         {#if !previewBibleId || $notFound.bible?.includes(previewBibleId) || !$scriptures[previewBibleId] || apiError}
@@ -1083,11 +1108,12 @@
                     {#each contentSearchResults as match}
                         <span
                             class="verse context #scripture_search_result"
-                            class:showAllText={$resized.rightPanelDrawer <= 5}
+                            class:showAllText={true}
                             data-book={match.book}
                             data-chapter={match.chapter}
                             data-verse={match.verse.number}
                             on:dblclick={() => {
+                                chosen = "verse"
                                 openBook(match.book, [match.chapter], [[match.verse.number]])
                                 playWhenLoaded = true
                             }}
@@ -1107,7 +1133,7 @@
             {#if currentHistory.length}
                 <div class="verses verseList">
                     {#each currentHistory as item}
-                        <span class="verse" class:showAllText={$resized.rightPanelDrawer <= 5} on:dblclick={() => openHistoryEntry(item)} data-title={formatBibleText(item.text)}>
+                        <span class="verse" class:showAllText={true} on:dblclick={() => openHistoryEntry(item)} data-title={formatBibleText(item.text)}>
                             <span style="width: 250px;text-align: start;color: var(--text);{!sameHistoryVersions && item.version ? 'padding-left: 0;' : ''}" class="v">
                                 {#if !sameHistoryVersions && item.version}<span class="v history-version">{getShortBibleName(item.version)}</span>{/if}
                                 {item.reference}
@@ -1122,91 +1148,53 @@
                 </Center>
             {/if}
         {:else}
-            <!-- LIST/GRID MODE -->
-            <div class={$scriptureMode === "grid" ? "grid" : "list"}>
-                <div class="books" bind:this={booksScrollElem} class:center={!books?.length}>
-                    {#if books?.length}
-                        {#key books}
-                            {#each books as book, i}
-                                {@const id = book.number?.toString()}
-                                {@const color = booksData[i]?.category?.color || ""}
-                                {@const name = $scriptureMode === "grid" ? booksData[i]?.abbreviation : $customScriptureBooks[previewBibleId]?.[i] || book.name}
-                                {@const isActive = activeReference.book?.toString() === id}
-
-                                <span {id} class={isApi || isCollection || !Object.values(defaultBibleBookNames).includes(book.name) ? "" : "context #bible_book_local"} class:isActive style="{color ? `border-${$scriptureMode === 'grid' ? 'bottom' : 'left'}: 2px solid ${color};` : ''}{$scriptureMode === 'grid' ? `border-radius: 2px;background-color: ${fadeColor(color, isActive ? 0.35 : 0.15)};color: ${brightenDarkColor(color)};` : ''}" on:click={() => openBook(id)} role="none">
-                                    {name}
-                                </span>
-                            {/each}
-                        {/key}
-                    {:else}
-                        <Loader />
-                    {/if}
-                </div>
+            <div class="list">
                 <div class="content">
-                    <div class="chapters context #scripture_chapter" bind:this={chaptersScrollElem} style="text-align: center;" class:center={!chapters?.length}>
-                        {#if chapters?.length}
-                            {#each chapters as chapter}
-                                {@const id = chapter.number.toString()}
-                                {@const isActive = activeReference.chapters?.find((cid) => cid?.toString() === id)}
-
-                                <span
-                                    {id}
-                                    class:isActive
-                                    on:click={(e) => toggleChapter(e, id)}
-                                    on:contextmenu={() => {
-                                        openChapter([id])
-                                        setTimeout(selectAllVerses)
-                                    }}
-                                    role="none"
-                                >
-                                    {chapter.number}
-                                </span>
-                            {/each}
+                    <div class="verses context #scripture_verse" class:center={!complete || !shownVerses.length}>
+                        {#if !complete}
+                            <Center faded>
+                                <T id="scripture.choose_verse" />
+                            </Center>
                         {:else}
-                            <Loader />
-                        {/if}
-                    </div>
-                    <div class="verses context #scripture_verse" class:showFloatingButtons={$resized.rightPanelDrawer > 5 && splittedVerses.length > 10} bind:this={versesScrollElem} class:center={!splittedVerses.length}>
-                        {#if isCollection && useOffset && splittedVerses.length}
-                            <InputRow style="width: 100%;margin-bottom: 5px;">
-                                {#each activeScriptures as scriptureId, i}
-                                    {@const scripture = $scriptures[scriptureId]}
-                                    <MaterialNumberInput label={scripture.name} value={getOffset(scriptureId, activeReference)} disabled={i === 0} min={-10} max={10} on:change={(e) => updateOffset(scriptureId, e.detail)} />
-                                {/each}
-                            </InputRow>
-                        {/if}
+                            {#if isCollection && useOffset && splittedVerses.length}
+                                <InputRow style="width: 100%;margin-bottom: 5px;">
+                                    {#each activeScriptures as scriptureId, i}
+                                        {@const scripture = $scriptures[scriptureId]}
+                                        <MaterialNumberInput label={scripture.name} value={getOffset(scriptureId, activeReference)} disabled={i === 0} min={-10} max={10} on:change={(e) => updateOffset(scriptureId, e.detail)} />
+                                    {/each}
+                                </InputRow>
+                            {/if}
 
-                        {#if splittedVerses.length}
-                            {#each splittedVerses as content}
-                                {@const { id, subverse, endNumber } = getVerseIdParts(content.id)}
-                                {@const showSplitSuffix = $scriptureSettings.splitLongVersesSuffix}
-                                {@const showSuffixInPicker = $scriptureMode === "grid" || (isCollection && $scriptureSettings.showAllVersions) ? true : showSplitSuffix}
-                                {@const verseLabel = buildVerseLabel(id, subverse, endNumber, showSuffixInPicker)}
-                                {@const isActive = activeReference.verses[activeReference.verses.length - 1]?.find((vid) => vid.toString() === content.id || vid.toString() === id.toString())}
-                                {@const text = formatBibleText(content.text, true) || (isCollection ? '<span style="opacity: 0.6; font-size: 0.85em; margin: 0; padding: 0;">~</span>' : "")}
-                                {@const collectionVerses = $scriptureSettings.showAllVersions && isCollection && $scriptureMode !== "grid" ? getCollectionVerses(content.id, $scriptures) : []}
+                            {#if shownVerses.length}
+                                {#each shownVerses as content}
+                                    {@const { id, subverse, endNumber } = getVerseIdParts(content.id)}
+                                    {@const showSplitSuffix = $scriptureSettings.splitLongVersesSuffix}
+                                    {@const showSuffixInPicker = isCollection && $scriptureSettings.showAllVersions ? true : showSplitSuffix}
+                                    {@const verseLabel = buildVerseLabel(id, subverse, endNumber, showSuffixInPicker)}
+                                    {@const isActive = activeReference.verses[activeReference.verses.length - 1]?.find((vid) => vid.toString() === content.id || vid.toString() === id.toString())}
+                                    {@const text = formatBibleText(content.text, true) || (isCollection ? '<span style="opacity: 0.6; font-size: 0.85em; margin: 0; padding: 0;">~</span>' : "")}
+                                    {@const collectionVerses = $scriptureSettings.showAllVersions && isCollection ? getCollectionVerses(content.id, $scriptures) : []}
 
-                                <!-- custom drag -->
-                                <span
-                                    id={content.id.toString()}
-                                    class="verse"
-                                    class:showAllText={$resized.rightPanelDrawer <= 5}
-                                    class:showAllVersions={$scriptureSettings.showAllVersions}
-                                    class:isActive
-                                    class:collection-verse={isCollection && $scriptureMode !== "grid"}
-                                    data-title="{text}<br><br>{translateText('tooltip.scripture')}"
-                                    draggable="true"
-                                    on:mousedown={(e) => openVerse(updateVersesSelection(e, content.id))}
-                                    on:click={(e) => openVerse(updateVersesSelection(e, content.id, true))}
-                                    on:click={(e) => (isActiveInOutput && !e.ctrlKey && !e.metaKey ? playScripture() : false)}
-                                    on:dblclick={(e) => (isActiveInOutput && !e.ctrlKey && !e.metaKey ? false : playScripture())}
-                                    role="none"
-                                >
-                                    <span class="v" style={endNumber && subverse && showSuffixInPicker ? "width: 60px;" : ""}
-                                        >{verseLabel.base}{#if verseLabel.suffix}<span style="padding: 0;color: var(--text);opacity: 0.5;font-size: 0.8em;">{verseLabel.suffix}</span>{/if}</span
+                                    <!-- custom drag -->
+                                    <span
+                                        id={content.id.toString()}
+                                        class="verse"
+                                        class:showAllText={true}
+                                        class:showAllVersions={$scriptureSettings.showAllVersions}
+                                        class:isActive
+                                        class:collection-verse={isCollection}
+                                        data-title="{text}<br><br>{translateText('tooltip.scripture')}"
+                                        draggable="true"
+                                        on:mousedown={(e) => openVerse(updateVersesSelection(e, content.id))}
+                                        on:click={(e) => openVerse(updateVersesSelection(e, content.id, true))}
+                                        on:click={(e) => (isActiveInOutput && !e.ctrlKey && !e.metaKey ? playScripture() : false)}
+                                        on:dblclick={(e) => (isActiveInOutput && !e.ctrlKey && !e.metaKey ? false : playScripture())}
+                                        role="none"
                                     >
+                                        <span class="v" style={endNumber && subverse && showSuffixInPicker ? "width: 60px;" : ""}
+                                            >{verseLabel.base}{#if verseLabel.suffix}<span style="padding: 0;color: var(--text);opacity: 0.5;font-size: 0.8em;">{verseLabel.suffix}</span>{/if}</span
+                                        >
 
-                                    {#if $scriptureMode !== "grid"}
                                         {#if isCollection && $scriptureSettings.showAllVersions}
                                             <!-- Show all versions for collections -->
                                             <div class="collection-versions">
@@ -1225,17 +1213,15 @@
                                         {:else}
                                             {@html text}
                                         {/if}
-                                    {/if}
-                                </span>
-                            {/each}
+                                    </span>
+                                {/each}
 
-                            {#if $scriptureMode !== "grid"}
                                 {#if previewBibleData?.metadata?.copyright}
                                     <copy>{previewBibleData?.metadata?.copyright}</copy>
                                 {/if}
+                            {:else}
+                                <Loader />
                             {/if}
-                        {:else}
-                            <Loader />
                         {/if}
                     </div>
                 </div>
@@ -1244,55 +1230,53 @@
     </div>
 </div>
 
-{#if $scriptureMode !== "grid"}
-    <FloatingInputs side="left">
-        <span class="version" style={isCollection && $scriptureSettings.showAllVersions === false ? "padding-left: 0;" : ""}>
-            {#if previewBibleData?.name}
-                <!-- swap translation preview in collections -->
-                {#if isCollection && $scriptureSettings.showAllVersions}
-                    <!--  -->
-                {:else if isCollection}
-                    <MaterialButton icon="refresh" on:click={() => swapPreviewBible(activeScriptureId)} title={$scriptures[activeScriptures[(previewBibleIndex + 1) % activeScriptures.length]]?.name || ""} style="padding-right: 0.2em;font-weight: normal;">
-                        {#if isApi}<Icon id="web" style="margin: 0 5px;" size={0.8} white />{/if}
-                        {previewBibleData.name}:
-                    </MaterialButton>
-                {:else}
-                    {#if isApi}<Icon id="web" style="margin-right: 5px;" white />{/if}
-                    <span style="opacity: 0.8;">{previewBibleData.name}:</span>
+<FloatingInputs side="left">
+    <span class="version" style={isCollection && $scriptureSettings.showAllVersions === false ? "padding-left: 0;" : ""}>
+        {#if previewBibleData?.name}
+            <!-- swap translation preview in collections -->
+            {#if isCollection && $scriptureSettings.showAllVersions}
+                <!--  -->
+            {:else if isCollection}
+                <MaterialButton icon="refresh" on:click={() => swapPreviewBible(activeScriptureId)} title={$scriptures[activeScriptures[(previewBibleIndex + 1) % activeScriptures.length]]?.name || ""} style="padding-right: 0.2em;font-weight: normal;">
+                    {#if isApi}<Icon id="web" style="margin: 0 5px;" size={0.8} white />{/if}
+                    {previewBibleData.name}:
+                </MaterialButton>
+            {:else}
+                {#if isApi}<Icon id="web" style="margin-right: 5px;" white />{/if}
+                <span style="opacity: 0.8;">{previewBibleData.name}:</span>
+            {/if}
+
+            {#key data}
+                {complete ? reference : ""}
+
+                {#if isCollection}
+                    <MaterialCheckbox
+                        label="scripture.show_all"
+                        checked={$scriptureSettings.showAllVersions}
+                        on:change={(e) => {
+                            scriptureSettings.update((s) => ({ ...s, showAllVersions: e.detail }))
+                        }}
+                        small
+                    />
+
+                    <MaterialCheckbox label="edit.offset" checked={useOffset} on:change={(e) => (useOffset = e.detail)} small />
                 {/if}
 
-                {#key data}
-                    {reference}
-
-                    {#if isCollection}
-                        <MaterialCheckbox
-                            label="scripture.show_all"
-                            checked={$scriptureSettings.showAllVersions}
-                            on:change={(e) => {
-                                scriptureSettings.update((s) => ({ ...s, showAllVersions: e.detail }))
-                            }}
-                            small
-                        />
-
-                        <MaterialCheckbox label="edit.offset" checked={useOffset} on:change={(e) => (useOffset = e.detail)} small />
-                    {/if}
-
-                    <!-- WIP had some issues with selecting multiple verses -->
-                    <!-- !NaN = temp solution to split long verses -->
-                    <!-- {#if !currentBibleData?.verseData?.getReference()?.includes("NaN")}
+                <!-- WIP had some issues with selecting multiple verses -->
+                <!-- !NaN = temp solution to split long verses -->
+                <!-- {#if !currentBibleData?.verseData?.getReference()?.includes("NaN")}
                         {currentBibleData?.verseData?.getReference() || "..."}
                     {/if} -->
-                {/key}
-            {/if}
-        </span>
-    </FloatingInputs>
-{/if}
+            {/key}
+        {/if}
+    </span>
+</FloatingInputs>
 
 {#if contentSearchFieldActive}
     <FloatingInputs>
         <TextInput placeholder={translateText("scripture.search")} value={contentSearchValue} on:input={searchValueChanged} on:change={searchInBible} style="width: 300px;border-radius: 20px;" autofocus />
     </FloatingInputs>
-{:else if $scriptureMode !== "grid" || $resized.rightPanelDrawer > 5}
+{:else}
     <FloatingInputs>
         {#if isActiveInOutput}
             <MaterialButton disabled={activeReference.book?.toString() === "1" && !!activeReference.chapters?.find((a) => a.toString() === "1") && !!activeReference.verses[0]?.find((a) => a?.toString() === "1")} title="{translateText('preview._previous_slide')} [Ctrl+Arrow Left]" on:click={() => _moveSelection(true)}>
@@ -1303,14 +1287,8 @@
             </MaterialButton>
         {/if}
 
-        <MaterialButton disabled={$outLocked} title={isActiveInOutput ? "preview._update [Ctrl+R]" : "menu._title_display"} on:click={() => playScripture()}>
+        <MaterialButton disabled={$outLocked || !complete} title={isActiveInOutput ? "preview._update [Ctrl+R]" : "menu._title_display"} on:click={() => playScripture()}>
             <Icon size={isActiveInOutput ? 1.1 : 1.3} id={isActiveInOutput ? "refresh" : "play"} white={!isActiveInOutput} />
-        </MaterialButton>
-
-        <div class="divider" />
-
-        <MaterialButton disabled={historyOpened} on:click={() => scriptureMode.set($scriptureMode === "list" ? "grid" : "list")} title="show.{[$scriptureMode === 'grid' ? 'grid' : 'list']}">
-            <Icon size={1.3} id={$scriptureMode === "grid" ? "grid" : "list"} white />
         </MaterialButton>
 
         {#if currentHistory.length}
@@ -1344,23 +1322,15 @@
         position: relative;
         scroll-behavior: smooth;
     }
-    .main div:not(.verses):not(.grid):not(.list):not(.list .content):not(.grid div) {
+    .main div:not(.verses):not(.list):not(.list .content) {
         border-inline-end: 2px solid var(--primary-lighter);
     }
-    .main div:not(.grid):not(.list):not(.list .content):not(.grid div) {
+    .main div:not(.list):not(.list .content) {
         padding-bottom: 60px;
     }
     .main .verses {
         flex: 1;
         flex-flow: wrap;
-    }
-
-    .main .grid .verses.showFloatingButtons::after {
-        content: "";
-        display: block;
-        width: 250px;
-        height: 50px;
-        flex-shrink: 0;
     }
 
     .main div.center {
@@ -1454,7 +1424,27 @@
         font-weight: 600;
     }
 
-    /* LIST MODE */
+    /* BOOK, CHAPTER & VERSE MENUS */
+
+    .menus {
+        position: relative;
+        z-index: 5;
+        display: flex;
+        gap: 5px;
+        padding: 10px;
+    }
+    .menus > :global(*) {
+        flex: 1;
+        min-width: 0;
+    }
+    .menus .book {
+        flex: 2;
+    }
+
+    .list span.verse {
+        font-size: 1.2em;
+        padding: 10px;
+    }
 
     .list {
         display: flex !important;
@@ -1465,61 +1455,6 @@
         display: flex;
         flex-direction: row;
         flex: 1;
-    }
-
-    /* GRID MODE */
-
-    .grid {
-        display: flex;
-        flex-direction: column;
-    }
-    .grid .books {
-        border-bottom: 2px solid var(--primary-lighter);
-    }
-    .grid .chapters {
-        border-inline-end: 2px solid var(--primary-lighter);
-    }
-
-    .grid .books,
-    .grid .content {
-        flex-direction: row;
-        height: 50%;
-    }
-    .grid .chapters,
-    .grid .verses {
-        flex-direction: row;
-        width: 50%;
-    }
-
-    .grid .books,
-    .grid .chapters,
-    .grid .verses {
-        flex-wrap: wrap;
-        align-content: normal;
-    }
-
-    .grid span {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-
-        min-width: 40px;
-        flex: 1;
-
-        font-weight: 600;
-    }
-    .grid .verses .v span {
-        display: inline;
-        flex: none;
-        min-width: 0;
-    }
-    .grid .books span {
-        min-width: 52px;
-    }
-
-    .grid .verses {
-        color: var(--secondary);
-        font-weight: bold;
     }
 
     /* Version */

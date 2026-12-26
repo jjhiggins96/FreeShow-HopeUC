@@ -3,6 +3,7 @@ import { getMainWindow, isMac, isProd } from ".."
 import { ToMain } from "../../types/IPC/ToMain"
 import type { MenuBarState } from "../../types/Main"
 import type { Dictionary } from "../../types/Settings"
+import type { SettingsTabs } from "../../types/Tabs"
 import { sendToMain } from "../IPC/main"
 import { openURL } from "../IPC/responsesMain"
 
@@ -77,6 +78,19 @@ function macTemplate(strings: Dictionary, state: MenuBarState) {
         ]
     }
 
+    // the other pages are in the settings window (and "Screens" has its own menu)
+    const settingsPages: [SettingsTabs, string][] = [
+        ["general", "General"],
+        ["styles", "Styles"],
+        ["audio", "Audio"],
+        ["connection", "Connection"],
+        ["files", "Storage"]
+    ]
+    const settingsMenu = {
+        label: strings.menu?.settings || "Settings",
+        submenu: settingsPages.map(([id, name]) => item(`settings:${id}`, strings.settings?.[id] || name))
+    }
+
     const editMenu = {
         label: strings.titlebar?.edit || "Edit",
         submenu: [
@@ -105,7 +119,6 @@ function macTemplate(strings: Dictionary, state: MenuBarState) {
             item("edit", text("edit", "Edit"), "Ctrl+Cmd+2"),
             item("stage", text("stage", "Stage"), "Ctrl+Cmd+3"),
             item("settings", text("settings", "Settings"), "Ctrl+Cmd+4"),
-            item("draw", text("draw", "Draw")),
             separator,
             item("preview_first", text("preview_first", "Preview First"), "Alt+Cmd+P", { type: "checkbox", checked: state.previewFirst }),
             separator,
@@ -154,7 +167,7 @@ function macTemplate(strings: Dictionary, state: MenuBarState) {
 
     const helpMenu = { label: strings.titlebar?.help || "Help", role: "help", submenu: getHelpItems(strings) }
 
-    return [appMenu, fileMenu, editMenu, viewMenu, screensMenu, liveMenu, windowMenu, helpMenu]
+    return [appMenu, fileMenu, settingsMenu, editMenu, viewMenu, screensMenu, liveMenu, windowMenu, helpMenu]
 }
 
 function showMainWindow() {

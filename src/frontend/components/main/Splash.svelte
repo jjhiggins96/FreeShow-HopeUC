@@ -6,6 +6,7 @@
     import T from "../helpers/T.svelte"
     import Link from "../inputs/Link.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
+    import { openingLastEvent } from "../show/lastEvent"
     import Center from "../system/Center.svelte"
     import { getVOTD } from "./votd"
 
@@ -46,58 +47,60 @@
     })
 </script>
 
-<Center class="context #splash">
-    <img class="logo" src="./hope-uc-logo.png" alt="Hope UC Studio" draggable="false" />
-    <h1>Hope UC Studio</h1>
-    <p style="opacity: 0.7;">v{$version}</p>
-    {#if $special.splashText}
-        <p style="padding-top: 30px">
-            {@html extractLinksAndCleanText($special.splashText)}
-            <span class="links" style="display: flex;flex-direction: column;align-items: center;">
-                {#each links as link}
-                    <Link url={link}>
-                        {link.replace(/^(https?:\/\/)/, "")}
-                        <Icon id="launch" white />
-                    </Link>
-                {/each}
-            </span>
-        </p>
-    {:else if Object.keys($shows).length < 20}
-        <!-- shows up for new users (can be found in "About" menu) -->
-        <p style="padding-top: 30px">
-            <Link url="https://freeshow.app/docs">
-                <T id="main.docs" />
-                <Icon id="launch" white />
-            </Link>
-        </p>
-    {:else if votd}
-        <p class="votd" style="padding-top: 30px" data-title="Verse of the Day [votd.org]">
-            <Link url="https://votd.org/">
-                {votd}
-            </Link>
-        </p>
-    {/if}
+{#if !$openingLastEvent}
+    <Center class="context #splash">
+        <img class="logo" src="./hope-uc-logo.png" alt="Hope UC Studio" draggable="false" />
+        <h1>Hope UC Studio</h1>
+        <p style="opacity: 0.7;">v{$version}</p>
+        {#if $special.splashText}
+            <p style="padding-top: 30px">
+                {@html extractLinksAndCleanText($special.splashText)}
+                <span class="links" style="display: flex;flex-direction: column;align-items: center;">
+                    {#each links as link}
+                        <Link url={link}>
+                            {link.replace(/^(https?:\/\/)/, "")}
+                            <Icon id="launch" white />
+                        </Link>
+                    {/each}
+                </span>
+            </p>
+        {:else if Object.keys($shows).length < 20}
+            <!-- shows up for new users (can be found in "About" menu) -->
+            <p style="padding-top: 30px">
+                <Link url="https://freeshow.app/docs">
+                    <T id="main.docs" />
+                    <Icon id="launch" white />
+                </Link>
+            </p>
+        {:else if votd}
+            <p class="votd" style="padding-top: 30px" data-title="Verse of the Day [votd.org]">
+                <Link url="https://votd.org/">
+                    {votd}
+                </Link>
+            </p>
+        {/if}
 
-    <span style="padding-top: 30px" class="buttons">
-        <MaterialButton icon="search" title="main.quick_search" on:click={() => quickSearchActive.set(true)}>
-            <T id="main.quick_search" />
-        </MaterialButton>
-        <MaterialButton icon="project" title="tooltip.project" on:click={createProject}>
-            <T id="new.project" />
-        </MaterialButton>
-        <MaterialButton
-            icon="add"
-            title="tooltip.show"
-            on:click={(e) => {
-                if (e.detail.ctrl) {
-                    history({ id: "UPDATE", newData: { remember: { project: $activeProject } }, location: { page: "show", id: "show" } })
-                } else activePopup.set("show")
-            }}
-        >
-            <T id="new.show" />
-        </MaterialButton>
-    </span>
-</Center>
+        <span style="padding-top: 30px" class="buttons">
+            <MaterialButton icon="search" title="main.quick_search" on:click={() => quickSearchActive.set(true)}>
+                <T id="main.quick_search" />
+            </MaterialButton>
+            <MaterialButton icon="project" title="tooltip.project" on:click={createProject}>
+                <T id="new.project" />
+            </MaterialButton>
+            <MaterialButton
+                icon="add"
+                title="tooltip.show"
+                on:click={(e) => {
+                    if (e.detail.ctrl) {
+                        history({ id: "UPDATE", newData: { remember: { project: $activeProject } }, location: { page: "show", id: "show" } })
+                    } else activePopup.set("show")
+                }}
+            >
+                <T id="new.show" />
+            </MaterialButton>
+        </span>
+    </Center>
+{/if}
 
 <style>
     .logo {
