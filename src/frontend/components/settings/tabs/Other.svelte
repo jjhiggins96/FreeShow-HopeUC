@@ -68,11 +68,6 @@
     }
 </script>
 
-<MaterialButton variant="outlined" style="width: 100%;margin-bottom: 10px;" icon="loop" on:click={() => activePopup.set("update_manager")}>
-    <T id="about.check_updates" />
-    <!-- <T id="popup.update_manager" /> -->
-</MaterialButton>
-
 <MaterialButton variant="outlined" style="width: 100%;margin-bottom: 20px;" icon="graph" on:click={() => activePopup.set("performance")}>
     <T id="popup.performance" />
 </MaterialButton>
