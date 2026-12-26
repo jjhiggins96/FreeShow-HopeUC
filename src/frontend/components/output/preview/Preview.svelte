@@ -25,6 +25,7 @@
     import TimerControls from "../tools/TimerControls.svelte"
     import ClearButtons from "./ClearButtons.svelte"
     import IcecastStatus from "./IcecastStatus.svelte"
+    import LookSwitcher from "./LookSwitcher.svelte"
     import MultiOutputs from "./MultiOutputs.svelte"
     import { serviceMode } from "../../main/serviceMode"
     import SideTools from "../tools/SideTools.svelte"
@@ -272,6 +273,10 @@
     })
     $: compact = $previewMode && enablePreview && isPresenting && availableHeight > 0 && availableHeight < mainWidth * 1.125 + 250
 
+    // several screens scroll if there's not enough space, so the controls below are always visible
+    $: hasSeveralScreens = Object.values($outputs).filter((a) => a.enabled && !a.hideFromPreview).length > 1
+    $: screensHeight = isPresenting && hasSeveralScreens && availableHeight > 0 ? Math.max(150, availableHeight - 260 - ($previewMode && !compact ? mainWidth * 0.5625 + 80 : 0)) : 0
+
     $: isSplitted = $resized.rightPanel > DEFAULT_WIDTH * 1.8
 </script>
 
@@ -281,7 +286,7 @@
     <SlidePreview />
 
     {#if enablePreview}
-        <div class="top">
+        <div class="top" class:several={hasSeveralScreens} style={screensHeight ? `max-height: ${screensHeight}px;overflow-y: auto;` : ""}>
             <MaterialButton class="hide" icon="hide" style="z-index: 2;" title="preview._hide_preview" on:click={() => (enablePreview = false)} />
             <!-- disable before hiding: disableTransitions={!enablePreview} -->
             <MultiOutputs />
@@ -294,6 +299,10 @@
             <Icon id="eye" right />
             <T id="preview.show_preview" />
         </Button>
+    {/if}
+
+    {#if isPresenting}
+        <LookSwitcher screens={enablePreview} />
     {/if}
 
     {#if enablePreview}
@@ -401,6 +410,10 @@
     }
     .top :global(.hide:not(.contained):not(.isActive):not(:disabled):hover) {
         background-color: rgb(0 0 0 / 0.7) !important;
+    }
+    /* don't cover the names of the screens */
+    .top.several :global(.hide:not(.contained):not(.isActive):not(:disabled)) {
+        top: 36px;
     }
     .top:hover > :global(.hide:not(.contained):not(.isActive):not(:disabled)) {
         opacity: 1;

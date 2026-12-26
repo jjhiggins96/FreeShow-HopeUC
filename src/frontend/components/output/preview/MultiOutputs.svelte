@@ -7,28 +7,39 @@
     import { openDrawer } from "../../edit/scripts/edit"
     import Icon from "../../helpers/Icon.svelte"
     import T from "../../helpers/T.svelte"
-    import { clone, keysToID, sortByName, sortObject } from "../../helpers/array"
-    import { defaultLayers, getOutputResolution, startRtmpStreaming, startStreaming, stopRtmpStreaming, stopStreaming } from "../../helpers/output"
+    import { keysToID, sortByName, sortObject } from "../../helpers/array"
+    import { getOutputResolution, startRtmpStreaming, startStreaming, stopRtmpStreaming, stopStreaming } from "../../helpers/output"
+    import { getOutputLayers } from "../../helpers/looks"
     import { getUnhealthyDestinations, hasStreamableDestination } from "../../helpers/rtmpDestinations"
     import { bindSlidesToOutput, getLayoutRef } from "../../helpers/show"
     import { _show } from "../../helpers/shows"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
+    import { openSettings } from "../../settings/openSettings"
     import OutputPreviewLabel from "./OutputPreviewLabel.svelte"
     import PreviewOutput from "./PreviewOutput.svelte"
 
     export let disableTransitions = false
 
     $: allEnabledOuts = sortObject(sortByName(keysToID($outputs).filter((a) => a.enabled)), "stageOutput")
-    $: outs = allEnabledOuts.length > 1 ? allEnabledOuts.filter((a) => !a.hideFromPreview) : allEnabledOuts
-    $: hiddenOuts = allEnabledOuts.length > 1 ? allEnabledOuts.filter((a) => a.hideFromPreview) : []
+    $: visibleOuts = allEnabledOuts.length > 1 ? allEnabledOuts.filter((a) => !a.hideFromPreview) : allEnabledOuts
+
+    // one large screen at a time, with buttons to choose which one
+    $: single = !!$special.outputPreviewSingle && visibleOuts.length > 1
+    $: singleOut = visibleOuts.find((a) => a.id === $special.outputPreviewId) || visibleOuts[0]
+    $: outs = single ? [singleOut] : visibleOuts
+    $: hiddenOuts = allEnabledOuts.length > 1 && !single ? allEnabledOuts.filter((a) => a.hideFromPreview) : []
+
+    function selectScreen(id: string) {
+        special.update((a) => ({ ...a, outputPreviewId: id }))
+    }
 
     $: maxColumns = Math.max(1, outs.length)
-    $: gridColumns = allEnabledOuts.length > 1 ? Math.min($special.outputPreviewGrid || 2, maxColumns) : 1
+    $: gridColumns = allEnabledOuts.length > 1 ? Math.min($special.outputPreviewGrid || 1, maxColumns) : 1
 
     let nextZoomTimeout: NodeJS.Timeout | null = null
     function handleWheel(e: WheelEvent) {
         if (!e.ctrlKey && !e.metaKey) return
-        if (allEnabledOuts.length <= 1) return
+        if (allEnabledOuts.length <= 1 || single) return
         e.preventDefault()
         if (nextZoomTimeout) return
 
@@ -36,7 +47,7 @@
         const direction = e.deltaY < 0 ? -1 : 1
         const nextValue = Math.max(1, Math.min(maxColumns, current + direction))
 
-        if (nextValue !== ($special.outputPreviewGrid || 2)) {
+        if (nextValue !== ($special.outputPreviewGrid || 1)) {
             special.update((s) => ({ ...s, outputPreviewGrid: nextValue }))
         }
 
@@ -58,6 +69,12 @@
 
             const outputId = e.target.closest(".outputPreview")?.id
             const output = $outputs[outputId]
+            // the layers are set by the live look
+            if (output?.lookLayers) {
+                openSettings("looks")
+                return
+            }
+
             activeStyle.set(output?.style || "")
             settingsTab.set("styles")
             activePage.set("settings")
@@ -253,16 +270,27 @@ aria-label={fullscreen ? "Exit fullscreen preview" : "Toggle fullscreen preview"
         </div>
     {/if}
 
+    {#if single && !fullscreen}
+        <div class="screenTabs" data-testid="screen_tabs">
+            {#each visibleOuts as output (output.id)}
+                <button class:active={output.id === singleOut.id} class:locked={!output.active} aria-pressed={output.id === singleOut.id} style="border-color: {output.id === singleOut.id ? output.color || 'var(--secondary)' : 'transparent'};" on:click={() => selectScreen(output.id)}>
+                    {#if output.stageOutput}<Icon id="stage" size={0.8} white />{/if}
+                    <p>{output.name}</p>
+                </button>
+            {/each}
+        </div>
+    {/if}
+
     {#each outs as output (output.id)}
         {@const style = $styles[output.style || ""] || {}}
-        {@const layers = Array.isArray(style.layers) ? style.layers : clone(defaultLayers)}
+        {@const layers = getOutputLayers(output, style)}
         {@const hasDisabledLayers = !layers.includes("background") || layers.includes("!standalone") || !layers.includes("slide") || !layers.includes("overlays") || layers.includes("!effects")}
         {@const styleTemplate = isScriptureOutput ? style.templateScripture : style.template}
         {@const isMuted = $audioChannelsData[`channel_${output.id}`]?.isMuted}
         {@const isNetworkOutput = output.ndi || output.omt || output.webrtc || output.rtmp}
 
         <div id={output.id} class="outputPreview output_button context #output_preview" class:drop-target={!fullscreen && dragOverOutputId === output.id} on:dragover={(e) => handleDragOver(e, output.id)} on:dragleave={(e) => handleDragLeave(e, output.id)} on:drop={(e) => handleDrop(e, output.id)} style={fullscreen ? (fullscreenId === output.id ? "display: contents;" : "opacity: 0;position: absolute;") : outs.length > 1 ? `width: ${100 / gridColumns}%;` : "display: contents;"}>
-            {#if !fullscreen && allEnabledOuts.length > 1}
+            {#if !fullscreen && allEnabledOuts.length > 1 && !single}
                 <OutputPreviewLabel {output} outs={allEnabledOuts} />
             {/if}
 
@@ -371,6 +399,38 @@ aria-label={fullscreen ? "Exit fullscreen preview" : "Toggle fullscreen preview"
         flex-wrap: wrap;
         width: 100%;
         background-color: var(--primary-darker);
+    }
+
+    .screenTabs {
+        display: flex;
+        flex-wrap: wrap;
+        width: 100%;
+        background-color: var(--primary-darker);
+    }
+    .screenTabs button {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 4px 8px;
+
+        font: inherit;
+        color: var(--text);
+        background-color: transparent;
+        border: none;
+        border-bottom: 2px solid transparent;
+        opacity: 0.6;
+        cursor: pointer;
+    }
+    .screenTabs button:hover,
+    .screenTabs button.active {
+        background-color: var(--hover);
+        opacity: 1;
+    }
+    .screenTabs button.locked p {
+        text-decoration: line-through;
     }
 
     .multipleOutputs {

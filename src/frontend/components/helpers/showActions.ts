@@ -63,7 +63,8 @@ import {
 } from "./../../stores"
 import { clone, keysToID, sortByName } from "./array"
 import { downloadOnlineMedia, encodeFilePath, getExtension, getFileName, getMedia, getMediaStyle, getMediaType, locateMediaFile, removeExtension } from "./media"
-import { defaultLayers, getActiveOutputs, getAllActiveOutputIds, getAllNormalOutputs, getAllStageOutputs, getFirstActiveOutput, getFirstOutput, getWindowOutputId, isOutCleared, refreshOut, resolveOutputId, resolveOutputIds, setOutput, startFolderTimer } from "./output"
+import { getOutputLayers } from "./looks"
+import { getActiveOutputs, getAllActiveOutputIds, getAllNormalOutputs, getAllStageOutputs, getFirstActiveOutput, getFirstOutput, getWindowOutputId, isOutCleared, refreshOut, resolveOutputId, resolveOutputIds, setOutput, startFolderTimer } from "./output"
 import { OutputHelper } from "./OutputHelper"
 import { getSetChars } from "./randomValue"
 import { loadShows } from "./setShow"
@@ -171,8 +172,7 @@ export function getFewestOutputLines(updater = get(outputs)) {
 
         const style = get(styles)[output.style]
         if (!style) return
-        const styleLines = style.layers || defaultLayers
-        if (Array.isArray(styleLines) && !styleLines.includes("slide")) return
+        if (!getOutputLayers(output, style).includes("slide")) return
         const lines = Number(style.lines || 0)
         if (!lines) return
 
@@ -204,6 +204,7 @@ const triggerActionsBeforeOutput = {
         if (!Array.isArray(layers)) return false
         return !layers.includes("background")
     },
+    change_look: () => true,
     clear_background: () => true,
     clear_overlays: () => true
 }

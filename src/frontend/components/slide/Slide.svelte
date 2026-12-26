@@ -15,6 +15,7 @@
     import { getContrast, hexToRgb, splitRgb } from "../helpers/color"
     import Icon from "../helpers/Icon.svelte"
     import { getMedia, getMediaCached, getMediaStyle, mediaSize } from "../helpers/media"
+    import { getOutputLayers } from "../helpers/looks"
     import { allOutputsHasStyleTemplate, getActiveOutputs, getFirstActiveOutput, getResolution, getSlideFilter, setTemplateStyle } from "../helpers/output"
     import { getGroupName, isSlideLocked } from "../helpers/show"
     import { _show } from "../helpers/shows"
@@ -168,7 +169,7 @@
     $: currentOutput = getFirstActiveOutput($outputs)
     $: transparentOutput = !!currentOutput?.transparent
     $: currentStyle = $styles[currentOutput?.style || ""] || {}
-    $: layers = Array.isArray(currentStyle.layers) ? currentStyle.layers : ["background"]
+    $: layers = getOutputLayers(currentOutput, currentStyle)
 
     let colorStyle = ""
     let style = ""

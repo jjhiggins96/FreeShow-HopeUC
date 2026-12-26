@@ -10,6 +10,7 @@
     import Icon from "../helpers/Icon.svelte"
     import T from "../helpers/T.svelte"
     import { addVideoMarker, enableSubtitle, encodeFilePath, getExtension, getFileName, getMediaLayerType, removeExtension } from "../helpers/media"
+    import { getOutputLayers } from "../helpers/looks"
     import { getActiveOutputs, getFirstActiveOutput, setOutput } from "../helpers/output"
     import { joinTime, secondsToTime } from "../helpers/time"
     import FloatingBadge from "../input/FloatingBadge.svelte"
@@ -192,8 +193,7 @@
     // layer type
     $: isStandalone = videoType === "foreground" || (videoType !== "background" && (type === "image" || !shouldLoop))
     $: hasOutputWithoutBackground = getActiveOutputs($outputs, true, true, true).some((id) => {
-        const layers = $styles[$outputs[id]?.style || ""]?.layers
-        return Array.isArray(layers) && !layers.includes("background")
+        return !getOutputLayers($outputs[id], $styles[$outputs[id]?.style || ""]).includes("background")
     })
 
     function playVideo(startAt = 0) {

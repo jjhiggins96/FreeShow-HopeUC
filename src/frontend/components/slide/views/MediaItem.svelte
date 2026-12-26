@@ -6,7 +6,7 @@
     import Image from "../../drawer/media/Image.svelte"
     import { getCropState } from "../../helpers/cropping"
     import { encodeFilePath, getExtension, getMedia, getMediaType, getThumbnailPath, mediaSize } from "../../helpers/media"
-    import { defaultLayers } from "../../helpers/output"
+    import { getOutputLayers } from "../../helpers/looks"
     import { _show } from "../../helpers/shows"
     import { SoftLoopSync } from "../../media/video/softLoop"
     import { clearVideoSyncState, syncVideoToAudio, videoSync } from "../../media/video/videoSync"
@@ -25,7 +25,7 @@
         if (!outputId || !slideRef.showId) return
 
         const outputStyle = $styles[$outputs[outputId]?.style || ""]
-        const layers = Array.isArray(outputStyle?.layers) ? outputStyle.layers : defaultLayers
+        const layers = getOutputLayers($outputs[outputId], outputStyle)
         if (layers.includes("background")) return
 
         const layoutRef = _show(slideRef.showId).layouts([slideRef.layoutId]).ref()[0] || []

@@ -13,9 +13,6 @@
     import Button from "../../inputs/Button.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
     import MaterialToggleSwitch from "../../inputs/MaterialToggleSwitch.svelte"
-    import Center from "../../system/Center.svelte"
-    import Clock from "../../system/Clock.svelte"
-    import Date from "../../system/Date.svelte"
     import InfoMetadata from "./InfoMetadata.svelte"
 
     export let optionsOpen: boolean
@@ -134,11 +131,6 @@
         </main>
     {:else if $activeShow !== null && ($activeShow.type || "show") === "show"}
         <InfoMetadata title={show?.name} {info} />
-    {:else}
-        <Center>
-            <Clock seconds />
-            <Date />
-        </Center>
     {/if}
 </div>
 
