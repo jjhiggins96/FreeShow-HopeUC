@@ -19,6 +19,8 @@
     import PreviewOutput from "./PreviewOutput.svelte"
 
     export let disableTransitions = false
+    /** not enough height for one screen per row */
+    export let sideBySide = false
 
     $: allEnabledOuts = sortObject(sortByName(keysToID($outputs).filter((a) => a.enabled)), "stageOutput")
     $: visibleOuts = allEnabledOuts.length > 1 ? allEnabledOuts.filter((a) => !a.hideFromPreview) : allEnabledOuts
@@ -34,7 +36,7 @@
     }
 
     $: maxColumns = Math.max(1, outs.length)
-    $: gridColumns = allEnabledOuts.length > 1 ? Math.min($special.outputPreviewGrid || 1, maxColumns) : 1
+    $: gridColumns = allEnabledOuts.length > 1 ? Math.min(Math.max($special.outputPreviewGrid || 1, sideBySide ? 2 : 1), maxColumns) : 1
 
     let nextZoomTimeout: NodeJS.Timeout | null = null
     function handleWheel(e: WheelEvent) {

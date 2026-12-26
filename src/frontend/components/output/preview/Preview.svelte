@@ -275,7 +275,13 @@
 
     // several screens scroll if there's not enough space, so the controls below are always visible
     $: hasSeveralScreens = Object.values($outputs).filter((a) => a.enabled && !a.hideFromPreview).length > 1
-    $: screensHeight = isPresenting && hasSeveralScreens && availableHeight > 0 ? Math.max(150, availableHeight - 260 - ($previewMode && !compact ? mainWidth * 0.5625 + 80 : 0)) : 0
+    $: screenHeight = mainWidth * 0.5625 + 26
+    // height of the buttons, timers & preview that are also in this column
+    $: controlsHeight = 270 + ($activePage === "show" && !$focusMode && !$serviceMode ? 160 : 0) + ($previewMode && !compact ? screenHeight + 60 : 0)
+    $: screensSpace = isPresenting && hasSeveralScreens && availableHeight > 0 ? availableHeight - controlsHeight : 0
+    $: screensHeight = screensSpace ? Math.max(150, screensSpace) : 0
+    // e.g. drawer opened on a laptop
+    $: sideBySide = screensSpace !== 0 && screensSpace < screenHeight * 1.5
 
     $: isSplitted = $resized.rightPanel > DEFAULT_WIDTH * 1.8
 </script>
@@ -289,7 +295,7 @@
         <div class="top" class:several={hasSeveralScreens} style={screensHeight ? `max-height: ${screensHeight}px;overflow-y: auto;` : ""}>
             <MaterialButton class="hide" icon="hide" style="z-index: 2;" title="preview._hide_preview" on:click={() => (enablePreview = false)} />
             <!-- disable before hiding: disableTransitions={!enablePreview} -->
-            <MultiOutputs />
+            <MultiOutputs {sideBySide} />
             <div class="preview-meter">
                 <AudioMeter channelId="main" preview />
             </div>
