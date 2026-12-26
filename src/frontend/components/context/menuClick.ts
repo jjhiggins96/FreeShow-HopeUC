@@ -119,6 +119,7 @@ import { changeSingleOutputStyle, sendMidi } from "../helpers/showActions"
 import { _show } from "../helpers/shows"
 import { getMenuTagId, openTagManager, toggleSelectionTags, toggleTagFilter } from "../helpers/tags"
 import { clearSlide } from "../output/clear"
+import { openSettings } from "../settings/openSettings"
 import { defaultThemes } from "../settings/tabs/defaultThemes"
 import { activeProject } from "./../../stores"
 import type { ContextMenuItem } from "./contextMenus"
@@ -152,6 +153,7 @@ const clickActions = {
         else if (get(activePage) === "settings") settingsTab.set("general")
         activePage.set("settings")
     },
+    open_settings: () => openSettings(), // macOS menu bar
     quit: () => initializeClosing(),
     // view
     focus_mode: () => {

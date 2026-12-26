@@ -4,12 +4,12 @@
     import { getCloudUsers } from "../../utils/cloudSync"
     import { translateText } from "../../utils/language"
     import { DEFAULT_DISPLAY_NAME } from "../../utils/SocketHelper"
-    import { settingsTabs } from "../../values/tabs"
     import Icon from "../helpers/Icon.svelte"
     import { toggleOutputs } from "../helpers/output"
     import T from "../helpers/T.svelte"
     import Button from "../inputs/Button.svelte"
     import TopButton from "../inputs/TopButton.svelte"
+    import { settingsDisabled } from "../settings/openSettings"
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import ServiceModeBar from "./ServiceModeBar.svelte"
     import { enterServiceMode, serviceMode } from "./serviceMode"
@@ -59,9 +59,7 @@
 
     // disabled tabs
 
-    let settingsDisabled = false
     $: profile = $profiles[$activeProfile || ""]
-    $: settingsDisabled = settingsTabs.every((id) => profile?.access.settings?.[id] === "none")
 
     $: noPhysicalOutputWindows = (!$outputDisplay && !physicalOutputWindows.length) || disableClick
 
@@ -125,7 +123,8 @@
                 <Icon id="lock" size={1.3} white />
             </MaterialButton>
             <TopButton id="draw" red={$drawTool === "fill" || ($drawTool === "zoom" && $drawSettings.zoom?.size !== 100) || !!($drawTool === "paint" && $paintCache?.length)} hideLabel />
-            {#if !settingsDisabled}
+            <!-- opened from the menu bar on macOS (see menuTemplate.ts) -->
+            {#if !$settingsDisabled && $os.platform !== "darwin"}
                 <TopButton id="settings" hideLabel />
             {/if}
         {/if}
