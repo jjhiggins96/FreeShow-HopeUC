@@ -8,6 +8,7 @@ const { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } = re
 const { createServer } = require("http")
 const { tmpdir } = require("os")
 const { join } = require("path")
+const { getRequirement } = require("./stableIdentity")
 
 const [appPath, screenshotPath] = process.argv.slice(2)
 const TIMEOUT = 90_000
@@ -33,7 +34,16 @@ function createNextVersion() {
     const zipPath = join(folder, "next.zip")
     execFileSync("ditto", [appPath, nextApp])
     writeFileSync(join(nextApp, MARKER), "updated")
-    execFileSync("codesign", ["--force", "--sign", "-", "--preserve-metadata=entitlements", nextApp])
+    execFileSync("codesign", ["--force", "--sign", "-", "--preserve-metadata=entitlements,requirements", nextApp])
+
+    // macOS keeps the permissions of the installed app only if the next version meets the installed one's requirement
+    const plist = join(appPath, "Contents", "Info.plist")
+    const appId = execFileSync("plutil", ["-extract", "CFBundleIdentifier", "raw", plist], { encoding: "utf8" }).trim()
+    const installed = execFileSync("codesign", ["--display", "-r", "-", appPath], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim()
+    if (!installed.includes(getRequirement(appId))) throw new Error(`Unexpected identity: ${installed}`)
+    execFileSync("codesign", ["--verify", "-R", `=${installed.slice(installed.indexOf("=>") + 2).trim()}`, nextApp])
+    console.log("The next version counts as the same app:", installed)
+
     execFileSync("ditto", ["-c", "-k", "--sequesterRsrc", "--keepParent", nextApp, zipPath])
     return readFileSync(zipPath)
 }

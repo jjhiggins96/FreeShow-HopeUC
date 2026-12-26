@@ -122,6 +122,13 @@ jobs:
               if: matrix.arch == 'x64'
               run: node scripts/macos/smokeTest.js "/Applications/Hope UC Studio.app" "$RUNNER_TEMP/app.png"
 
+            - name: Show which permissions the app asked for
+              if: always() && matrix.arch == 'x64'
+              continue-on-error: true
+              run: |
+                  log show --last 5m --style compact --predicate 'subsystem == "com.apple.TCC" AND eventMessage CONTAINS "com.hopeuc.studio"' | grep -oE "kTCCService[A-Za-z]+" | sort | uniq -c
+                  sudo sqlite3 "$HOME/Library/Application Support/com.apple.TCC/TCC.db" "select service, client, auth_value, hex(csreq) from access where client like '%hopeuc%'"
+
             - name: Upload installer
               uses: actions/upload-artifact@v4
               with:
