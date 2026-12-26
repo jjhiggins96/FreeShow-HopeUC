@@ -465,14 +465,12 @@ export type Popups =
     | "display_duration"
     | "manage_tags"
     | "about"
-    | "update_manager"
     | "performance"
     | "shortcuts"
     | "unsaved"
     | "restore"
     | "reset_all"
     | "alert"
-    | "new_update"
     | "history"
     | "action_history"
     | "manage_emitters"
@@ -505,3 +503,10 @@ export type DefaultProjectNames = "date" | "today" | "sunday" | "week" | "custom
 //   id: null | SelectIds
 //   data: null | number
 // }
+
+export interface UpdateStatus {
+    state: "idle" | "checking" | "latest" | "available" | "downloading" | "installing" | "unsupported" | "error"
+    version?: string // the new version
+    percent?: number
+    error?: "check" | "location" | "install"
+}

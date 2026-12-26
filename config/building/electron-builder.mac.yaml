@@ -1,0 +1,22 @@
+# Mac installer for church computers, built by .github/workflows/mac-app.yml
+# No Apple Developer account needed: the app gets an ad-hoc signature, so macOS asks once before opening it.
+extends: config/building/electron-builder.yaml
+
+# own id, so macOS does not mix it up with an installed FreeShow
+appId: com.hopeuc.studio
+# no version in the name, so the "latest" download link never changes
+artifactName: Hope-UC-Studio-mac-${arch}.${ext}
+
+# the workflow publishes, and the app has its own updater (src/electron/utils/updater.ts)
+publish: null
+
+# notarizing needs a paid Apple Developer account
+afterSign: null
+
+mac:
+    icon: config/building/mac/icon.png
+    identity: "-"
+    hardenedRuntime: false
+
+dmg:
+    background: config/building/mac/dmg.png

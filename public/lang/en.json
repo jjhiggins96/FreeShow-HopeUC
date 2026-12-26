@@ -49,6 +49,19 @@
         "edge_blending_tip": "Blend together multiple outputs/projectors for a more seamless transition",
         "cropping_tip": "Fine adjust the window content position by cropping the sides"
     },
+    "app_update": {
+        "get_latest": "Get the latest update",
+        "checking": "Looking for a new version...",
+        "latest": "You have the latest version",
+        "install": "Update and restart",
+        "available_tip": "The app saves, closes and reopens, so don't do this during a service.",
+        "downloading": "Downloading. The app restarts by itself when this is done.",
+        "installing": "Installing. The app is about to restart.",
+        "unsupported": "Updates only work in the downloaded Mac app.",
+        "error_check": "Could not look for updates. Check the internet connection and try again.",
+        "error_location": "Move Hope UC Studio into the Applications folder, open it from there and try again.",
+        "error_install": "The update did not work, and nothing was changed. Try again, or download the installer."
+    },
     "about": {
         "check_updates": "Look for updates",
         "made": "Made in Norway by",

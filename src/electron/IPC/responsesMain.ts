@@ -42,7 +42,7 @@ import { getMachineId } from "../utils/helpers"
 import { LyricSearch } from "../utils/LyricSearch"
 import { deleteShows, deleteShowsNotIndexed, getAllShows, getEmptyShows, refreshAllShows } from "../utils/shows"
 import { correctSpelling } from "../utils/spellcheck"
-import checkForUpdates from "../utils/updater"
+import { checkForUpdate, getUpdateStatus, installUpdate } from "../utils/updater"
 import { sendToMain } from "./main"
 
 const lazy = {
@@ -100,7 +100,9 @@ export const mainResponses: MainResponses = {
     [Main.SHOW]: (data) => loadShow(data),
     // MAIN
     [Main.SHOWS]: (() => loadShowsAsync()) as any,
-    [Main.AUTO_UPDATE]: () => checkForUpdates(),
+    [Main.UPDATE_STATUS]: () => getUpdateStatus(),
+    [Main.UPDATE_CHECK]: () => checkForUpdate(),
+    [Main.UPDATE_INSTALL]: () => void installUpdate(),
     [Main.URL]: (data) => openURL(data),
     [Main.LANGUAGE]: (data) => setGlobalMenu(data.strings),
     [Main.GET_PATHS]: () => getPaths(),

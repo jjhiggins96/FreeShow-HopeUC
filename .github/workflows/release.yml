@@ -8,6 +8,8 @@ on:
 jobs:
   publish_windows:
     name: "Publish Windows"
+    # publishes FreeShow itself, so it must not run in forks
+    if: github.repository == 'ChurchApps/FreeShow'
     runs-on: windows-2022
 
     steps:
@@ -32,6 +34,8 @@ jobs:
 
   publish_linux:
     name: "Publish Linux x64"
+    # publishes FreeShow itself, so it must not run in forks
+    if: github.repository == 'ChurchApps/FreeShow'
     runs-on: ubuntu-latest
 
     steps:
@@ -61,6 +65,8 @@ jobs:
   # https://github.com/ChurchApps/FreeShow/issues/562
   publish_linux_arm:
     name: "Publish Linux arm64"
+    # publishes FreeShow itself, so it must not run in forks
+    if: github.repository == 'ChurchApps/FreeShow'
     runs-on: ubuntu-24.04-arm
 
     steps:
@@ -100,6 +106,8 @@ jobs:
 
   publish_mac:
     name: "Publish MacOS"
+    # publishes FreeShow itself, so it must not run in forks
+    if: github.repository == 'ChurchApps/FreeShow'
     runs-on: macos-latest
 
     steps:
