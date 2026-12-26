@@ -6,6 +6,7 @@ import type { Output } from "../../../types/Output"
 import { OutputHelper } from "../OutputHelper"
 import { setOutputAlwaysOnTop } from "./OutputAlwaysOnTop"
 import { OutputBounds } from "./OutputBounds"
+import { OutputCloseButton } from "./OutputCloseButton"
 
 export class OutputVisibility {
     static async toggleOutputs(data: { outputs: (Output & { id: string })[]; state: boolean; force?: boolean; autoStartup?: boolean; autoPosition?: boolean }) {
@@ -61,6 +62,7 @@ export class OutputVisibility {
 
         if (state === true && !invalidWindowPosition) {
             this.showWindow(window, output.alwaysOnTop !== false)
+            OutputCloseButton.raised(output.id)
 
             OutputHelper.Bounds.updateBounds({ id: output.id, bounds })
             return true

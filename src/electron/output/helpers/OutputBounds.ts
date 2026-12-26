@@ -2,6 +2,7 @@ import { screen, type BrowserWindow, type Rectangle } from "electron"
 import { toApp } from "../.."
 import { OUTPUT } from "../../../types/Channels"
 import { OutputHelper } from "../OutputHelper"
+import { OutputCloseButton } from "./OutputCloseButton"
 
 export class OutputBounds {
     // BOUNDS
@@ -70,6 +71,7 @@ export class OutputBounds {
         if (!window || window.isDestroyed()) return
 
         window.moveTop()
+        if (window.isVisible()) OutputCloseButton.raised(id)
     }
 
     static alignWithScreens() {

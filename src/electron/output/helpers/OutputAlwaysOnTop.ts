@@ -5,11 +5,11 @@ import type { BrowserWindow } from "electron"
 
 const OUTPUT_ALWAYS_ON_TOP_LEVEL = process.platform === "win32" ? "screen-saver" : "pop-up-menu"
 
-export function setOutputAlwaysOnTop(window: BrowserWindow, value: boolean) {
+export function setOutputAlwaysOnTop(window: BrowserWindow, value: boolean, relativeLevel = 1) {
     if (window.isDestroyed()) return
 
     try {
-        window.setAlwaysOnTop(value, OUTPUT_ALWAYS_ON_TOP_LEVEL, 1)
+        window.setAlwaysOnTop(value, OUTPUT_ALWAYS_ON_TOP_LEVEL, relativeLevel)
 
         if (process.platform === "win32") {
             const handle = window.getNativeWindowHandle()
