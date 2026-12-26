@@ -100,6 +100,7 @@ import {
     version,
     videoMarkers
 } from "./../stores"
+import { settingsTabs } from "../values/tabs"
 import { isMainWindow, startAutosave } from "./common"
 import { setLanguage } from "./language"
 import { startRemoteController } from "./remoteController"
@@ -478,5 +479,6 @@ const updateList: { [key in SaveListSettings | SaveListSyncedSettings]: any } = 
     effects: (a: any) => effects.set(a),
     deletedDefaults: (a: any) => deletedDefaults.set({ ...get(deletedDefaults), ...a }),
     audioRouting: (v: any) => initAudioRouting(v),
-    ai: (a: any) => ai.set(a)
+    // can't be turned off when the settings page is hidden, so make sure it is
+    ai: (a: any) => ai.set(settingsTabs.includes("ai") ? a : { ...a, enabled: false })
 }

@@ -665,7 +665,7 @@ const settings = [
         id: "general",
         name: "settings.general",
         icon: "general",
-        aliases: ["settings.language", "settings.use24hClock", "settings.disable_labels", "settings.full_colors", "settings.slide_number_keys", "settings.auto_shortcut_first_letter"]
+        aliases: ["app_update.get_latest", "settings.theme", "settings.language", "settings.use24hClock", "settings.disable_labels", "settings.full_colors", "settings.slide_number_keys", "settings.auto_shortcut_first_letter"]
     },
     { id: "display_settings", name: "settings.display_settings", icon: "display_settings", aliases: ["settings.active_style", "settings.output_screen", "settings.always_on_top", "NDI®", "OMT", "WebRTC", "RTMP", "-Livestream", "-Stage", "-HDMI"] },
     {
@@ -681,8 +681,7 @@ const settings = [
         icon: "files",
         aliases: ["settings.autosave", "settings.auto_backup", "settings.data_location", "settings.cloud", "-Cloud sync", "-Sync", "settings.backup_all", "settings.restore"]
     },
-    { id: "profiles", name: "settings.profiles", icon: "profiles" },
-    { id: "theme", name: "settings.theme", icon: "theme" }
+    { id: "profiles", name: "settings.profiles", icon: "profiles" }
     // { id: "other", name: "settings.other", icon: "other" }
 ]
 

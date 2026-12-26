@@ -61,7 +61,7 @@
 
     let settingsDisabled = false
     $: profile = $profiles[$activeProfile || ""]
-    $: settingsDisabled = Object.keys(profile?.access.settings || {}).length >= settingsTabs.length
+    $: settingsDisabled = settingsTabs.every((id) => profile?.access.settings?.[id] === "none")
 
     $: noPhysicalOutputWindows = (!$outputDisplay && !physicalOutputWindows.length) || disableClick
 
