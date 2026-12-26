@@ -2,7 +2,7 @@ import JsonBible from "json-bible"
 import { ApiBiblesList, ApiBible as JsonBibleApi } from "json-bible/lib/api"
 import type { CustomBibleListContent } from "json-bible/lib/api/ApiBible"
 import { stripMarkdown } from "json-bible/lib/markdown"
-import { get } from "svelte/store"
+import { get, writable } from "svelte/store"
 import { uid } from "uid"
 import { Main } from "../../../../types/IPC/Main"
 import type { BibleContent } from "../../../../types/Scripture"
@@ -26,6 +26,9 @@ import { checkName } from "../../helpers/show"
 import { previewMode, stagedSlide } from "../../output/preview/slidePreview"
 
 const SCRIPTURE_API_URL = "https://api.churchapps.org/content/bibles"
+
+/** a book, chapter or verse still has to be chosen on the Bibles page */
+export const scriptureIncomplete = writable(false)
 
 let hasChecked = false
 let customApiBibleKey: string = ""
@@ -297,6 +300,7 @@ export function sortScriptureSelection(selection: (string | number)[]) {
 export async function playScripture(skipPreview = false) {
     const shouldPreview = get(previewMode) && !skipPreview
     if (get(outLocked) && !shouldPreview) return
+    if (get(scriptureIncomplete)) return
 
     const biblesContent = await getActiveScripturesContent()
     if (!biblesContent?.length || !biblesContent[0]) return
@@ -1844,6 +1848,8 @@ function getVerseSeparator(verse: { verseId: string }, nextVerse: { verseId: str
 }
 
 export async function createScriptureShow() {
+    if (get(scriptureIncomplete)) return
+
     const biblesContent = await getActiveScripturesContent()
     if (!biblesContent?.length) return
 

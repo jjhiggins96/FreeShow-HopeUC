@@ -33,7 +33,7 @@ import { send } from "./request"
 import { save } from "./save"
 import { isTypingTarget } from "./shortcutsHelper"
 
-const menus: TopViews[] = ["show", "edit", "stage", "draw", "settings", "scripture"]
+const menus: TopViews[] = ["show", "edit", "stage", "settings", "scripture"] // draw is hidden
 
 const ctrlKeys = {
     a: () => selectAll(),

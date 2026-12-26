@@ -2,7 +2,7 @@
     import { onDestroy } from "svelte"
     import type { DrawerTabIds } from "../../../types/Tabs"
     import { activeDrawerTab, activeEdit, activeFocus, activePage, activePopup, activeProject, activeShow, activeTriggerFunction, dictionary, drawer, drawerOpenedInEdit, drawerTabsData, focusMode, labelsDisabled, mediaOptions, os, previousShow, projects, quickTextCache, selected, showsCache } from "../../stores"
-    import { DEFAULT_DRAWER_HEIGHT, DEFAULT_WIDTH, MENU_BAR_HEIGHT } from "../../utils/common"
+    import { DEFAULT_DRAWER_HEIGHT, MENU_BAR_HEIGHT } from "../../utils/common"
     import { startResizing, stopResizing } from "../../utils/cursor"
     import { translateText } from "../../utils/language"
     import { getAccess } from "../../utils/profile"
@@ -27,7 +27,6 @@
     import Button from "../inputs/Button.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import Resizeable from "../system/Resizeable.svelte"
-    import Info from "./info/Info.svelte"
     import MediaBinDropZone from "./media/MediaBinDropZone.svelte"
 
     const minHeight = 40
@@ -316,6 +315,7 @@
         {/if}
     </div>
 
+    <!-- info is in the right column (MainLayout.svelte) -->
     <div class="content">
         {#if LIBRARY_TABS.includes($activeDrawerTab)}
             <MediaBinDropZone>
@@ -330,11 +330,6 @@
             </Resizeable>
             <Content id={$activeDrawerTab} bind:searchValue bind:firstMatch />
         {/if}
-        <Resizeable id="rightPanelDrawer" let:width side="right">
-            <div class="right" class:row={width > DEFAULT_WIDTH * 1.8}>
-                <Info id={$activeDrawerTab} />
-            </div>
-        </Resizeable>
     </div>
 </section>
 
@@ -416,17 +411,6 @@
         display: flex;
         height: calc(100% - 40px);
         justify-content: space-between;
-    }
-
-    .right {
-        display: contents;
-    }
-    .right.row :global(.scroll.split) {
-        flex-direction: row-reverse;
-    }
-    .right.row :global(.scroll.split .border) {
-        border-inline-end: 2px solid var(--primary-lighter);
-        overflow-y: auto;
     }
 
     @media screen and (max-width: 750px) {

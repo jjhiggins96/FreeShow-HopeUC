@@ -105,7 +105,6 @@ function macTemplate(strings: Dictionary, state: MenuBarState) {
             item("edit", text("edit", "Edit"), "Ctrl+Cmd+2"),
             item("stage", text("stage", "Stage"), "Ctrl+Cmd+3"),
             item("settings", text("settings", "Settings"), "Ctrl+Cmd+4"),
-            item("draw", text("draw", "Draw")),
             separator,
             item("preview_first", text("preview_first", "Preview First"), "Alt+Cmd+P", { type: "checkbox", checked: state.previewFirst }),
             separator,

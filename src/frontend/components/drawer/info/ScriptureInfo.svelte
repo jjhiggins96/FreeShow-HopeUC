@@ -22,7 +22,7 @@
     import Media from "../../output/layers/Media.svelte"
     import Textbox from "../../slide/Textbox.svelte"
     import Zoomed from "../../slide/Zoomed.svelte"
-    import { createScriptureShow, getActiveScripturesContent, getMergedAttribution, getScriptureSlidesNew, textKeys, useOldScriptureSystem } from "../bible/scripture"
+    import { createScriptureShow, getActiveScripturesContent, getMergedAttribution, getScriptureSlidesNew, scriptureIncomplete, textKeys, useOldScriptureSystem } from "../bible/scripture"
 
     export let optionsOpen: boolean
 
@@ -191,7 +191,7 @@
 <!-- scripture is for focusedArea -->
 <div class="scroll split scripture" style="padding-bottom: 46px;">
     <Zoomed style="width: 100%;" {background}>
-        {#if selectedVerses.length}
+        {#if selectedVerses.length && !$scriptureIncomplete}
             {#if bgPath}
                 <Media path={bgPath} {mediaStyle} videoData={{ paused: false, muted: true, loop: true }} mirror />
             {/if}
@@ -280,7 +280,7 @@
             {/if}
 
             <!-- info={selectedVerses[0]?.length > 1 ? `${Math.ceil(selectedVerses[0].length / $scriptureSettings.versesPerSlide)}` : ""} -->
-            <MaterialButton variant="outlined" icon="slide" title="new.show_convert [Ctrl+N]" on:click={createScriptureShow}>
+            <MaterialButton variant="outlined" icon="slide" title="new.show_convert [Ctrl+N]" disabled={$scriptureIncomplete || !selectedVerses.length} on:click={createScriptureShow}>
                 <T id="new.show_convert" />
             </MaterialButton>
         {/if}

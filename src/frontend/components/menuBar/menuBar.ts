@@ -89,7 +89,6 @@ const actions: { [id: string]: MenuBarAction } = {
     show: { run: () => openPage("show"), service: true },
     edit: { run: () => openPage("edit") },
     stage: { run: () => openPage("stage") },
-    draw: { run: () => openPage("draw") },
     preview_first: { run: () => togglePreviewMode() },
     toggle_events: { run: () => toggleLeftPanel() },
     focus_mode: { run: () => menuClick("focus_mode") },

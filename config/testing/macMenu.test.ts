@@ -124,7 +124,7 @@ test("Moves between slides and pages", async () => {
 
 test("Settings, the update and the calendar", async () => {
     // opened from the menu bar only
-    await expect(main.locator(".top button[data-title*='Drawing' i]")).toBeVisible()
+    await expect(main.locator("#media_bin_button")).toBeVisible()
     await expect(main.locator(".top button[data-title*='Settings' i]")).toHaveCount(0)
 
     await clickMenu("settings")

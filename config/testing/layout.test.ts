@@ -10,6 +10,8 @@ import tmp from "tmp"
 const SCREENSHOTS = process.env.LAYOUT_SCREENSHOTS || ""
 
 let app: ElectronApplication
+let storeFolder = ""
+let userDataFolder = ""
 let main: Page
 let outputWindow: Page
 const folders: tmp.DirResult[] = []
@@ -38,17 +40,34 @@ const TEST_BIBLE = {
     }))
 }
 
-test.beforeAll(async () => {
+async function launch() {
     app = await electron.launch({
-        args: [".", "--no-sandbox"],
-        env: { ...process.env, NODE_ENV: "production", FS_MOCK_STORE_PATH: tmpFolder() }
+        args: [".", "--no-sandbox", `--user-data-dir=${userDataFolder}`],
+        env: { ...process.env, NODE_ENV: "production", FS_MOCK_STORE_PATH: storeFolder }
     })
+}
+
+async function getMainWindow() {
+    await expect.poll(() => app.windows().some((w) => w.url().includes("index.html")), { timeout: 30_000 }).toBe(true)
+    main = app.windows().find((w) => w.url().includes("index.html"))!
+}
+
+async function close() {
+    const electronProcess = app?.process()
+    await Promise.race([app?.close(), new Promise((resolve) => setTimeout(resolve, 5_000))]).catch(() => {})
+    if (electronProcess && !electronProcess.killed) electronProcess.kill("SIGKILL")
+    await new Promise((resolve) => setTimeout(resolve, 500))
+}
+
+test.beforeAll(async () => {
+    storeFolder = tmpFolder()
+    userDataFolder = tmpFolder()
+    await launch()
 
     const dataFolder = tmpFolder()
     await setDialogPath(dataFolder)
 
-    await expect.poll(() => app.windows().some((w) => w.url().includes("index.html")), { timeout: 30_000 }).toBe(true)
-    main = app.windows().find((w) => w.url().includes("index.html"))!
+    await getMainWindow()
 
     // first time setup
     await main.locator(".popup button.start").waitFor({ timeout: 30_000 })
@@ -70,10 +89,7 @@ test.beforeAll(async () => {
 })
 
 test.afterAll(async () => {
-    const electronProcess = app?.process()
-    await Promise.race([app?.close(), new Promise((resolve) => setTimeout(resolve, 5_000))]).catch(() => {})
-    if (electronProcess && !electronProcess.killed) electronProcess.kill("SIGKILL")
-    await new Promise((resolve) => setTimeout(resolve, 500))
+    await close()
     folders.forEach((a) => a.removeCallback())
 })
 
@@ -94,7 +110,7 @@ const verse = (text: string) => main.locator(".biblesPage .verses").getByText(te
 
 test("Timers and actions are in the right column", async () => {
     // only these are left in the drawer
-    await expect(drawerTabs().locator("button")).toHaveText(["Media", "Templates"])
+    await expect(drawerTabs().locator("button")).toHaveText(["Library", "Templates"])
 
     // timers
     await tools().getByText("Timers").waitFor()
@@ -133,14 +149,53 @@ test("Bibles is a page in the top bar", async () => {
     const file = path.join(tmpFolder(), "Test Bible.json")
     fs.writeFileSync(file, JSON.stringify(TEST_BIBLE))
     await setDialogPath(file)
-    await main.getByText("New scripture").click()
+    await main.getByText("New Bible").click()
     await main.locator(".popup").getByText(/local/i).first().click()
     await main.locator(".popup button").last().click()
-    await expect(main.locator(".biblesPage .books")).toContainText("Exodus", { timeout: 20_000 })
     const imported = main.locator(".popup", { hasText: "Imported" })
     await imported.waitFor({ timeout: 20_000 })
     await imported.locator("button").last().click()
     await expect(main.locator(".popup")).toHaveCount(0)
+
+    await expect(main.locator(".biblesPage")).toBeVisible()
+    await expect(main.locator(".column")).not.toContainText("ollection")
+
+    // nothing is shown before the book, chapter & verse is chosen
+    const menu = (i: number) => main.getByTestId("verse_menus").locator(".dropdown-trigger").nth(i)
+    const choose = async (i: number, value: string) => {
+        await menu(i).click()
+        await main.getByTestId("verse_menus").getByRole("option", { name: value, exact: true }).click()
+    }
+    const verses = main.locator(".biblesPage .verse")
+    await expect(main.locator(".biblesPage")).toContainText("Choose a book, chapter and verse")
+    await expect(verses).toHaveCount(0)
+    await choose(0, "Exodus")
+    await expect(menu(1)).toHaveText("")
+    await expect(main.getByText("verse number")).toHaveCount(0)
+    await choose(1, "2")
+    await expect(menu(2)).toHaveText("")
+    await expect(main.getByText("verse number")).toHaveCount(0)
+    await screenshot("bibles_choosing")
+    await choose(2, "4")
+    await expect(verses).toHaveCount(1)
+    await expect(verses).toContainText("Exodus 2 verse number 4 text")
+    await expect(main.locator(".scroll.scripture")).toContainText("Exodus 2 verse number 4 text")
+    await expect(live()).not.toContainText("Exodus")
+    await verses.dblclick()
+    await expect(live()).toContainText("Exodus 2 verse number 4 text")
+    await screenshot("bibles_chosen")
+
+    // a new book hides the verse, but the one on the screens stays
+    await choose(0, "Genesis")
+    await expect(verses).toHaveCount(0)
+    await main.keyboard.press("Control+Enter")
+    await main.waitForTimeout(300)
+    await expect(live()).toContainText("Exodus 2 verse number 4 text")
+
+    // several verses from the search
+    await main.locator(".biblesPage .search").fill("Genesis 1:2-3")
+    await expect(verses).toHaveCount(2)
+    await expect(menu(2)).toHaveText("2-3")
 
     // search for a reference & play it
     await main.locator(".biblesPage .search").fill("Exodus 2:3")
@@ -177,7 +232,7 @@ test("Service mode has Bibles, but not timers and actions", async () => {
     await main.locator('.top button[data-title*="volunteers"]').click()
     await expect(main.getByText("Exit service mode")).toBeVisible()
     await expect(tools()).toHaveCount(0)
-    await expect(drawerTabs().locator("button")).toHaveText(["Media"])
+    await expect(drawerTabs().locator("button")).toHaveText(["Library"])
 
     await top("Bibles").click()
     await main.locator(".biblesPage .search").fill("Genesis 2:4")
@@ -191,27 +246,48 @@ test("Service mode has Bibles, but not timers and actions", async () => {
     await expect(tools()).toBeVisible()
 })
 
-test("Media has shows, images, videos & overlays", async () => {
+test("Library has show categories, images, videos & overlays", async () => {
     const library = (id: string) => main.getByTestId(`library_${id}`)
+    const all = (id: string) => main.locator(`.drawer .library [class*="#category_${id}"] .selectElem`).first()
+
+    // the show categories are not below a heading
+    await expect(main.locator(".drawer .library .header")).toHaveText(["Images & videos", "Overlays"])
+    await expect(library("shows")).toContainText("Songs")
+    await expect(library("overlays")).toBeInViewport({ ratio: 1 })
+    await screenshot("library_shows")
 
     await library("overlays").click()
-    await expect(main.locator(".drawer .library")).not.toContainText("Folders")
     await expect(library("overlays")).toHaveClass(/active/)
+    await expect(all("overlays")).toBeInViewport({ ratio: 1 })
     await expect(main.locator(".drawer")).toContainText("Vignette")
-    await screenshot("media_overlays")
+    await screenshot("library_overlays")
 
-    // a category in each section
-    const all = (id: string) => main.locator(`.drawer .library [class*="#category_${id}"] .selectElem`).first()
-    await library("shows").click()
-    await all("shows").click()
-    await expect(library("shows")).toHaveClass(/active/)
-    await expect(main.locator(".drawer")).toContainText("Layout Test")
-    await screenshot("media_shows")
     await library("media").click()
     await all("media").click()
     await expect(library("media")).toHaveClass(/active/)
+    await expect(main.locator(".drawer .library")).not.toContainText("Folders")
     await expect(drawerTabs().locator("button.active, button.isActive")).toHaveCount(1)
-    await screenshot("media_media")
+    await screenshot("library_media")
+
+    // click the open heading to go back to the shows
+    await library("media").click()
+    await expect(all("shows")).toBeInViewport({ ratio: 1 })
+    await expect(library("media")).not.toHaveClass(/active/)
+    await expect(main.locator(".drawer")).toContainText("Layout Test")
+})
+
+test("The right column is as tall as the window", async () => {
+    const column = (await main.locator("#rightPanel").boundingBox())!
+    const drawer = (await main.locator(".drawer").boundingBox())!
+    const search = (await main.locator(".drawer .top .search").last().boundingBox())!
+    const height = await main.evaluate(() => window.innerHeight)
+    expect(Math.round(column.y + column.height)).toBe(height)
+    expect(drawer.x + drawer.width).toBeLessThanOrEqual(column.x + 1)
+    expect(search.x + search.width).toBeLessThanOrEqual(column.x + 1)
+    await expect(main.locator("#rightPanel .bottomInfo")).toBeVisible()
+
+    // no drawing
+    await expect(main.locator('.top button[data-title*="drawing" i]')).toHaveCount(0)
 })
 
 test("Audio is next to timers and actions", async () => {
@@ -253,4 +329,46 @@ test("Groups are only shown when creating an arrangement", async () => {
     await expect(groups).toHaveCount(0)
     await expect(slides()).toHaveCount(3)
     await screenshot("groups_done")
+})
+
+test("The media bin button opens and closes the bottom section", async () => {
+    const button = main.locator("#media_bin_button")
+    const height = async () => (await main.locator(".drawer").boundingBox())!.height
+    const openHeight = await height()
+
+    await button.click()
+    await expect.poll(height).toBe(40)
+    await expect(main.locator("#rightPanel .bottomInfo")).toHaveCount(0)
+    await screenshot("media_bin_closed")
+
+    await button.click()
+    await expect.poll(height).toBe(openHeight)
+    await expect(main.locator(".drawer")).toContainText("Drag images, videos and audio here")
+    await screenshot("media_bin_open")
+
+    // from another page
+    await top("Bibles").click()
+    await button.click()
+    await expect(main.locator(".drawer")).toContainText("Drag images, videos and audio here")
+})
+
+test("The last used event is opened when the app starts", async () => {
+    await main.keyboard.press("Control+s")
+    await main.waitForTimeout(2_000)
+    await close()
+
+    await launch()
+    await getMainWindow()
+
+    // the first song is open, instead of the start page
+    await expect(slides()).toHaveCount(3, { timeout: 30_000 })
+    await expect(main.locator("#projectArea")).toContainText("Layout Test")
+    await expect(main.getByText("Quick search")).toHaveCount(0)
+
+    // but nothing is on the screens
+    await expect.poll(() => !!findOutputWindow(), { timeout: 20_000 }).toBe(true)
+    outputWindow = findOutputWindow()!
+    await main.waitForTimeout(1_500)
+    await expect(live()).not.toContainText("slide text")
+    await screenshot("last_event")
 })
