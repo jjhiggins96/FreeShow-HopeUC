@@ -1,7 +1,7 @@
 <script lang="ts">
     import { createEventDispatcher } from "svelte"
     import type { TopViews } from "../../../types/Tabs"
-    import { activeEdit, activePage, activeShow, dictionary, editHistory, labelsDisabled, shows, special } from "../../stores"
+    import { activeEdit, activePage, activeShow, dictionary, editHistory, labelsDisabled, settingsWindow, shows, special } from "../../stores"
     import { translateText } from "../../utils/language"
     import Icon from "../helpers/Icon.svelte"
     import T from "../helpers/T.svelte"
@@ -12,7 +12,8 @@
     export let disabled = false
     /** opens a menu instead of a page */
     export let isActive: null | boolean = null
-    $: active = isActive ?? $activePage === id
+    // the settings open in a window over the current page
+    $: active = isActive ?? (id === "settings" ? !!$settingsWindow : $activePage === id)
     export let hideLabel: null | boolean = null
     $: label = hideLabel === null ? !$labelsDisabled : !hideLabel
 
@@ -22,6 +23,11 @@
     function openPage() {
         if (isActive !== null) {
             dispatch("click")
+            return
+        }
+
+        if (id === "settings" && $settingsWindow) {
+            settingsWindow.set(null)
             return
         }
 

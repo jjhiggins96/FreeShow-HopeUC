@@ -211,7 +211,7 @@
     }
     /* above the show header & floating buttons */
     .top.menuOpen {
-        z-index: 210;
+        z-index: 4100;
     }
     .top span {
         display: flex;

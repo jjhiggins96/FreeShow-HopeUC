@@ -34,7 +34,8 @@ import {
     media,
     mediaFolders,
     openedInteractionId,
-    calendarOpen,
+    settingsFocused,
+    settingsWindow,
     outputs,
     overlayCategories,
     overlays,
@@ -244,12 +245,14 @@ export function selectAll(data: any = {}) {
     }
 
     let selectId = data.id || get(selected)?.id || get(focusedArea)
-    if (get(activePage) === "stage" && get(activeStage)?.id) {
+    if (get(settingsFocused)) {
+        if (get(settingsWindow) !== "calendar" || get(drawerTabsData).calendar?.activeSubTab === "timers") return
+        selectId = "events"
+    } else if (get(activePage) === "stage" && get(activeStage)?.id) {
         selectId = "stage_items"
     } else if (!selectId) {
         if (get(activeEdit) && get(activePage) === "edit") selectId = "edit_items"
         else if (get(activeStage) && get(activePage) === "stage") selectId = "stage_items"
-        else if (get(activePage) === "settings" && get(calendarOpen) && get(drawerTabsData).calendar?.activeSubTab !== "timers") selectId = "events"
         else if ((get(activeShow)?.type === "show" || get(activeShow)?.type === undefined) && get(activePage) === "show") selectId = "slide"
         else return
     }

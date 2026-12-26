@@ -43,6 +43,8 @@ async function screenshot(name: string) {
 const topTab = (name: string) => main.locator(".top").getByText(name, { exact: true })
 const settingsPage = (name: string) => main.locator(".main > button#button", { hasText: name })
 const openSettings = () => main.locator(".top button[data-title*=Settings i]").click()
+const settingsWindow = () => main.getByTestId("settings_window")
+const closeSettings = () => settingsWindow().locator(".window-close").click()
 
 /** the actual output windows, not the previews in the main window */
 const screens = () => app.windows().filter((w) => w !== main && w.url().includes("index.html"))
@@ -188,7 +190,7 @@ test("The Themes page has screen themes and slide themes", async () => {
 test("A screen gets its own theme in Looks", async () => {
     await openSettings()
     await settingsPage("Looks").click()
-    const box = main.locator(".themeBox").first()
+    const box = settingsWindow().locator(".themeBox").first()
     const popup = main.locator(".popup")
     await screenshot("looks")
 
@@ -202,6 +204,7 @@ test("A screen gets its own theme in Looks", async () => {
     await screenshot("looks-chosen")
 
     // it changes what is on the screen, but not the song
+    await closeSettings()
     await topTab("Show").click()
     await slides().last().click()
     await expect.poll(outputHTML).toContain("second slide text")
@@ -218,7 +221,7 @@ test("A screen gets its own theme in Looks", async () => {
     expect(fontSizes(themed)).not.toBe(fontSizes(own))
 
     // a look can have another theme than the screen
-    await main.getByRole("button", { name: "New look" }).click()
+    await settingsWindow().getByRole("button", { name: "New look" }).click()
     await expect(box).toContainText("Screen's own")
     await box.locator("button.theme").click()
     await popup.getByTestId("choose_slide_theme").locator(".theme", { hasText: "Big" }).first().locator(".card").click()
@@ -230,13 +233,22 @@ test("A screen gets its own theme in Looks", async () => {
 
     // edit
     await box.locator("button[data-title*='Edit theme']").click()
+    await expect(settingsWindow()).toHaveCount(0)
     await expect(main.locator(".editArea")).toBeVisible()
 
     // deleting the look goes back to the screen's own
     await openSettings()
-    await main.locator(".header button[data-title*='Delete']").click()
+    await settingsWindow().locator(".header button[data-title*='Delete']").click()
     await popup.getByText("Yes", { exact: true }).click()
     await expect.poll(async () => fontSizes(await outputHTML())).toBe(fontSizes(own))
+
+    // the menu opens over the window
+    await topTab("Themes").click()
+    await screenshot("menu-over-settings")
+    await themeInMenu("Big").locator(".card").click()
+    await expect(menu()).toHaveCount(0)
+    await expect(settingsWindow()).toBeVisible()
+    await closeSettings()
 })
 
 test("Volunteers can't change themes", async () => {

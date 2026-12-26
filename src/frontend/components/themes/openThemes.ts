@@ -2,7 +2,7 @@ import { derived, get, writable } from "svelte/store"
 import { uid } from "uid"
 import type { Styles } from "../../../types/Settings"
 import type { Template } from "../../../types/Show"
-import { activeEdit, activePage, activeProfile, activeRename, activeStyle, drawerTabsData, focusMode, outputs, profiles, styles, templateCategories, templates } from "../../stores"
+import { activeEdit, activePage, activeProfile, activeRename, activeStyle, drawerTabsData, focusMode, outputs, profiles, settingsWindow, styles, templateCategories, templates } from "../../stores"
 import { translateText } from "../../utils/language"
 import { waitForPopupData } from "../../utils/popup"
 import { getAccess } from "../../utils/profile"
@@ -36,6 +36,7 @@ export function openThemes(category = "all") {
 
     setDrawerTabData("templates", category)
     editingScreenTheme.set(false)
+    settingsWindow.set(null)
     activePage.set("themes")
 }
 
@@ -45,6 +46,8 @@ export function openScreenTheme(id: string) {
     activeStyle.set(id)
     // nothing to edit, but it can be created from the list
     editingScreenTheme.set(!!get(styles)[id])
+    // the settings window would cover it
+    settingsWindow.set(null)
     activePage.set("themes")
 }
 

@@ -42,6 +42,7 @@ async function screenshot(name: string) {
     await main.screenshot({ path: `${SCREENSHOTS}/${name}.png` })
 }
 
+const settingsWindow = () => main.getByTestId("settings_window")
 const tab = (name: string) => main.locator(".main > button#button", { hasText: name })
 const openSettings = () => main.locator(".top button[data-title*=Settings i]").click()
 const themeDropdown = () => main.locator(".textfield", { hasText: "App colors" })
@@ -77,6 +78,55 @@ test("Lists the settings pages", async () => {
     await screenshot("screens")
 })
 
+test("Finds a page by what is on it", async () => {
+    const search = settingsWindow().getByPlaceholder("Search")
+    await search.fill("backup")
+    await expect(main.locator(".settingsTabs > button#button")).toHaveCount(1)
+    await expect(main.locator(".settingsTabs > button#button")).toContainText("Storage")
+    await search.press("Enter")
+    await expect(main.locator("h2", { hasText: "Storage" })).toBeVisible()
+    await screenshot("search")
+    await search.fill("")
+    await expect(main.locator(".settingsTabs > button#button")).toHaveCount(8)
+})
+
+test("The window can be moved, resized, and closed", async () => {
+    const box = async () => (await settingsWindow().boundingBox())!
+    const drag = async (from: { x: number; y: number }, x: number, y: number) => {
+        await main.mouse.move(from.x, from.y)
+        await main.mouse.down()
+        await main.mouse.move(from.x + x, from.y + y, { steps: 5 })
+        await main.mouse.up()
+    }
+
+    const before = await box()
+    await drag({ x: before.x + 200, y: before.y + 15 }, -100, -60)
+    const moved = await box()
+    expect(moved.x).toBeCloseTo(before.x - 100, 0)
+    expect(moved.y).toBeCloseTo(before.y - 60, 0)
+
+    await drag({ x: moved.x + moved.width - 6, y: moved.y + moved.height - 6 }, -80, -40)
+    const resized = await box()
+    expect(resized.width).toBeCloseTo(moved.width - 80, 0)
+    expect(resized.height).toBeCloseTo(moved.height - 40, 0)
+
+    // stays below the top bar
+    await drag({ x: resized.x + 200, y: resized.y + 15 }, 0, -2000)
+    expect((await box()).y).toBeGreaterThan(30)
+
+    // the page is still there, and the window opens in the same place
+    await expect(main.locator("#leftPanel, .left").first()).toBeVisible()
+    const last = await box()
+    await main.keyboard.press("Escape")
+    await expect(settingsWindow()).toHaveCount(0)
+    await openSettings()
+    expect(await box()).toEqual(last)
+
+    // back to the start, for the other tests
+    await drag({ x: last.x + 200, y: last.y + 15 }, 100, 100)
+    await drag({ x: last.x + 100 + last.width - 6, y: last.y + 100 + last.height - 6 }, 80, 40)
+})
+
 test("The update button is in General only", async () => {
     await tab("Other").click()
     await expect(main.getByText("Get the latest update")).toHaveCount(0)
@@ -107,8 +157,8 @@ test("The calendar opens from General", async () => {
     await calendar.locator(".side").getByText("Calendar", { exact: true }).click()
     await expect(calendar.locator(".day.today")).toContainText("Christmas service")
 
-    // another page closes it
-    await tab("General").click()
+    // back to the settings pages
+    await calendar.locator(".title button").first().click()
     await expect(calendar).toHaveCount(0)
     await expect(themeDropdown()).toBeVisible()
 })

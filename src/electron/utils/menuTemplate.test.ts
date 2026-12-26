@@ -11,6 +11,7 @@ vi.mock("../IPC/main", () => ({ sendToMain }))
 vi.mock("../IPC/responsesMain", () => ({ openURL: vi.fn() }))
 
 import { menuShortcuts } from "../../frontend/components/menuBar/menuBarShortcuts"
+import { settingsTabs } from "../../types/Tabs"
 import { template } from "./menuTemplate"
 
 const state: MenuBarState = {
@@ -43,21 +44,20 @@ describe("macOS menu bar", () => {
     })
 
     it("has the menus in order", () => {
-        expect(template({}).map((a: any) => a.label)).toEqual(["Hope UC Studio", "File", "Settings", "Edit", "View", "Screens", "Live", "Window", "Help"])
+        expect(template({}).map((a: any) => a.label)).toEqual(["Hope UC Studio", "File", "Edit", "View", "Screens", "Live", "Window", "Help"])
     })
 
-    it("has the update and settings in the app menu", () => {
-        expect(labels(getMenu("Hope UC Studio")).slice(0, 3)).toEqual(["About", "Get the Latest Update…", "Settings…"])
-        expect(getItem("Hope UC Studio", "Settings…").accelerator).toBe("Cmd+,")
+    it("has the settings pages and the update in the app menu", () => {
+        expect(labels(getMenu("Hope UC Studio")).slice(0, 3)).toEqual(["About", "Settings…", "Get the Latest Update…"])
+
+        const pages = getItem("Hope UC Studio", "Settings…").submenu
+        expect(pages.map((a: any) => a.label).slice(0, 3)).toEqual(["General", "Screens", "Looks"])
+        expect(pages).toHaveLength(settingsTabs.length)
+        pages.find((a: any) => a.label === "Storage").click()
+        expect(sendToMain).toHaveBeenCalledWith("MENU", "settings:files")
 
         getItem("Hope UC Studio", "Get the Latest Update…").click()
-        expect(sendToMain).toHaveBeenCalledWith("MENU", "update")
-    })
-
-    it("lists the most used settings pages", () => {
-        expect(labels(getMenu("Settings"))).toEqual(["General", "Audio", "Connection", "Storage"])
-        getItem("Settings", "Storage").click()
-        expect(sendToMain).toHaveBeenCalledWith("MENU", "settings:files")
+        expect(sendToMain).toHaveBeenLastCalledWith("MENU", "update")
     })
 
     it("lists looks and stage layouts under Screens", () => {
@@ -81,7 +81,7 @@ describe("macOS menu bar", () => {
     })
 
     it("is translated", () => {
-        expect(template({ menu_bar: { screens: "Skjermer" }, titlebar: { file: "Fil" } } as any).map((a: any) => a.label)).toEqual(["Hope UC Studio", "Fil", "Settings", "Edit", "View", "Skjermer", "Live", "Window", "Help"])
+        expect(template({ menu_bar: { screens: "Skjermer" }, titlebar: { file: "Fil" } } as any).map((a: any) => a.label)).toEqual(["Hope UC Studio", "Fil", "Edit", "View", "Skjermer", "Live", "Window", "Help"])
     })
 
     it("leaves the keyboard to an open file dialog", () => {

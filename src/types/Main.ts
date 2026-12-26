@@ -470,7 +470,6 @@ export type Popups =
     | "edit_chart"
     | "choose_chord"
     | "choose_screen"
-    | "screen_configuration"
     | "app_update"
     | "choose_media_input"
     | "choose_output_input"

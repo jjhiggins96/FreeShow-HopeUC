@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount } from "svelte"
-    import { activeEdit, activePage, activePopup, outputs, popupData, settingsTab, styles, templates } from "../../../stores"
+    import { activeEdit, activePage, activePopup, outputs, popupData, settingsTab, settingsWindow, styles, templates } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import { confirmCustom } from "../../../utils/popup"
     import { keysToID, sortByName } from "../../helpers/array"
@@ -81,6 +81,8 @@
         }
 
         activeEdit.set({ type: "template", id: column.template, items: [] })
+        // the window would cover the editor
+        settingsWindow.set(null)
         activePage.set("edit")
     }
 </script>
@@ -144,7 +146,7 @@
                                         {#if look && !column.style}<small><T id="looks.own_style" /></small>{/if}
                                     </button>
                                     {#if theme}
-                                        <MaterialButton icon="edit" title="theming.edit" on:click={() => editTheme(column)} white />
+                                        <div class="editTheme"><MaterialButton icon="edit" iconSize={0.8} title="theming.edit" on:click={() => editTheme(column)} white /></div>
                                     {/if}
                                 </div>
                             </td>
@@ -185,7 +187,7 @@
     }
 
     .list {
-        width: 200px;
+        width: 150px;
         flex-shrink: 0;
         display: flex;
         flex-direction: column;
@@ -256,7 +258,7 @@
     }
     th,
     td {
-        padding: 10px 12px;
+        padding: 10px 6px;
         text-align: center;
         font-weight: normal;
     }
@@ -265,8 +267,9 @@
         white-space: nowrap;
     }
     th[scope="row"] {
+        width: 130px;
         text-align: end;
-        white-space: nowrap;
+        white-space: normal;
         opacity: 0.8;
     }
     tbody tr {
@@ -288,16 +291,25 @@
     }
 
     .themeBox {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 4px;
+        position: relative;
+        width: 120px;
+        margin: 0 auto;
+    }
+    .editTheme {
+        position: absolute;
+        top: 7px;
+        right: 7px;
+        background-color: rgb(0 0 0 / 0.6);
+        border-radius: 4px;
+    }
+    .editTheme :global(button) {
+        padding: 5px !important;
     }
     .theme {
         display: flex;
         flex-direction: column;
         align-items: center;
-        width: 150px;
+        width: 100%;
         padding: 6px;
         font: inherit;
         color: var(--text);

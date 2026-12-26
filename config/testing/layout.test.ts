@@ -371,6 +371,9 @@ test("Arrangements can be deleted from the list", async () => {
     await expect(list).toContainText("Extra")
 
     // an arrangement on the screens is kept
+    // (the list stays open, and covers the first slide when the window is wide)
+    if (await options.count()) await list.click()
+    await expect(options).toHaveCount(0)
     await slides().first().click()
     await expect(live()).toContainText("slide text")
     if (!(await options.count())) await list.click()

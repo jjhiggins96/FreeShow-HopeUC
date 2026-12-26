@@ -72,6 +72,7 @@ import {
     scriptures,
     selected,
     settingsTab,
+    settingsWindow,
     showRecentlyUsedProjects,
     shows,
     showsCache,
@@ -149,7 +150,7 @@ const clickActions = {
     export_more: () => activePopup.set("export"),
     settings: () => {
         if (get(activePage) === "stage") settingsTab.set("connection")
-        else if (get(activePage) === "settings") settingsTab.set("general")
+        else if (get(settingsWindow)) settingsTab.set("general")
         activePage.set("settings")
     },
     // macOS menu bar
