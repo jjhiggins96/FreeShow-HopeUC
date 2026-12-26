@@ -8,7 +8,6 @@
     import MaterialButton from "../../inputs/MaterialButton.svelte"
     import MaterialDropdown from "../../inputs/MaterialDropdown.svelte"
     import MaterialToggleSwitch from "../../inputs/MaterialToggleSwitch.svelte"
-    import AppUpdate from "../AppUpdate.svelte"
 
     onMount(() => {
         requestMain(Main.GET_STORE_VALUE, { file: "config", key: "autoErrorReporting" }, (value) => {
@@ -68,8 +67,6 @@
         activePopup.set("alert")
     }
 </script>
-
-<AppUpdate />
 
 <MaterialButton variant="outlined" style="width: 100%;margin-bottom: 20px;" icon="graph" on:click={() => activePopup.set("performance")}>
     <T id="popup.performance" />
