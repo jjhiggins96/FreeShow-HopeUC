@@ -1,6 +1,12 @@
+<script context="module" lang="ts">
+    // YouTube can remember the last volume, so a fade should never affect the next video
+    let volumeBeforeFade: number | null = null
+</script>
+
 <script lang="ts">
     import { createEventDispatcher, onDestroy } from "svelte"
     import { currentWindow, focusMode, special } from "../../../stores"
+    import { fadeOutVolume } from "./playerHelper"
     import YouTubePlayer from "./YouTubePlayer.svelte"
 
     export let videoData = { paused: false, muted: true, loop: false, duration: 0 }
@@ -10,6 +16,7 @@
     // export let outputId
     export let preview = false
     export let mirror = false
+    export let fadeOutDuration = 0
 
     // export let startAt = 0
 
@@ -37,6 +44,8 @@
         player = e.detail.target
 
         // if (videoData.muted || (!preview && $currentWindow !== "output")) player.mute()
+
+        if (volumeBeforeFade !== null) player.setVolume(volumeBeforeFade)
 
         loaded = true
 
@@ -97,6 +106,36 @@
             player.unMute()
         }
     }
+
+    // fade out when cleared
+    let stopFade: (() => void) | null = null
+    $: updateFade(fadeOutDuration)
+    function updateFade(duration: number) {
+        if (!player || !loaded) return
+
+        if (duration > 0) {
+            if (stopFade || shouldBeMuted) return
+
+            const volume: number = player.getVolume()
+            volumeBeforeFade = volume
+            stopFade = fadeOutVolume(
+                volume,
+                duration,
+                (value) => player.setVolume(value),
+                () => {
+                    player.mute()
+                    player.setVolume(volume)
+                }
+            )
+        } else if (stopFade) {
+            // shown again before it was removed
+            stopFade()
+            stopFade = null
+            player.setVolume(volumeBeforeFade)
+            if (!shouldBeMuted) player.unMute()
+        }
+    }
+    onDestroy(() => stopFade?.())
 
     $: if (!id && player) player.stopVideo()
 

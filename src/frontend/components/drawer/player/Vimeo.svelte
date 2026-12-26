@@ -2,6 +2,7 @@
     import Player from "@vimeo/player"
     import { createEventDispatcher, onDestroy } from "svelte"
     import { currentWindow, focusMode, theme, themes } from "../../../stores"
+    import { fadeOutVolume } from "./playerHelper"
 
     export let videoData = { paused: false, muted: true, loop: false, duration: 0 }
     export let videoTime = 0
@@ -10,6 +11,7 @@
     // export let outputId
     export let preview = false
     export let mirror = false
+    export let fadeOutDuration = 0
 
     // export let startAt = 0
 
@@ -99,6 +101,26 @@
             player.setMuted(shouldBeMuted).catch((err) => console.warn("Vimeo setMuted error:", err))
         }
     }
+
+    // fade out when cleared
+    let stopFade: (() => void) | null = null
+    $: updateFade(fadeOutDuration)
+    function updateFade(duration: number) {
+        if (!player || !loaded) return
+
+        const setVolume = (value: number) => player?.setVolume(value).catch((err) => console.warn("Vimeo setVolume error:", err))
+
+        if (duration > 0) {
+            if (stopFade || shouldBeMuted) return
+            stopFade = fadeOutVolume(1, duration, setVolume, () => {})
+        } else if (stopFade) {
+            // shown again before it was removed
+            stopFade()
+            stopFade = null
+            setVolume(1)
+        }
+    }
+    onDestroy(() => stopFade?.())
 
     $: if (!id && player) player.unload().catch((err) => console.warn("Vimeo unload error:", err))
 

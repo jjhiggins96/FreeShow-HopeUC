@@ -10,6 +10,7 @@
     export let outputId = ""
     export let preview = false
     export let mirror = false
+    export let fadeOutDuration = 0
 
     let data: { type: "youtube" | "vimeo"; id: string; name?: string } | null = null
     $: if (!$playerVideos[id]) getProjectData()
@@ -65,10 +66,10 @@
 
 {#if video?.type === "youtube"}
     {#key video.id}
-        <YouTube id={video.id} bind:videoData bind:videoTime bind:actualVideoTime {preview} {mirror} on:loaded on:ended />
+        <YouTube id={video.id} bind:videoData bind:videoTime bind:actualVideoTime {preview} {mirror} {fadeOutDuration} on:loaded on:ended />
     {/key}
 {:else if video?.type === "vimeo"}
     {#key video.id}
-        <Vimeo id={video.id} bind:videoData bind:videoTime bind:actualVideoTime {preview} {mirror} on:loaded />
+        <Vimeo id={video.id} bind:videoData bind:videoTime bind:actualVideoTime {preview} {mirror} {fadeOutDuration} on:loaded />
     {/key}
 {/if}

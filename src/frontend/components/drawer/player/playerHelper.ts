@@ -164,3 +164,20 @@ export async function getVimeoData(id: string): Promise<{ name: string; duration
         isLoadingIds = isLoadingIds.filter((loadingId) => loadingId !== id)
     }
 }
+
+/** fades the volume to 0, then calls "done". Returns a function that stops the fade. */
+export function fadeOutVolume(startVolume: number, duration: number, setVolume: (volume: number) => void, done: () => void) {
+    // finish a bit early, as the player is removed when the transition is done
+    const fadeTime = Math.max(1, duration * 0.9)
+    const start = performance.now()
+    const timer = setInterval(() => {
+        const level = Math.max(0, 1 - (performance.now() - start) / fadeTime)
+        setVolume(startVolume * level)
+        if (level > 0) return
+
+        clearInterval(timer)
+        done()
+    }, 40)
+
+    return () => clearInterval(timer)
+}

@@ -3,7 +3,7 @@ import type { PlayerVideos } from "../../../types/Tabs"
 import type { Outputs } from "../../../types/Output"
 import { Main } from "../../../types/IPC/Main"
 import { sendMain } from "../../IPC/main"
-import { outputs, playerVideos } from "../../stores"
+import { outputs, playerVideos, transitionData } from "../../stores"
 
 // Websites are rendered in a hidden window that is kept open to preserve its state (scroll, login, page).
 // It should only be heard while it's live in an output, and not muted.
@@ -42,5 +42,13 @@ export function initWebsiteAudio() {
     })
 
     const audibleIds = derived([liveIds, mutedWebsites], ([$liveIds, $muted]) => JSON.stringify(JSON.parse($liveIds).filter((id: string) => !$muted[id])))
-    audibleIds.subscribe((idsString) => sendMain(Main.WEBSITE_AUDIO, { audibleIds: JSON.parse(idsString) }))
+    let previousLiveIds = ""
+    audibleIds.subscribe((idsString) => {
+        // fade out together with the picture when cleared, but mute instantly
+        const isMuteToggle = get(liveIds) === previousLiveIds
+        previousLiveIds = get(liveIds)
+        const fadeDuration = isMuteToggle ? 0 : (get(transitionData)?.media?.duration ?? 800)
+
+        sendMain(Main.WEBSITE_AUDIO, { audibleIds: JSON.parse(idsString), fadeDuration })
+    })
 }
