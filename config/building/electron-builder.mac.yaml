@@ -10,13 +10,19 @@ artifactName: Hope-UC-Studio-mac-${arch}.${ext}
 # the workflow publishes, and the app has its own updater (src/electron/utils/updater.ts)
 publish: null
 
-# notarizing needs a paid Apple Developer account
-afterSign: null
+# replaces upstream notarizing, which needs a paid Apple Developer account
+afterSign: scripts/macos/stableIdentity.js
 
 mac:
     icon: config/building/mac/icon.png
     identity: "-"
     hardenedRuntime: false
+    # shown when macOS asks for access
+    extendInfo:
+        NSDocumentsFolderUsageDescription: Your shows and settings are saved in the Documents folder.
+        NSDownloadsFolderUsageDescription: Lets you add media you have just downloaded.
+        NSAppleEventsUsageDescription: Used to control Spotify, PowerPoint and Keynote when you use them with Hope UC Studio.
+        NSLocalNetworkUsageDescription: Used for stage displays, remote controls and video over the network.
 
 dmg:
     background: config/building/mac/dmg.png
