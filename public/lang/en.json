@@ -574,7 +574,7 @@
         "drawer_search_options": "Search options",
         "template_info": "Template info",
         "cleaning_utility": "Cleaning utility",
-        "initialize": "Welcome to Hope UC Media Studio",
+        "initialize": "Welcome to Hope UC Studio",
         "unsaved": "Are you sure you want to quit?",
         "cancel": "Cancel",
         "continue": "Continue",
@@ -1860,7 +1860,7 @@
     },
     "service_mode": {
         "enter": "Service mode",
-        "enter_tip": "Lock Hope UC Media Studio to a simple presenting screen for volunteers",
+        "enter_tip": "Lock Hope UC Studio to a simple presenting screen for volunteers",
         "service_order": "Service order",
         "service_order_tip": "Show every slide in today's service, in order",
         "exit": "Exit service mode",
