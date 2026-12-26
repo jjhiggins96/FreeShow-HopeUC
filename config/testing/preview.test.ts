@@ -1,0 +1,139 @@
+import { expect, test, type Page } from "@playwright/test"
+import { _electron as electron, type ElectronApplication } from "playwright"
+import tmp from "tmp"
+
+// Preview mode: slides & edits should stay in the preview until "Go live" is pressed.
+// Requires a build: npm run build
+
+const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+const SCREENSHOTS = process.env.PREVIEW_SCREENSHOTS || ""
+
+let app: ElectronApplication
+let main: Page
+let outputWindow: Page
+const folders: tmp.DirResult[] = []
+
+function tmpFolder() {
+    const folder = tmp.dirSync({ unsafeCleanup: true })
+    folders.push(folder)
+    return folder.name
+}
+
+async function screenshot(name: string) {
+    if (SCREENSHOTS) await main.screenshot({ path: `${SCREENSHOTS}/${name}.png` })
+}
+
+test.beforeAll(async () => {
+    app = await electron.launch({
+        args: [".", "--no-sandbox"],
+        env: { ...process.env, NODE_ENV: "production", FS_MOCK_STORE_PATH: tmpFolder() }
+    })
+
+    const dataFolder = tmpFolder()
+    await app.evaluate(async ({ dialog }, folder) => {
+        dialog.showOpenDialog = async (): Promise<any> => ({ canceled: false, filePaths: [folder] })
+    }, dataFolder)
+
+    await expect.poll(() => app.windows().some((w) => w.url().includes("index.html")), { timeout: 30_000 }).toBe(true)
+    main = app.windows().find((w) => w.url().includes("index.html"))!
+
+    // first time setup
+    await main.locator(".popup button.start").waitFor({ timeout: 30_000 })
+    await main.locator(".popup .button-trigger").first().click()
+    await main.locator(".popup button.start").click()
+    await main.locator("#guideButtons").getByText("Skip").click()
+
+    // create a show with two slides
+    await main.getByText("New project").first().click()
+    await main.getByText("New show").first().click()
+    await main.locator("#name").fill("Preview Test")
+    await main.getByText("Quick Lyrics").click()
+    await main.getByPlaceholder("[Verse]").fill("[Verse]\nfirst slide text\n\n[Chorus]\nsecond slide text")
+    await main.getByTestId("create.show.popup.new.show").click()
+    await expect(slides()).toHaveCount(2)
+
+    await expect.poll(() => findOutputWindow(), { timeout: 20_000 }).toBeTruthy()
+    outputWindow = findOutputWindow()!
+})
+
+test.afterAll(async () => {
+    const electronProcess = app?.process()
+    await Promise.race([app?.close(), delay(5_000)]).catch(() => {})
+    if (electronProcess && !electronProcess.killed) electronProcess.kill("SIGKILL")
+    await delay(500)
+    folders.forEach((a) => a.removeCallback())
+})
+
+const findOutputWindow = () => app.windows().find((w) => w !== main && w.url().includes("index.html"))
+const slides = () => main.locator(".grid > .main")
+const live = () => outputWindow.locator("body") // the actual output window, not just its mirror in the main window
+const preview = () => main.getByTestId("slide_preview")
+const goLive = () => main.getByTestId("slide_preview_go_live")
+
+test("Preview slides and edits before they go live", async () => {
+    // without preview mode a click goes straight to the output
+    await slides().nth(0).click()
+    await expect(live()).toContainText("first slide text")
+
+    await main.getByText("Preview first").click()
+    await expect(goLive()).toBeDisabled()
+
+    // a new slide is only previewed
+    await slides().nth(1).click()
+    await expect(preview()).toContainText("second slide text")
+    await delay(1_000)
+    await expect(live()).toContainText("first slide text")
+    await expect(live()).not.toContainText("second slide text")
+    await screenshot("staged")
+
+    await goLive().click()
+    await expect(live()).toContainText("second slide text")
+    await expect(live()).not.toContainText("first slide text")
+    await expect(goLive()).toBeDisabled()
+
+    // Enter sends the previewed slide
+    await slides().nth(0).click()
+    await expect(preview()).toContainText("first slide text")
+    await main.keyboard.press("Enter")
+    await expect(live()).toContainText("first slide text")
+
+    // the arrow keys still control what's live, and leave the preview alone
+    await slides().nth(0).click()
+    await main.keyboard.press("ArrowRight")
+    await expect(live()).toContainText("second slide text")
+    await expect(preview()).toContainText("first slide text")
+
+    // edit the live slide
+    await main.keyboard.press("ArrowLeft")
+    await expect(live()).toContainText("first slide text")
+    await main.locator(".top").getByText("Edit", { exact: true }).click()
+    await expect(goLive()).toHaveText(/update live/i)
+    await main.locator(".editItem .edit").first().click()
+    await main.keyboard.press("End")
+    await main.keyboard.type(" EDITED")
+    await expect(preview()).toContainText("first slide text EDITED")
+    await delay(1_000)
+    await expect(live()).not.toContainText("EDITED")
+    await screenshot("edit")
+
+    await goLive().click()
+    await expect(live()).toContainText("first slide text EDITED")
+
+    // service mode
+    await main.locator(".top").getByText("Show", { exact: true }).click()
+    await main.locator('.top button[data-title*="volunteers"]').click()
+    await expect(main.getByText("Exit service mode")).toBeVisible()
+    await slides().nth(1).click()
+    await expect(preview()).toContainText("second slide text")
+    await delay(1_000)
+    await expect(live()).toContainText("first slide text EDITED")
+    await screenshot("service_mode")
+    await goLive().click()
+    await expect(live()).toContainText("second slide text")
+
+    // turned off: straight to the output again
+    await main.getByText("Preview first").click()
+    await expect(preview()).toHaveCount(0)
+    await slides().nth(0).click()
+    await expect(live()).toContainText("first slide text EDITED")
+})

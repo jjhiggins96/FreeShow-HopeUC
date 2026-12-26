@@ -20,6 +20,7 @@
     import { setOutput } from "../helpers/output"
     import { loadShows } from "../helpers/setShow"
     import { getLayoutRef } from "../helpers/show"
+    import { previewMode, stageShowSlide } from "../output/preview/slidePreview"
     import { updateOut } from "../helpers/showActions"
     import T from "../helpers/T.svelte"
     import Button from "../inputs/Button.svelte"
@@ -209,6 +210,11 @@
                 let layoutRef = getLayoutRef(showId)
                 let firstEnabledIndex = layoutRef.findIndex((a) => !a.data.disabled)
                 if (firstEnabledIndex === -1) return
+
+                if ($previewMode) {
+                    stageShowSlide(showId, $showsCache[showId].settings.activeLayout, firstEnabledIndex)
+                    return
+                }
 
                 updateOut("active", firstEnabledIndex, layoutRef)
                 setOutput("slide", { id: showId, layout: $showsCache[showId].settings.activeLayout, index: firstEnabledIndex })

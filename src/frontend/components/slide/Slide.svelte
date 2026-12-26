@@ -37,6 +37,7 @@
     export let output: { color: string; line: number; maxLines: number; cached: boolean; clickRevealed?: boolean } | null = null
     export let active = false
     export let focused = false
+    export let staged = false
     export let list = false
     export let endIndex: null | number = null
     export let icons = false
@@ -273,7 +274,7 @@
     $: highlightColor = $slideDeleteHighlight?.color || "#ff5454"
 </script>
 
-<div class="main" class:active class:focused style="{output?.color ? 'outline: 2px solid ' + getOutputColor(output.color) + ';' : ''}width: {viewMode === 'grid' || viewMode === 'simple' || viewMode === 'groups' || viewMode === 'grouped' || noQuickEdit ? 100 / columns : 100}%;">
+<div class="main" class:active class:focused class:staged style="{output?.color ? 'outline: 2px solid ' + getOutputColor(output.color) + ';' : ''}width: {viewMode === 'grid' || viewMode === 'simple' || viewMode === 'groups' || viewMode === 'grouped' || noQuickEdit ? 100 / columns : 100}%;">
     <!-- group box -->
     {#if $fullColors}
         <div class="group_box" style="background-color: {color};" />
@@ -548,6 +549,16 @@
         outline-offset: -1px;
         /* this z-index causes the button title to show behind! */
         /* z-index: 2; */
+    }
+
+    /* waiting in the preview (inside of the "active" outline, as a slide can be both) */
+    .main.staged::after {
+        content: "";
+        position: absolute;
+        inset: 2px;
+        border: 3px dashed #2fb457;
+        pointer-events: none;
+        z-index: 3;
     }
 
     .group_box {
