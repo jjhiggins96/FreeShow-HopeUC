@@ -3,7 +3,6 @@
     import { calendarOpen, dictionary, settingsTab } from "../../stores"
     import { translateText } from "../../utils/language"
     import Content from "../drawer/Content.svelte"
-    import Info from "../drawer/info/Info.svelte"
     import Navigation from "../drawer/Navigation.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
 
@@ -24,9 +23,8 @@
     </div>
 
     <div class="content">
-        <div class="side left"><Navigation id="calendar" /></div>
+        <div class="side"><Navigation id="calendar" /></div>
         <Content id="calendar" bind:searchValue bind:firstMatch />
-        <div class="side"><Info id="calendar" /></div>
     </div>
 </div>
 
@@ -79,13 +77,8 @@
         position: relative;
         display: flex;
         flex-direction: column;
-        width: 230px;
+        width: 190px;
         overflow: hidden;
-        border-inline-start: 1px solid var(--primary-lighter);
-    }
-    .side.left {
-        width: 170px;
-        border-inline-start: none;
         border-inline-end: 1px solid var(--primary-lighter);
     }
 </style>

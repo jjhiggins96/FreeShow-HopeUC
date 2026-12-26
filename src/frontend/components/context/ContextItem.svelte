@@ -17,7 +17,6 @@
         effects,
         effectsLibrary,
         events,
-        forceClock,
         globalTags,
         livePrepare,
         media,
@@ -399,9 +398,6 @@
         place_under_slide: () => {
             let id = $selected.data[0]
             if ($overlays[id]?.placeUnderSlide || $effects[id]?.placeUnderSlide) enabled = true
-        },
-        toggle_clock: () => {
-            if ($forceClock) enabled = true
         },
         recording: () => {
             const previewElem = contextElem?.closest?.(".outputPreview") as HTMLElement | null

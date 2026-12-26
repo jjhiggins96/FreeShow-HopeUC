@@ -55,6 +55,7 @@
 <div class="main">
     {#each activeTabs as tab}
         <Button id="button" on:click={() => openTab(tab)} active={$settingsTab === tab} bold={false}>
+            {#if tab === "looks"}<span class="sub" />{/if}
             <Icon id={tab} right white={$settingsTab === tab} />
             <p style="margin: 5px;"><T id="settings.{tab}" /></p>
         </Button>
@@ -72,6 +73,12 @@
     .main :global(#button) {
         padding: 0.3em 0.8em;
         width: 100%;
+    }
+
+    /* placed under Screens */
+    .sub {
+        width: 18px;
+        flex-shrink: 0;
     }
 
     .main :global(button:nth-child(even)) {

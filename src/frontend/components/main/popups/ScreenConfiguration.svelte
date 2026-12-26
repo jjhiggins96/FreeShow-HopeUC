@@ -1,18 +1,18 @@
 <script lang="ts">
     import type { Display } from "electron"
-    import { onMount } from "svelte"
+    import { onMount, tick } from "svelte"
+    import { uid } from "uid"
     import { OUTPUT } from "../../../../types/Channels"
     import { Main } from "../../../../types/IPC/Main"
     import type { Output } from "../../../../types/Output"
     import { requestMain } from "../../../IPC/main"
     import { activePopup, currentOutputSettings, outputs, outputState, stageShows, toggleOutputEnabled } from "../../../stores"
-    import { newToast } from "../../../utils/common"
     import { translateText } from "../../../utils/language"
     import { send } from "../../../utils/request"
     import { keysToID, sortByName } from "../../helpers/array"
     import { deleteAction } from "../../helpers/clipboard"
     import Icon from "../../helpers/Icon.svelte"
-    import { addOutput, enableStageOutput, toggleOutputs } from "../../helpers/output"
+    import { addOutput, toggleOutputs } from "../../helpers/output"
     import T from "../../helpers/T.svelte"
     import InputRow from "../../input/InputRow.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
@@ -53,14 +53,14 @@
     $: positionLocked = !!screen?.boundsLocked || !!screen?.forcedResolution?.width
 
     const isSameBounds = (a: any, b: any) => ["x", "y", "width", "height"].every((key) => a?.[key] === b?.[key])
+    const CUSTOM = "custom"
     // the display can be stored, while the screen has been moved since
-    $: currentDisplay = displays.find((a) => isSameBounds(a.bounds, screen?.bounds))?.id.toString() || ""
+    $: currentDisplay = displays.find((a) => isSameBounds(a.bounds, screen?.bounds))?.id.toString() || CUSTOM
 
-    $: displayOptions = [...displays.map((a, i) => ({ value: a.id.toString(), label: a.label || `${translateText("screen_configuration.display")} ${i + 1}`, data: `${a.bounds.width} x ${a.bounds.height}${a.internal ? ` (${translateText("screen_configuration.built_in")})` : ""}` })), ...(currentDisplay ? [] : [{ value: "", label: translateText("screen_configuration.no_output") }])]
+    $: displayOptions = [...displays.map((a, i) => ({ value: a.id.toString(), label: a.label || `${translateText("screen_configuration.display")} ${i + 1}`, data: `${a.bounds.width} x ${a.bounds.height}${a.internal ? ` (${translateText("screen_configuration.built_in")})` : ""}` })), ...(currentDisplay !== CUSTOM ? [] : [{ value: CUSTOM, label: translateText("screen_configuration.no_output") }])]
     $: layoutOptions = sortByName(keysToID($stageShows)).map((a) => ({ value: a.id, label: a.name }))
 
-    function update(values: Partial<Output>) {
-        const id = selectedId
+    function update(values: Partial<Output>, id = selectedId) {
         outputs.update((a) => {
             if (a[id]) a[id] = { ...a[id], ...values }
             return a
@@ -112,9 +112,15 @@
         return displays.find((a) => !isAppDisplay(a) && !used.some((output) => isSameBounds(output.bounds, a.bounds)))
     }
 
+    let message = ""
+    $: if (selectedId) message = ""
+
     function add(group: ScreenGroup) {
         const layouts = sortByName(keysToID($stageShows))
-        if (group === "stage" && !layouts.length) return newToast("screen_configuration.no_layouts")
+        if (group === "stage" && !layouts.length) {
+            message = "screen_configuration.no_layouts"
+            return
+        }
 
         const display = getFreeDisplay()
         const { x, y, width, height } = display?.bounds || { x: 0, y: 0, width: 1920, height: 1080 }
@@ -124,18 +130,22 @@
 
         let id = ""
         if (group === "stage") {
-            id = enableStageOutput({ stageOutput: layouts[0].id, name: layouts[0].name, ...position, enabled: false })
+            id = uid()
+            outputs.update((a) => ({ ...a, [id]: { enabled: false, active: true, name: layouts[0].name || translateText("screen_configuration.stage"), color: "#555555", stageOutput: layouts[0].id, ...position } }))
         } else {
             const style = groups[0].list[0]?.style
             id = addOutput(false, style, false, translateText("screen_configuration.audience"))
         }
 
         currentOutputSettings.set(id)
-        update(position)
-
         // it would cover the app if there is nowhere else to show it
-        if (!display) return newToast("screen_configuration.no_free_display")
-        update({ enabled: true })
+        update({ ...position, enabled: !!display }, id)
+        if (!display) {
+            // after the selected screen has changed
+            tick().then(() => (message = "screen_configuration.no_free_display"))
+            return
+        }
+
         send(OUTPUT, ["CREATE"], { ...$outputs[id], id })
         if (showNow) toggleOutputs([id], { state: true })
     }
@@ -189,6 +199,9 @@
                 {/key}
             </div>
 
+            {#if message}
+                <Tip value={message} bottom={10} />
+            {/if}
             {#if positionLocked}
                 <Tip value="screen_configuration.locked" bottom={10} />
             {/if}
@@ -256,7 +269,7 @@
         font-weight: bold;
     }
     .header :global(.togglefield) {
-        width: 70px;
+        width: 56px;
         flex: none;
         border: none;
         background-color: transparent;

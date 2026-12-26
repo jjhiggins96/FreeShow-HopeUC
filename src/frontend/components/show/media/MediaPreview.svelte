@@ -6,6 +6,7 @@
     import Image from "../../drawer/media/Image.svelte"
     import Icon from "../../helpers/Icon.svelte"
     import { getMedia, getMediaLayerType, getMediaStyle } from "../../helpers/media"
+    import { getOutputLayers } from "../../helpers/looks"
     import { getActiveOutputs, getCurrentStyle, setOutput } from "../../helpers/output"
     import FloatingBadge from "../../input/FloatingBadge.svelte"
     import HoverButton from "../../inputs/HoverButton.svelte"
@@ -51,8 +52,7 @@
     $: layerType = getMediaLayerType(mediaPath, mediaStyle)
     $: isStandalone = layerType !== "background"
     $: hasOutputWithoutBackground = getActiveOutputs($outputs, true, true, true).some((id) => {
-        const layers = $styles[$outputs[id]?.style || ""]?.layers
-        return Array.isArray(layers) && !layers.includes("background")
+        return !getOutputLayers($outputs[id], $styles[$outputs[id]?.style || ""]).includes("background")
     })
 
     $: mediaStyleString = `width: 100%;height: 100%;object-fit: ${mediaStyle.fit === "blur" ? "contain" : mediaStyle.fit || "contain"};object-position: ${mediaStyle.fit === "cover" ? mediaStyle.fitOptions?.fitPosition || "center" : "center"};filter: ${mediaStyle.filter || ""};transform: scale(${mediaStyle.flipped ? "-1" : "1"}, ${mediaStyle.flippedY ? "-1" : "1"});mix-blend-mode: ${mediaStyle.blend || "normal"};`

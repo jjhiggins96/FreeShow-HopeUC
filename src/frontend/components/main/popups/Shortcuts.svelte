@@ -3,8 +3,9 @@
     import { translateText } from "../../../utils/language"
     import HRule from "../../input/HRule.svelte"
 
-    const ctrl = $os.platform === "darwin" ? "cmd" : "ctrl"
-    const alt = $os.platform === "darwin" ? "option" : "alt"
+    const isMac = $os.platform === "darwin"
+    const ctrl = isMac ? "cmd" : "ctrl"
+    const alt = isMac ? "option" : "alt"
 
     const shortcuts = {
         "actions.selectAll": `${ctrl} + a`,
@@ -79,13 +80,14 @@
 
         // arrow keys, space, tabs, enter, ...
         "actions.change_tab": "num",
-        "actions.change_drawer_tab": `${ctrl} + num`,
+        // these keys are for the screens & project items on macOS (menuBarShortcuts.ts)
+        ...(isMac ? {} : { "actions.change_drawer_tab": `${ctrl} + num` }),
         "actions.change_slide": "← / →",
         // "preview._next_slide": "→ / PgDn", // space / f5
         // "preview._previous_slide": "← / PgUp",
         "actions.change_project_item": "↑ / ↓",
         "actions.change_drawer_item": `${ctrl} + ← / →`,
-        "actions.change_drawer_category": `${ctrl} + ↑ / ↓`,
+        ...(isMac ? {} : { "actions.change_drawer_category": `${ctrl} + ↑ / ↓` }),
 
         "tabs.search_tip": "SEPARATOR",
 

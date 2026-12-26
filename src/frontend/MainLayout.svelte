@@ -21,7 +21,7 @@
     import StageLayouts from "./components/stage/StageLayouts.svelte"
     import Resizeable from "./components/system/Resizeable.svelte"
     import Timeline from "./components/timeline/Timeline.svelte"
-    import { activeEdit, activePage, activeProfile, activeProject, activeShow, activeStage, ai, currentWindow, editMode, focusMode, loaded, openScripture, os, projectView, resized, showChangeProfileMenu, showsCache, special } from "./stores"
+    import { activeEdit, activePage, activeProfile, activeProject, activeShow, activeStage, ai, calendarOpen, currentWindow, editMode, focusMode, loaded, openScripture, os, projectView, resized, showChangeProfileMenu, showsCache, special } from "./stores"
     import { DEFAULT_WIDTH } from "./utils/common"
 
     initServiceMode()
@@ -83,7 +83,11 @@
             {:else if page === "draw"}
                 <LazyLoad component={() => import("./components/draw/Slide.svelte")} show={page === "draw"} />
             {:else if page === "settings"}
-                <LazyLoad component={() => import("./components/settings/Settings.svelte")} show={page === "settings"} />
+                {#if $calendarOpen}
+                    <LazyLoad component={() => import("./components/settings/SettingsCalendar.svelte")} show={$calendarOpen} />
+                {:else}
+                    <LazyLoad component={() => import("./components/settings/Settings.svelte")} show={page === "settings"} />
+                {/if}
             {:else if page === "scripture"}
                 <LazyLoad component={() => import("./components/drawer/bible/BiblesPage.svelte")} show={page === "scripture"} />
             {:else if page === "stage"}
@@ -118,13 +122,17 @@
                         {/if}
                     {/if}
                 {:else if page === "scripture"}
-                    <div class="scriptureInfo border">
+                    <div class="drawerInfo border">
                         <DrawerInfo id="scripture" />
                     </div>
                 {:else if page === "draw"}
                     <LazyLoad component={() => import("./components/draw/DrawSettings.svelte")} show={page === "draw"} />
                 {:else if page === "stage" && $activeStage.id}
                     <LazyLoad component={() => import("./components/stage/StageTools.svelte")} show={page === "stage" && !!$activeStage.id} />
+                {:else if page === "settings" && $calendarOpen}
+                    <div class="drawerInfo border">
+                        <DrawerInfo id="calendar" />
+                    </div>
                 {:else if page === "settings"}
                     <LazyLoad component={() => import("./components/settings/SettingsTools.svelte")} show={page === "settings"} />
                 {/if}
@@ -196,7 +204,7 @@
         justify-content: space-between;
         overflow: hidden;
     }
-    .scriptureInfo {
+    .drawerInfo {
         position: relative;
         display: flex;
         flex-direction: column;

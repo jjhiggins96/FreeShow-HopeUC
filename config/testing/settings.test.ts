@@ -69,7 +69,7 @@ test.afterAll(async () => {
 })
 
 test("Lists the settings pages", async () => {
-    await expect(main.locator(".main > button#button")).toHaveText(["General", "Screens", "Styles", "Audio", "Connection", "Storage", "Profiles", "Other"])
+    await expect(main.locator(".main > button#button")).toHaveText(["General", "Screens", "Looks", "Styles", "Audio", "Connection", "Storage", "Profiles", "Other"])
 
     await tab("Screens").click()
     await expect(main.locator("h2", { hasText: "Screens" })).toBeVisible()
@@ -85,6 +85,32 @@ test("The update button is in General only", async () => {
     await tab("General").click()
     await expect(main.getByText("Get the latest update")).toBeVisible()
     await screenshot("general")
+})
+
+test("The calendar opens from General", async () => {
+    const calendar = main.locator(".settingsCalendar")
+    await tab("General").click()
+    await main.getByText("Open the calendar").click()
+    await expect(calendar.locator(".day.today")).toBeVisible()
+
+    // add an event
+    await calendar.getByText("New calendar event").click()
+    await main.locator(".popup input").first().fill("Christmas service")
+    await main.locator(".popup button", { hasText: "Create" }).click()
+    await expect(main.locator(".popup")).toHaveCount(0)
+    await expect(calendar.locator(".day.today")).toContainText("Christmas service")
+    await screenshot("calendar")
+
+    // scheduled actions
+    await calendar.getByText("Schedule action").first().click()
+    await expect(calendar.locator(".day.today")).not.toContainText("Christmas service")
+    await calendar.locator(".side").getByText("Calendar", { exact: true }).click()
+    await expect(calendar.locator(".day.today")).toContainText("Christmas service")
+
+    // another page closes it
+    await tab("General").click()
+    await expect(calendar).toHaveCount(0)
+    await expect(themeDropdown()).toBeVisible()
 })
 
 test("Changes theme from the dropdown", async () => {

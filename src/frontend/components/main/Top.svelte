@@ -7,11 +7,13 @@
     import { DEFAULT_DISPLAY_NAME } from "../../utils/SocketHelper"
     import Icon from "../helpers/Icon.svelte"
     import { toggleOutputs } from "../helpers/output"
+    import { dateToString } from "../helpers/time"
     import T from "../helpers/T.svelte"
     import Button from "../inputs/Button.svelte"
     import TopButton from "../inputs/TopButton.svelte"
     import { settingsDisabled } from "../settings/openSettings"
     import MaterialButton from "../inputs/MaterialButton.svelte"
+    import Clock from "../system/Clock.svelte"
     import ServiceModeBar from "./ServiceModeBar.svelte"
     import { enterServiceMode, serviceMode } from "./serviceMode"
 
@@ -57,6 +59,9 @@
         settingsTab.set("display_settings")
         activePage.set("settings")
     }
+
+    // date shown when hovering the clock
+    let now = new Date()
 
     // disabled tabs
 
@@ -121,7 +126,7 @@
             {/if}
         </span>
     {/if}
-    <span style="width: var(--navigation-width);justify-content: flex-end;">
+    <span style="min-width: var(--navigation-width);justify-content: flex-end;">
         {#if !$serviceMode}
             <MaterialButton style="border-radius: 0;" title="service_mode.enter_tip" on:click={enterServiceMode}>
                 <Icon id="lock" size={1.3} white />
@@ -150,26 +155,31 @@
                 </div>
             {/if}
         </MaterialButton> -->
-        <Button id="output_window_button" title={translateText(`menu.${$outputDisplay ? (confirm ? "again_confirm" : "_title_display_stop") : "_title_display"} [Ctrl+O]`, $dictionary)} style={$outputDisplay || disableClick ? "" : "border-bottom: 2px solid var(--secondary);"} on:click={toggleOutput} class="context #output display {$outputDisplay ? 'on' : 'off'}" red={$outputDisplay} disabled={noPhysicalOutputWindows}>
-            {#if $outputDisplay}
-                {#if confirm}
-                    <Icon id="close" size={1.6} white />
+        <div class="outputButton">
+            <Button id="output_window_button" title={translateText(`menu.${$outputDisplay ? (confirm ? "again_confirm" : "_title_display_stop") : "_title_display"} [Ctrl+O]`, $dictionary)} style={$outputDisplay || disableClick ? "" : "border-bottom: 2px solid var(--secondary);"} on:click={toggleOutput} class="context #output display {$outputDisplay ? 'on' : 'off'}" red={$outputDisplay} disabled={noPhysicalOutputWindows}>
+                {#if $outputDisplay}
+                    {#if confirm}
+                        <Icon id="close" size={1.6} white />
+                    {:else}
+                        <Icon id="cancelDisplay" size={1.6} white />
+                    {/if}
                 {:else}
-                    <Icon id="cancelDisplay" size={1.6} white />
+                    <Icon id="outputs" size={1.6} white />
                 {/if}
-            {:else}
-                <Icon id="outputs" size={1.6} white />
-            {/if}
 
-            {#if $outputDisplay && confirm}
-                <div class="click_again" transition:slide>
-                    <T id="menu.again_confirm" />
-                </div>
+                {#if $outputDisplay && confirm}
+                    <div class="click_again" transition:slide>
+                        <T id="menu.again_confirm" />
+                    </div>
+                {/if}
+            </Button>
+            {#if !$outputDisplay && !physicalOutputWindows.length}
+                <div data-title={translateText("No 'physical' outputs available!")} style="position: absolute;top: 0;inset-inline-end: 0;height: 100%;width: 60px;" role="none" on:click={openOutputSettings} />
             {/if}
-        </Button>
-        {#if !$outputDisplay && !physicalOutputWindows.length}
-            <div data-title={translateText("No 'physical' outputs available!")} style="position: absolute;top: 0;inset-inline-end: 0;height: 100%;width: 60px;" role="none" on:click={openOutputSettings} />
-        {/if}
+        </div>
+        <div class="clock" data-testid="top_clock" data-title={dateToString(now)} role="none" on:mouseenter={() => (now = new Date())}>
+            <Clock style={false} />
+        </div>
     </span>
 </div>
 
@@ -197,6 +207,23 @@
 
     .top.drag :global(button) {
         -webkit-app-region: no-drag;
+    }
+
+    .outputButton {
+        position: relative;
+        display: flex;
+    }
+
+    .clock {
+        display: flex;
+        align-items: center;
+        flex-shrink: 0;
+        padding: 0 12px;
+
+        font-size: 0.95em;
+        font-weight: bold;
+        font-variant-numeric: tabular-nums;
+        color: var(--text);
     }
 
     /* .dragZone {

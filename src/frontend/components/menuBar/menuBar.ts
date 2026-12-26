@@ -3,8 +3,9 @@ import { Main } from "../../../types/IPC/Main"
 import type { MenuBarState } from "../../../types/Main"
 import type { TopViews } from "../../../types/Tabs"
 import { sendMain } from "../../IPC/main"
-import { activeEdit, activePage, activePopup, activeProfile, activeShow, activeStage, guideActive, os, outputs, outputState, popupData, profiles, resized, shows, special, stageShows } from "../../stores"
+import { activeEdit, activePage, activePopup, activeProfile, activeShow, activeStage, dictionary, guideActive, os, outputs, outputState, popupData, profiles, resized, shows, special, stageShows } from "../../stores"
 import { DEFAULT_WIDTH, newToast, triggerFunction } from "../../utils/common"
+import { translateText } from "../../utils/language"
 import { getAccess } from "../../utils/profile"
 import { getNormalizedKey, shouldOpenReplace } from "../../utils/shortcuts"
 import { isTypingTarget } from "../../utils/shortcutsHelper"
@@ -12,6 +13,8 @@ import { menuClick } from "../context/menuClick"
 import { openDrawer } from "../edit/scripts/edit"
 import { keysToID, sortByName } from "../helpers/array"
 import { history } from "../helpers/history"
+import { DEFAULT_LOOK } from "../helpers/looks"
+import { activeLook, looks, setLook } from "../helpers/looksStore"
 import { changeStageOutputLayout, toggleOutputs } from "../helpers/output"
 import { OutputHelper } from "../helpers/OutputHelper"
 import { selectProjectShow } from "../helpers/showActions"
@@ -93,6 +96,8 @@ const actions: { [id: string]: MenuBarAction } = {
     media_browser: { run: () => openDrawer("media") },
 
     // screens
+    look: { run: (id) => setLook(id), service: true },
+    edit_looks: { run: () => openSettings("looks") },
     toggle_audience: { run: () => toggleScreens("audience"), service: true },
     toggle_stage: { run: () => toggleScreens("stage"), service: true },
     stage_layout: { run: (outputId, stageLayoutId) => changeStageOutputLayout({ outputId, stageLayoutId }) },
@@ -232,7 +237,9 @@ function getState(): MenuBarState {
         stageOn: areScreensOn("stage"),
         previewFirst: !!get(special).previewMode,
         stageScreens: sortByName(keysToID(get(outputs)).filter((a) => a.enabled && a.stageOutput)).map((a) => ({ id: a.id, name: name(a), layout: a.stageOutput! })),
-        stageLayouts: sortByName(keysToID(get(stageShows))).map((a) => ({ id: a.id, name: name(a) }))
+        stageLayouts: sortByName(keysToID(get(stageShows))).map((a) => ({ id: a.id, name: name(a) })),
+        looks: [{ id: DEFAULT_LOOK, name: translateText("looks.default") }, ...sortByName(keysToID(get(looks))).map((a) => ({ id: a.id, name: name(a) }))],
+        activeLook: get(activeLook)
     }
 }
 
@@ -260,5 +267,5 @@ export function initMenuBar() {
         }, 200)
     }
 
-    ;[os, outputs, outputState, special, stageShows].forEach((store: any) => store.subscribe(update))
+    ;[dictionary, os, outputs, outputState, special, stageShows].forEach((store: any) => store.subscribe(update))
 }

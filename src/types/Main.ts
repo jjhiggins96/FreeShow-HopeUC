@@ -541,4 +541,6 @@ export interface MenuBarState {
     /** stage screens, and the layout shown on each */
     stageScreens: { id: string; name: string; layout: string }[]
     stageLayouts: { id: string; name: string }[]
+    looks: { id: string; name: string }[]
+    activeLook: string
 }

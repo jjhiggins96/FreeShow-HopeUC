@@ -65,6 +65,7 @@ import { getItemText, getSlideText } from "../edit/scripts/textStyle"
 import type { EditInput } from "../edit/values/boxes"
 import { VideoPlayer } from "../media/video/videoPlayer"
 import { clearBackground, clearSlide } from "../output/clear"
+import { getOutputLayers } from "./looks"
 import { areObjectsEqual, clone, keysToID, removeDuplicates, sortByName, sortObject } from "./array"
 import { getExtension, getFileName, getMediaLayerType, getMediaType, removeExtension } from "./media"
 import { createDestination, hasStreamableDestination } from "./rtmpDestinations"
@@ -738,10 +739,7 @@ export function getFirstOutputIdWithBackground(outputIds: string[] = [], _update
             if (!output || output.stageOutput) return false
 
             const style = get(styles)[output.style || ""]
-            let layers = style?.layers
-            if (!Array.isArray(layers)) layers = ["background"]
-
-            return layers.includes("background")
+            return getOutputLayers(output, style).includes("background")
         }) || null
     )
 }

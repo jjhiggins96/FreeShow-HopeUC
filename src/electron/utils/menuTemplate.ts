@@ -9,7 +9,7 @@ import { openURL } from "../IPC/responsesMain"
 // runs the actions in menuBar.ts
 const mc = (id: string) => sendToMain(ToMain.MENU, id)
 
-const EMPTY_STATE: MenuBarState = { audienceOn: false, stageOn: false, previewFirst: false, stageScreens: [], stageLayouts: [] }
+const EMPTY_STATE: MenuBarState = { audienceOn: false, stageOn: false, previewFirst: false, stageScreens: [], stageLayouts: [], looks: [], activeLook: "" }
 
 export function template(strings: Dictionary, state: MenuBarState = EMPTY_STATE): any {
     return isMac ? macTemplate(strings, state) : defaultTemplate(strings)
@@ -121,12 +121,16 @@ function macTemplate(strings: Dictionary, state: MenuBarState) {
         submenu: state.stageLayouts.map((layout) => item(`stage_layout:${screen.id}:${layout.id}`, plain(layout.name), "", { type: "checkbox", checked: layout.id === screen.layout }))
     }))
 
+    const activeLook = state.looks.find((a) => a.id === state.activeLook)
+    const lookItems = !activeLook ? [] : [{ label: plain(`${text("live_look", "Live")}: ${activeLook.name}`), submenu: state.looks.map((look) => item(`look:${look.id}`, plain(look.name), "", { type: "checkbox", checked: look.id === activeLook.id })) }]
+
     const screensMenu = {
         label: text("screens", "Screens"),
         submenu: [
             { label: text("audience", "Audience"), enabled: false },
             state.audienceOn ? item("toggle_audience", text("disable_audience", "Disable Audience Screens"), "Cmd+1") : item("toggle_audience", text("enable_audience", "Enable Audience Screens"), "Cmd+1"),
-            // LOOKS: "Live: <look>" & "Edit Looks…" goes here
+            ...lookItems,
+            item("edit_looks", text("edit_looks", "Edit Looks…")),
             separator,
             { label: text("stage", "Stage"), enabled: false },
             { ...(state.stageOn ? item("toggle_stage", text("disable_stage", "Disable Stage Screens"), "Cmd+2") : item("toggle_stage", text("enable_stage", "Enable Stage Screens"), "Cmd+2")), enabled: !!stageItems.length },

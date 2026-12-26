@@ -10,6 +10,8 @@
     import { translateText } from "../../utils/language"
     import { obsGetScenes } from "../../utils/obsTalk"
     import MetronomeInputs from "../drawer/audio/MetronomeInputs.svelte"
+    import { DEFAULT_LOOK } from "../helpers/looks"
+    import { looks } from "../helpers/looksStore"
     import T from "../helpers/T.svelte"
     import { keysToID, sortByName } from "../helpers/array"
     import MaterialButton from "../inputs/MaterialButton.svelte"
@@ -125,6 +127,7 @@
         start_audio_effect: () => $effectsLibrary.map((a) => ({ value: a.path, label: a.name })),
         id_select_output_style: () => [{ value: null, label: "—" }, ...convertToOptions($styles)],
         change_output_style: () => convertToOptions($styles),
+        change_look: () => [{ value: DEFAULT_LOOK, label: translateText("looks.default") }, ...convertToOptions($looks)],
         id_start_timer: () => convertToOptions($timers),
         variable: () => convertToOptions($variables), // .map((a) => ({...a, type: $variables[a.id]?.type}))
         // remove actions that is set to run this action to prevent loops

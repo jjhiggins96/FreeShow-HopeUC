@@ -47,7 +47,6 @@ import {
     eventEdit,
     events,
     focusMode,
-    forceClock,
     guideActive,
     interactions,
     livePrepare,
@@ -881,9 +880,6 @@ const clickActions = {
 
             history({ id: "UPDATE", newData: { key: "archived", data: !project.archived }, oldData: { id }, location: { page: "show", id: "project_key" } })
         })
-    },
-    toggle_clock: () => {
-        forceClock.set(!get(forceClock))
     },
 
     // output
