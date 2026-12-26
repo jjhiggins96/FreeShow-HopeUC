@@ -17,7 +17,7 @@
     // }
 </script>
 
-{#if Object.values($themes).length < 11}
+{#if Object.values($themes).length < Object.keys(defaultThemes).length}
     <MaterialButton title="settings.reset_themes" icon="reset" on:click={resetThemes} />
 {/if}
 <!-- <MaterialButton title="actions.import" icon="import" on:click={importTheme} /> -->
