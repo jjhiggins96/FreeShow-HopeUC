@@ -321,7 +321,7 @@
         "unknown_title": "Unknown Title",
         "unknown_album": "Unknown Album"
     },
-    "themes": {
+    "theming": {
         "theme": "Theme",
         "edit": "Edit theme",
         "choose": "Choose theme",

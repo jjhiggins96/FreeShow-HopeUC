@@ -62,7 +62,7 @@
 
 {#if enableStylePreview}
     <!-- Output has a style template. -->
-    <p><b>{translateText("themes.screen_theme")}:</b> {translateText(`settings.override${isScripture ? "_scripture" : ""}_with_template`)}</p>
+    <p><b>{translateText("theming.screen_theme")}:</b> {translateText(`settings.override${isScripture ? "_scripture" : ""}_with_template`)}</p>
 
     <div class="flex">
         <MaterialButton style="flex: 1;" variant="outlined" title="menu.edit: {$templates[outputStyleTemplate]?.name || ''}" on:click={() => editTemplate(outputStyleTemplate)}>
@@ -70,9 +70,9 @@
             <p>{translateText("menu.edit")}: <b>{$templates[outputStyleTemplate]?.name || ""}</b></p>
         </MaterialButton>
 
-        <MaterialButton style="flex: 1;" variant="outlined" title="themes.screen_theme: {$styles[outputStyleId]?.name || ''}" on:click={openStylePage}>
+        <MaterialButton style="flex: 1;" variant="outlined" title="theming.screen_theme: {$styles[outputStyleId]?.name || ''}" on:click={openStylePage}>
             <Icon size={1.1} id="styles" />
-            <p>{translateText("themes.screen_theme")}: <b>{$styles[outputStyleId]?.name || ""}</b></p>
+            <p>{translateText("theming.screen_theme")}: <b>{$styles[outputStyleId]?.name || ""}</b></p>
         </MaterialButton>
     </div>
 {/if}

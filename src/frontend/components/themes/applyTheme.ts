@@ -28,7 +28,7 @@ export function applyTheme(templateId: string, shiftItems = false): boolean {
     const show = get(activeShow)
     const cachedShow = get(showsCache)[show?.id || ""]
     if (!show || (show.type || "show") !== "show" || !cachedShow || !get(templates)[templateId]) {
-        newToast("themes.open_song_first")
+        newToast("theming.open_song_first")
         return false
     }
 

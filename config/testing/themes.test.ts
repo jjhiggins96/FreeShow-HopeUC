@@ -50,7 +50,10 @@ const outputHTML = async () => (await Promise.all(screens().map((w) => w.locator
 
 const menu = () => main.getByTestId("themes_menu")
 const allThemes = () => menu().getByTestId("all_themes").locator(".theme")
-const themeInMenu = (name: string) => allThemes().filter({ has: main.getByText(name, { exact: true }) }).first()
+const themeInMenu = (name: string) =>
+    allThemes()
+        .filter({ has: main.getByText(name, { exact: true }) })
+        .first()
 const slides = () => main.locator(".grid > .main")
 
 test.beforeAll(async () => {
@@ -104,7 +107,9 @@ test("The Themes button opens a menu, and a click uses the theme", async () => {
 })
 
 test("Themes can be used on selected slides only", async () => {
-    await slides().first().click({ modifiers: ["Control"] })
+    await slides()
+        .first()
+        .click({ modifiers: ["Control"] })
     await topTab("Themes").click()
     await expect(menu()).toContainText("on the selected slides")
     await themeInMenu("Header").locator(".card").click()
@@ -133,7 +138,7 @@ test("Themes can be made, edited, renamed and deleted", async () => {
     await expect(themeInMenu("Christmas")).toBeVisible()
 
     await themeInMenu("Christmas").hover()
-    await themeInMenu("Christmas").locator(".edit button").click()
+    await themeInMenu("Christmas").locator(".editButton button").click()
     await expect(menu()).toHaveCount(0)
     await expect(main.locator(".editArea")).toBeVisible()
 
@@ -169,7 +174,12 @@ test("The Themes page has screen themes and slide themes", async () => {
     await expect(list.locator("button.active")).toContainText("Primary")
 
     // a category of slide themes
-    await main.getByTestId("slide_themes_list").getByText("Bibles", { exact: true }).or(main.getByTestId("slide_themes_list").getByText("Scripture", { exact: true })).first().click()
+    await main
+        .getByTestId("slide_themes_list")
+        .getByText("Bibles", { exact: true })
+        .or(main.getByTestId("slide_themes_list").getByText("Scripture", { exact: true }))
+        .first()
+        .click()
     await expect(editor).toHaveCount(0)
     await expect(page).toContainText("Slide themes")
     await expect(page.getByTestId("screen_themes")).toHaveCount(0)

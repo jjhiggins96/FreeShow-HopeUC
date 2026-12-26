@@ -60,8 +60,8 @@
             active: column.shownStyle,
             outputId: column.id,
             screenName: column.name,
-            canRemove: lookId ? !!column.style : !!column.ownStyle,
-            removeLabel: lookId ? "themes.use_own" : "themes.remove",
+            canRemove: lookId ? !!column.style : !!column.shownStyle,
+            removeLabel: lookId ? "theming.use_own" : "theming.remove",
             trigger: (value: { style?: string; template?: string } | null) => {
                 let id = value?.style || ""
                 if (value?.template) id = getThemeFromTemplate(value.template, column.shownStyle)
@@ -123,12 +123,12 @@
                 </thead>
                 <tbody>
                     <tr class="themeRow">
-                        <th scope="row"><T id="themes.theme" /></th>
+                        <th scope="row"><T id="theming.theme" /></th>
                         {#each columns as column (column.id)}
                             {@const theme = $styles[column.shownStyle]}
                             <td>
                                 <div class="themeBox">
-                                    <button class="theme" aria-label="{column.name}: {translateText('themes.choose')}" data-title={translateText("themes.choose")} on:click={() => chooseTheme(column)}>
+                                    <button class="theme" aria-label="{column.name}: {translateText('theming.choose')}" data-title={translateText("theming.choose")} on:click={() => chooseTheme(column)}>
                                         <div class="thumbnail">
                                             {#if column.template}
                                                 <TemplateSlide templateId={column.template} template={$templates[column.template]} preview />
@@ -140,11 +140,11 @@
                                                 <Icon id="theme" size={1.6} white />
                                             {/if}
                                         </div>
-                                        <span>{column.template ? $templates[column.template].name : theme?.name || translateText("themes.choose")}</span>
+                                        <span>{column.template ? $templates[column.template].name : theme?.name || translateText("theming.choose")}</span>
                                         {#if look && !column.style}<small><T id="looks.own_style" /></small>{/if}
                                     </button>
                                     {#if theme}
-                                        <MaterialButton icon="edit" title="themes.edit" on:click={() => editTheme(column)} white />
+                                        <MaterialButton icon="edit" title="theming.edit" on:click={() => editTheme(column)} white />
                                     {/if}
                                 </div>
                             </td>

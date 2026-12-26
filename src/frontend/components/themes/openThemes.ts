@@ -57,7 +57,7 @@ export async function createScreenTheme(skipPopup = false) {
     // screens without a theme use the default values
     if (!Object.keys(get(styles)).length) createStyle("default", GET_DEFAULT_STYLE())
 
-    let style: Styles = { ...GET_DEFAULT_STYLE(), name: getNewName(translateText("themes.screen_theme"), get(styles)) }
+    let style: Styles = { ...GET_DEFAULT_STYLE(), name: getNewName(translateText("theming.screen_theme"), get(styles)) }
     if (type === "live") {
         style = {
             ...style,
@@ -84,7 +84,7 @@ export function createSlideTheme() {
 
     const { items = [], settings = {} } = clone(get(templates).default || {}) as Partial<Template>
     const category = get(drawerTabsData).templates?.activeSubTab || ""
-    const theme = { name: getNewName(translateText("themes.new_name"), get(templates)), color: null, category: get(activePage) === "themes" && get(templateCategories)[category] ? category : null, items, settings }
+    const theme = { name: getNewName(translateText("theming.new_name"), get(templates)), color: null, category: get(activePage) === "themes" && get(templateCategories)[category] ? category : null, items, settings }
 
     const id = uid()
     history({ id: "UPDATE", newData: { data: theme }, oldData: { id }, location: { page: "drawer", id: "template" } })

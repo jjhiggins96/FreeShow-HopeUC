@@ -23,7 +23,7 @@
 <div class="themes">
     {#if !$screenThemesHidden}
         <div class="screenThemes" data-testid="screen_themes_list">
-            <div class="title"><T id="themes.screen_themes" /></div>
+            <div class="title"><T id="theming.screen_themes" /></div>
 
             {#each screenThemes as theme (theme.id)}
                 {@const screens = getScreensWithTheme(theme.id, $outputs)}
@@ -48,7 +48,7 @@
     {#if getAccess("templates").global !== "none"}
         <div class="categories context #category_templates" class:inactive={$editingScreenTheme} data-testid="slide_themes_list" role="none" on:click={(e) => (e.target?.closest?.("button") && $drawerTabsData.templates ? editingScreenTheme.set(false) : null)}>
             <DropArea id="navigation" selectChildren>
-                <div class="title"><T id="themes.slide_themes" /></div>
+                <div class="title"><T id="theming.slide_themes" /></div>
                 <TemplatesTabs />
             </DropArea>
         </div>

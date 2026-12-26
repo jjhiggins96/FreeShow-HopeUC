@@ -11,7 +11,7 @@
 
     // choose what theme a screen has (Looks)
 
-    const { active = "", outputId = "", screenName = "", canRemove = false, removeLabel = "themes.remove", trigger } = $popupData as { active: string; outputId: string; screenName: string; canRemove: boolean; removeLabel: string; trigger: (value: { style?: string; template?: string } | null) => void }
+    const { active = "", outputId = "", screenName = "", canRemove = false, removeLabel = "theming.remove", trigger } = $popupData as { active: string; outputId: string; screenName: string; canRemove: boolean; removeLabel: string; trigger: (value: { style?: string; template?: string } | null) => void }
 
     const activeTemplate = getMadeFrom($styles[active])
 
@@ -37,8 +37,8 @@
 <div class="content">
     <p class="tip"><b>{screenName}</b></p>
 
-    <h3><T id="themes.slide_themes" /></h3>
-    <p class="tip"><T id="themes.choose_slide_theme_tip" /></p>
+    <h3><T id="theming.slide_themes" /></h3>
+    <p class="tip"><T id="theming.choose_slide_theme_tip" /></p>
     <div class="grid" data-testid="choose_slide_theme">
         {#each slideThemes as theme, i (theme.id)}
             <div class="theme">
@@ -52,8 +52,8 @@
     </div>
 
     {#if screenThemes.length}
-        <h3><T id="themes.screen_themes" /></h3>
-        <p class="tip"><T id="themes.screen_themes_tip" /></p>
+        <h3><T id="theming.screen_themes" /></h3>
+        <p class="tip"><T id="theming.screen_themes_tip" /></p>
         <div class="grid" data-testid="choose_screen_theme">
             {#each screenThemes as theme (theme.id)}
                 {@const themeResolution = getResolution(null, null, false, outputId, theme.id)}

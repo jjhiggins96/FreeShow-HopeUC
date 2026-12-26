@@ -14,7 +14,7 @@
     {#each screens as screen (screen.id)}
         {@const used = getOwnStyle(screen) === $activeStyle}
         <MaterialButton variant="outlined" style="padding: 6px 10px;font-size: 0.85em;" icon={used ? "check" : "display_settings"} disabled={used} on:click={() => setOwnTheme(screen.id, $activeStyle)} white>
-            {used ? screen.name : `${translateText("themes.put_on")} ${screen.name}`}
+            {used ? screen.name : `${translateText("theming.put_on")} ${screen.name}`}
         </MaterialButton>
     {/each}
 {/if}

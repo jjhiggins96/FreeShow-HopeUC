@@ -11,7 +11,7 @@
     import Styles from "../settings/tabs/Styles.svelte"
     import StylesButtons from "../settings/tabs/StylesButtons.svelte"
     import SelectElem from "../system/SelectElem.svelte"
-    import { editingScreenTheme, getScreensWithTheme, openScreenTheme, screenThemesHidden } from "./openThemes"
+    import { createScreenTheme, editingScreenTheme, getScreensWithTheme, openScreenTheme, screenThemesHidden } from "./openThemes"
     import ScreenThemePreview from "./ScreenThemePreview.svelte"
 
     // deleted
@@ -33,7 +33,7 @@
 
     <div class="page editing" data-testid="screen_theme">
         <div class="header">
-            <MaterialButton icon="back" title="themes.all" on:click={() => editingScreenTheme.set(false)} />
+            <MaterialButton icon="back" title="theming.all" on:click={() => editingScreenTheme.set(false)} />
             <h2>{$styles[$activeStyle].name || translateText("main.unnamed", $dictionary)}</h2>
             <StylesButtons />
         </div>
@@ -56,9 +56,9 @@
         </div>
 
         <div class="list">
-            {#if showScreenThemes && screenThemes.length}
-                <h3><T id="themes.screen_themes" /></h3>
-                <p class="tip"><T id="themes.screen_themes_tip" /></p>
+            {#if showScreenThemes && (screenThemes.length || !searchValue)}
+                <h3><T id="theming.screen_themes" /></h3>
+                <p class="tip"><T id="theming.screen_themes_tip" /></p>
                 <div class="grid" data-testid="screen_themes">
                     {#each screenThemes as theme (theme.id)}
                         {@const resolution = resolutionOf(theme.id, $styles)}
@@ -68,15 +68,17 @@
                                 <ScreenThemePreview styleId={theme.id} style={theme} {resolution} />
                             </Card>
                         </SelectElem>
+                    {:else}
+                        <MaterialButton variant="outlined" icon="add" on:click={() => createScreenTheme()}><T id="new.style" /></MaterialButton>
                     {/each}
                 </div>
             {/if}
 
             {#if getAccess("templates").global !== "none"}
                 <h3>
-                    <T id="themes.slide_themes" />{#if categoryName}: <T id={categoryName} />{/if}
+                    <T id="theming.slide_themes" />{#if categoryName}: <T id={categoryName} />{/if}
                 </h3>
-                <p class="tip"><T id="themes.slide_themes_tip" /></p>
+                <p class="tip"><T id="theming.slide_themes_tip" /></p>
                 <Templates active={category} {searchValue} />
             {/if}
         </div>

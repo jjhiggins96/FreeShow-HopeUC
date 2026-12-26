@@ -84,12 +84,12 @@
             </div>
 
             <p class="tip">
-                {#if slidesSelected}<T id="themes.apply_selected_tip" />{:else if isShowOpen}<T id="themes.apply_tip" />{:else}<T id="themes.open_song_first" />{/if}
+                {#if slidesSelected}<T id="theming.apply_selected_tip" />{:else if isShowOpen}<T id="theming.apply_tip" />{:else}<T id="theming.open_song_first" />{/if}
             </p>
 
             <div class="scroll">
                 {#if recent.length}
-                    <p class="title"><T id="themes.recent" /></p>
+                    <p class="title"><T id="theming.recent" /></p>
                     <div class="grid" data-testid="recent_themes">
                         {#each recent as theme (theme.id)}
                             <div class="theme">
@@ -114,7 +114,7 @@
                                 </Card>
                             </SelectElem>
                             {#if !readOnly}
-                                <div class="edit"><MaterialButton icon="edit" title="themes.edit" on:click={() => edit(theme.id)} white /></div>
+                                <div class="editButton"><MaterialButton icon="edit" title="theming.edit" on:click={() => edit(theme.id)} white /></div>
                             {/if}
                         </div>
                     {/each}
@@ -122,7 +122,7 @@
             </div>
 
             <div class="footer">
-                <MaterialButton icon="options" style="width: 100%;" on:click={() => openThemes()}><T id="themes.manage" /></MaterialButton>
+                <MaterialButton icon="options" style="width: 100%;" on:click={() => openThemes()}><T id="theming.manage" /></MaterialButton>
             </div>
         </div>
     {/if}
@@ -166,6 +166,8 @@
     }
 
     .tip {
+        flex-shrink: 0;
+        line-height: 1.4;
         padding: 2px 16px 8px;
         font-size: 0.85em;
         white-space: normal;
@@ -199,7 +201,7 @@
         width: 33.33%;
         padding: 3px;
     }
-    .edit {
+    .editButton {
         position: absolute;
         top: 8px;
         right: 8px;
@@ -208,8 +210,8 @@
         background-color: rgb(0 0 0 / 0.6);
         opacity: 0;
     }
-    .theme:hover .edit,
-    .edit:focus-within {
+    .theme:hover .editButton,
+    .editButton:focus-within {
         opacity: 1;
     }
 
