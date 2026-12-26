@@ -4,9 +4,10 @@ extends: config/building/electron-builder.yaml
 
 # own id, so macOS does not mix it up with an installed FreeShow
 appId: com.hopeuc.studio
-artifactName: Hope-UC-Studio-${version}-mac-${arch}.${ext}
+# no version in the name, so the "latest" download link never changes
+artifactName: Hope-UC-Studio-mac-${arch}.${ext}
 
-# never publish, and do not write an update feed (it would point at upstream FreeShow)
+# the workflow publishes, and the app has its own updater (src/electron/utils/updater.ts)
 publish: null
 
 # notarizing needs a paid Apple Developer account

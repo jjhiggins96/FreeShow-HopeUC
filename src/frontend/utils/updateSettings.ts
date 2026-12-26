@@ -320,7 +320,6 @@ const updateList: { [key in SaveListSettings | SaveListSyncedSettings]: any } = 
         setLanguage(v)
     },
     customFonts: (v: any) => customFonts.set(v),
-    // no update check: it looks at upstream FreeShow releases, which would replace this app
     alertUpdates: (v: any) => alertUpdates.set(v !== false),
     autoOutput: (v: any) => autoOutput.set(v),
     maxConnections: (v: any) => maxConnections.set(v),

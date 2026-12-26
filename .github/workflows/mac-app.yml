@@ -1,15 +1,19 @@
 name: Mac app
 
-# Builds an installer to download from the run's page (Actions > Mac app > newest run > Artifacts).
-# Nothing is published.
+# A push to hope-uc-test publishes a new version: the installer to download, and the zip that
+# "Get the latest update" in the app looks for. Pull requests only build and test.
+#
+# Versions count up by themselves: 1.0.0, 1.0.1, 1.0.2...
+# To start a bigger one, such as 1.1.0, set it in package.json.
 on:
     push:
-        branches: [main, hope-uc-test]
+        branches: [hope-uc-test]
     pull_request:
         paths:
             - ".github/workflows/mac-app.yml"
             - "config/building/**"
             - "scripts/**"
+            - "src/electron/utils/updater*"
             - "package-lock.json"
     workflow_dispatch:
 
@@ -18,11 +22,42 @@ permissions:
 
 concurrency:
     group: mac-app-${{ github.ref }}
-    cancel-in-progress: true
+    # never stop halfway through publishing
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+    PUBLISH: ${{ github.event_name == 'push' }}
 
 jobs:
+    version:
+        name: Pick version
+        runs-on: ubuntu-latest
+        outputs:
+            version: ${{ steps.pick.outputs.version }}
+        steps:
+            - name: Check out Git repository
+              uses: actions/checkout@v5
+
+            - name: Pick version
+              id: pick
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  VERSION=$(node -p "require('./package.json').version")
+                  if [ "$PUBLISH" = true ]; then
+                      LATEST=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 100 --json tagName --jq '.[].tagName' | sed -n 's/^v\([0-9]*\.[0-9]*\.[0-9]*\)$/\1/p' | sort -V | tail -1)
+                      if [ -n "$LATEST" ] && [ "$(printf '%s\n' "$VERSION" "$LATEST" | sort -V | tail -1)" = "$LATEST" ]; then
+                          VERSION="${LATEST%.*}.$(( ${LATEST##*.} + 1 ))"
+                      fi
+                  else
+                      VERSION="$VERSION-test.$GITHUB_RUN_NUMBER"
+                  fi
+                  echo "$VERSION"
+                  echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
     build:
         name: ${{ matrix.name }}
+        needs: version
         runs-on: ${{ matrix.os }}
         timeout-minutes: 45
         strategy:
@@ -59,32 +94,35 @@ jobs:
             - name: Build app
               run: npm run build
 
-            # e.g. 1.6.9-build.12, so it is easy to tell which build a computer has
             - name: Package installer
               env:
                   # electron-builder skips signing in pull requests to protect certificates.
                   # There are none here: the signature is ad-hoc, and Apple silicon Macs refuse apps without one.
                   CSC_FOR_PULL_REQUEST: true
               run: |
-                  BASE=$(node -p "require('./package.json').version.split('-')[0]")
                   npx electron-builder --mac dmg --${{ matrix.arch }} --publish never \
                       --config config/building/electron-builder.mac.yaml \
-                      -c.extraMetadata.version="$BASE-build.${{ github.run_number }}" \
+                      -c.extraMetadata.version="${{ needs.version.outputs.version }}" \
                       -c.buildVersion="${{ github.run_number }}"
 
-            - name: Install from the DMG and open it
+            - name: Install from the DMG
               run: |
                   hdiutil attach dist/*.dmg -nobrowse -mountpoint /tmp/dmg
                   cp -R "/tmp/dmg/Hope UC Studio.app" /Applications/
                   hdiutil detach /tmp/dmg
                   codesign --verify --deep --strict --verbose=2 "/Applications/Hope UC Studio.app"
-                  node scripts/macos/smokeTest.js "/Applications/Hope UC Studio.app" "$RUNNER_TEMP/app.png"
+                  ditto -c -k --sequesterRsrc --keepParent "/Applications/Hope UC Studio.app" "dist/Hope-UC-Studio-mac-${{ matrix.arch }}.zip"
+
+            - name: Open the app and update it
+              run: node scripts/macos/smokeTest.js "/Applications/Hope UC Studio.app" "$RUNNER_TEMP/app.png"
 
             - name: Upload installer
               uses: actions/upload-artifact@v4
               with:
                   name: ${{ matrix.artifact }}
-                  path: dist/*.dmg
+                  path: |
+                      dist/*.dmg
+                      dist/*.zip
                   compression-level: 0
                   if-no-files-found: error
 
@@ -95,3 +133,27 @@ jobs:
                   name: screenshot-${{ matrix.arch }}
                   path: ${{ runner.temp }}/app.png
                   if-no-files-found: ignore
+
+    publish:
+        name: Publish
+        needs: [version, build]
+        if: github.event_name == 'push'
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - name: Download installers
+              uses: actions/download-artifact@v5
+              with:
+                  pattern: Hope-UC-Studio-*
+                  path: files
+                  merge-multiple: true
+
+            - name: Publish release
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  VERSION: ${{ needs.version.outputs.version }}
+              run: |
+                  gh release create "v$VERSION" files/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+                      --title "Hope UC Studio $VERSION" \
+                      --notes "Mac with an Apple chip (M1 or newer): **Hope-UC-Studio-mac-arm64.dmg**. Mac with an Intel chip: **Hope-UC-Studio-mac-x64.dmg**. The zip files are for the update button in the app."
