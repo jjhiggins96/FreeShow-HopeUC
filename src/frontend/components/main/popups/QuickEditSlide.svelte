@@ -18,12 +18,13 @@
     const slideId: string = $popupData.slideId || ""
 
     const getItems = (): Item[] => _show(showId).slides([slideId]).get()?.[0]?.items || []
+    const getTop = (item: Item) => parseFloat(item.style?.match(/(?:^|[;\s])top:\s*(-?[\d.]+)/)?.[1] || "0")
     const textboxes = getItems()
         .map((item, index) => ({ item, index }))
         .filter(({ item }) => isTextbox(item))
-        .map(({ item, index }) => ({ index, original: linesToPlainText(item.lines), text: linesToPlainText(item.lines) }))
-        // the last item is the topmost textbox
-        .reverse()
+        .map(({ item, index }) => ({ index, original: linesToPlainText(item.lines), text: linesToPlainText(item.lines), top: getTop(item) }))
+        // same order as they are read on the slide
+        .sort((a, b) => a.top - b.top)
 
     let elem: HTMLElement | undefined
     onMount(() => {
