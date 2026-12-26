@@ -131,9 +131,44 @@ test("Preview slides and edits before they go live", async () => {
     await goLive().click()
     await expect(live()).toContainText("second slide text")
 
+    // quick edit, by double clicking the preview
+    const quickEdit = main.locator(".popup textarea")
+    await slides().nth(0).click()
+    await expect(preview()).toContainText("first slide text EDITED")
+    await preview().dblclick()
+    await expect(quickEdit).toHaveValue("first slide text EDITED")
+    await quickEdit.fill("quick edited")
+    await screenshot("quick_edit")
+    await main.locator(".popup").getByText("Save to preview").click()
+    await expect(quickEdit).toHaveCount(0)
+    await expect(preview()).toContainText("quick edited")
+    await delay(1_000)
+    await expect(live()).toContainText("second slide text")
+    await goLive().click()
+    await expect(live()).toContainText("quick edited")
+
+    // edit the live slide with the button, and update it right away
+    await slides().nth(0).click()
+    await preview().locator(".tools button").first().click()
+    await expect(quickEdit).toHaveValue("quick edited")
+    await quickEdit.fill("typo fixed")
+    await delay(500)
+    await expect(live()).toContainText("quick edited")
+    await main.getByTestId("quick_edit_go_live").click()
+    await expect(live()).toContainText("typo fixed")
+    await expect(goLive()).toBeDisabled()
+
+    // closing discards the changes
+    await slides().nth(0).click()
+    await preview().dblclick()
+    await quickEdit.fill("not saved")
+    await main.locator(".popup .popup-close").click()
+    await expect(quickEdit).toHaveCount(0)
+    await expect(preview()).toContainText("typo fixed")
+
     // turned off: straight to the output again
     await main.getByText("Preview first").click()
     await expect(preview()).toHaveCount(0)
     await slides().nth(0).click()
-    await expect(live()).toContainText("first slide text EDITED")
+    await expect(live()).toContainText("typo fixed")
 })

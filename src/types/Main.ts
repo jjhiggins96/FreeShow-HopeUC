@@ -426,6 +426,7 @@ export type Popups =
     | "template_style_overrides"
     | "regex_manager"
     | "rename"
+    | "quick_edit_slide"
     | "color"
     | "color_gradient"
     | "find_replace"
