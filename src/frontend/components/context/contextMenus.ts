@@ -86,7 +86,6 @@ export const contextMenuItems: { [key: string]: ContextMenuItem } = {
     metadata_display: { label: "popup.metadata_display", icon: "info" },
     use_as_archive: { label: "context.use_as_archive", icon: "archive" },
     archive: { label: "actions.move_to_archive", icon: "archive" },
-    toggle_clock: { label: "context.toggle_clock", icon: "clock" },
     // OUTPUTS
     force_output: { label: "context.force_outputs", icon: "outputs" },
     align_with_screen: { label: "context.align_with_screen", icon: "resize" },
@@ -267,7 +266,6 @@ export const contextMenuLayouts: { [key: string]: string[] } = {
 
     // DRAWER
     drawer_top: ["enabledTabs"],
-    drawer_info: ["toggle_clock"],
     // NAVIGATION
     category_shows: ["newCategory"],
     category_overlays: ["newCategory"],

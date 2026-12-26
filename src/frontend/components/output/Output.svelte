@@ -13,7 +13,8 @@
     import { custom } from "../../utils/transitions"
     import Draw from "../draw/Draw.svelte"
     import { clone } from "../helpers/array"
-    import { defaultLayers, getCurrentStyle, getMetadata, getOutputLines, getOutputTransitions, getResolution, getSlideFilter, getStyleTemplate, setTemplateStyle } from "../helpers/output"
+    import { getCurrentStyle, getMetadata, getOutputLines, getOutputTransitions, getResolution, getSlideFilter, getStyleTemplate, setTemplateStyle } from "../helpers/output"
+    import { getOutputLayers } from "../helpers/looks"
     import { _show } from "../helpers/shows"
     import Image from "../media/Image.svelte"
     import Zoomed from "../slide/Zoomed.svelte"
@@ -74,11 +75,12 @@
     // currentOutput is set to refresh state when changed in preview
     let cachedLayersStr = ""
     $: if (currentOutput) {
-        const newLayersStr = JSON.stringify(currentStyle.layers || defaultLayers)
+        // a custom style (e.g. scenes) is not part of the look
+        const newLayers = getOutputLayers(styleIdOverride || sceneStyleId ? null : currentOutput, currentStyle)
+        const newLayersStr = JSON.stringify(newLayers)
         if (newLayersStr !== cachedLayersStr) {
             cachedLayersStr = newLayersStr
-            layers = clone(Array.isArray(currentStyle.layers) ? currentStyle.layers : defaultLayers)
-            if (!Array.isArray(layers)) layers = []
+            layers = clone(newLayers)
         }
     }
     let cachedOutStr = ""

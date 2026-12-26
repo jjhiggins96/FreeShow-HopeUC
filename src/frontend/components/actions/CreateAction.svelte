@@ -5,6 +5,7 @@
     import { translateText } from "../../utils/language"
     import { formatSearch } from "../../utils/search"
     import { isConditionMet } from "../edit/scripts/itemHelpers"
+    import { looks } from "../helpers/looksStore"
     import Icon from "../helpers/Icon.svelte"
     import T from "../helpers/T.svelte"
     import { clone } from "../helpers/array"
@@ -61,6 +62,7 @@
         "start_slide_timers",
         "stop_timers",
         "change_output_style",
+        "change_look",
         "change_stage_output_layout",
         "send_midi",
         "run_action"
@@ -242,6 +244,7 @@
         if (id.includes("name")) return actionValue.value || ""
         if (id === "change_stage_output_layout") return `${actionValue.outputId ? ($outputs[actionValue.outputId]?.name || "—") + ": " : ""}${$stageShows[actionValue.stageLayoutId]?.name || ""}`
         if (id === "change_output_style") return `${actionValue.outputId ? ($outputs[actionValue.outputId]?.name || "—") + ": " : ""}${actionValue.styleId ? $styles[actionValue.styleId]?.name || "" : translateText("main.none")}`
+        if (id === "change_look") return $looks[actionValue.id]?.name || translateText("looks.default")
         if (id === "set_next_slide_timer") return Number(actionValue.value) + "s"
         if (id === "disable_slide") {
             const showName = actionValue.showId ? $shows[actionValue.showId]?.name || "—" : ""

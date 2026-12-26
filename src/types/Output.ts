@@ -34,6 +34,10 @@ export interface Output {
     invisible?: boolean
     taskbar?: boolean
     style?: string
+    /** set by the live look: used instead of the layers of the style */
+    lookLayers?: string[]
+    /** set when the live look has changed the style, so it can be changed back */
+    lookStyle?: { applied: string; base: string }
     show?: any
     out?: OutData
 }

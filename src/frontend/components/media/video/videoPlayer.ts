@@ -11,7 +11,8 @@ import { customActionActivation } from "../../actions/actions"
 import { getVimeoData, getYouTubeData } from "../../drawer/player/playerHelper"
 import { clone } from "../../helpers/array"
 import { downloadOnlineMedia, encodeFilePath, getExtension, getMediaType, locateMediaFile } from "../../helpers/media"
-import { defaultLayers, getAllOutputs } from "../../helpers/output"
+import { getOutputLayers } from "../../helpers/looks"
+import { getAllOutputs } from "../../helpers/output"
 import { checkNextAfterMedia } from "../../helpers/showActions"
 import { clearBackground } from "../../output/clear"
 import { TimeInterpolator } from "./videoTime"
@@ -276,8 +277,7 @@ export class VideoPlayer {
 
         if (scene && !styleId) return true
 
-        const rawLayers = get(styles)[styleId || ""]?.layers
-        const layers = Array.isArray(rawLayers) ? rawLayers : defaultLayers
+        const layers = getOutputLayers(scene ? null : output, get(styles)[styleId || ""])
         return !layers.includes("background")
     }
 

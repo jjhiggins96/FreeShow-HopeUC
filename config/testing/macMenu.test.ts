@@ -67,7 +67,7 @@ test("Opens settings from the menu bar", async () => {
     await screenshot("mac-settings")
 
     // each page has its own menu item
-    const pages = { display_settings: "Screens", styles: "Styles", audio: "Audio", connection: "Connection", files: "Storage", profiles: "Profiles", other: "Other", general: "General" }
+    const pages = { display_settings: "Screens", looks: "Looks", styles: "Styles", audio: "Audio", connection: "Connection", files: "Storage", profiles: "Profiles", other: "Other", general: "General" }
     for (const [id, title] of Object.entries(pages)) {
         await clickMenu(`open_settings_${id}`)
         await expect(main.locator("h2", { hasText: title })).toBeVisible()
