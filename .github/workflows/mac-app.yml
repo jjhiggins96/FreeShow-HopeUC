@@ -61,6 +61,10 @@ jobs:
 
             # e.g. 1.6.9-build.12, so it is easy to tell which build a computer has
             - name: Package installer
+              env:
+                  # electron-builder skips signing in pull requests to protect certificates.
+                  # There are none here: the signature is ad-hoc, and Apple silicon Macs refuse apps without one.
+                  CSC_FOR_PULL_REQUEST: true
               run: |
                   BASE=$(node -p "require('./package.json').version.split('-')[0]")
                   npx electron-builder --mac dmg --${{ matrix.arch }} --publish never \
