@@ -52,5 +52,6 @@ export interface LLMCompletionOptions {
     jsonSchema?: any
     temperature?: number
     maxTokens?: number
+    timeout?: number // ms, longer than default for long responses
     signal?: AbortSignal
 }

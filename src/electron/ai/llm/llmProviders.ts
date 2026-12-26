@@ -22,7 +22,7 @@ function resolveApiKey(providerId: AIProviderId) {
     return key
 }
 
-export async function completeLLM(data: { providerId: AIProviderId; model: string; options: { systemPrompt?: string; prompt: string; jsonSchema?: any; temperature?: number; maxTokens?: number } }): Promise<{ text: string; error?: string; code?: string; retryAfter?: number }> {
+export async function completeLLM(data: { providerId: AIProviderId; model: string; options: { systemPrompt?: string; prompt: string; jsonSchema?: any; temperature?: number; maxTokens?: number; timeout?: number } }): Promise<{ text: string; error?: string; code?: string; retryAfter?: number }> {
     try {
         const key = resolveApiKey(data.providerId)
         const text = await llmProviders[data.providerId].complete(key, data.model, data.options)

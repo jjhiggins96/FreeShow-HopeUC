@@ -65,7 +65,7 @@ class GoogleProvider extends APIModel {
                 method: "POST",
                 body,
                 headers: this.getHeaders(apiKey),
-                timeout: this.REQUEST_TIMEOUT,
+                timeout: options.timeout ?? this.REQUEST_TIMEOUT,
                 signal: options.signal
             })
 
@@ -73,6 +73,9 @@ class GoogleProvider extends APIModel {
 
             const candidate = data?.candidates?.[0]
             if (candidate?.finishReason === "SAFETY") throw new Error("Request was refused by the model due to safety reasons")
+
+            // a cut off answer is not valid JSON
+            if (options.jsonSchema && candidate?.finishReason === "MAX_TOKENS") throw new Error("Response was cut off at the token limit")
 
             const parts = candidate?.content?.parts
             if (!Array.isArray(parts) && candidate?.finishReason === "MAX_TOKENS") {
