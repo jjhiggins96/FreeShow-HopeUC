@@ -89,6 +89,7 @@ test("Makes an event, a song and a presentation", async () => {
     await popup().getByPlaceholder("[Verse]").fill("Title=Menu Song\n\n[Verse]\nfirst slide text\n\n[Chorus]\nsecond slide text")
     await main.getByTestId("create.show.popup.new.show").click()
     await expect(slides()).toHaveCount(2)
+    await expect(popup()).toHaveCount(0)
 
     await clickMenu("new_presentation")
     await expect(popup()).toContainText("Presentations")
