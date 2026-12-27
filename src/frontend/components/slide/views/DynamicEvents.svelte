@@ -5,6 +5,7 @@
     import { keysToID, sortByTime } from "../../helpers/array"
     import { combineDateAndTime } from "../../helpers/time"
     import { openCalendar } from "../../settings/openSettings"
+    import { sanitizeHtml } from "../../../utils/sanitize"
 
     export let edit = false
     export let textSize = 80
@@ -97,7 +98,7 @@
 <div class="events" on:dblclick={openEvents}>
     {#each filteredEvents as event}
         {#if event.name}
-            {@html getEventElement(event, textSize)}
+            {@html sanitizeHtml(getEventElement(event, textSize))}
         {/if}
     {/each}
 </div>

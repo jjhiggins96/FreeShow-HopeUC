@@ -36,6 +36,7 @@
     import { addItem } from "../scripts/itemHelpers"
     import { setCaretAtEnd } from "../scripts/textStyle"
     import { centerZoom } from "../scripts/zoom"
+    import { sanitizeHtml } from "../../../utils/sanitize"
 
     $: currentShowId = $activeShow?.id || $activeEdit.showId || ""
     $: currentShow = $showsCache[currentShowId]
@@ -392,7 +393,7 @@
     {:else if notesVisible}
         <div class="notes" role="none" data-title={translateText("tools.notes")} on:click={() => slideNotesActive.set(true)}>
             <Icon id="notes" right white />
-            <p>{@html notes}</p>
+            <p>{@html sanitizeHtml(notes)}</p>
         </div>
     {/if}
 

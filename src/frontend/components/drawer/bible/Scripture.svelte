@@ -23,6 +23,7 @@
     import Loader from "../../main/Loader.svelte"
     import Center from "../../system/Center.svelte"
     import { createScriptureShow, formatBibleText, getShortBibleName, getVerseIdParts, getVersePartLetter, joinRange, loadJsonBible, moveSelection, outputIsScripture, playScripture, sanitizeVerseText, scriptureIncomplete, scriptureRangeSelect, sortScriptureSelection, splitText, swapPreviewBible } from "./scripture"
+    import { sanitizeHtml } from "../../../utils/sanitize"
 
     export let active: string | null
     export let searchValue: string
@@ -1143,7 +1144,7 @@
                             data-title={formatBibleText(match.verse.text)}
                             role="none"
                         >
-                            <span style="width: 250px;text-align: start;color: var(--text);" class="v">{match.reference}</span>{@html formatBibleText(match.verse.text, true)}
+                            <span style="width: 250px;text-align: start;color: var(--text);" class="v">{match.reference}</span>{@html sanitizeHtml(formatBibleText(match.verse.text, true))}
                         </span>
                     {/each}
                 </div>
@@ -1161,7 +1162,7 @@
                                 {#if !sameHistoryVersions && item.version}<span class="v history-version">{getShortBibleName(item.version)}</span>{/if}
                                 {item.reference}
                             </span>
-                            {@html formatBibleText(item.text, true)}
+                            {@html sanitizeHtml(formatBibleText(item.text, true))}
                         </span>
                     {/each}
                 </div>
@@ -1228,13 +1229,13 @@
                                                             {#if cv.isSplit}
                                                                 <span style="opacity: 0.6; font-size: 0.85em; margin: 0; padding: 0;">~</span>
                                                             {/if}
-                                                            {@html formatBibleText(cv.text, true)}
+                                                            {@html sanitizeHtml(formatBibleText(cv.text, true))}
                                                         </span>
                                                     </div>
                                                 {/each}
                                             </div>
                                         {:else}
-                                            {@html text}
+                                            {@html sanitizeHtml(text)}
                                         {/if}
                                     </span>
                                 {/each}

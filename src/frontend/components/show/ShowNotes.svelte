@@ -9,6 +9,7 @@
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import Resizeable from "../system/Resizeable.svelte"
     import Notes from "./tools/Notes.svelte"
+    import { sanitizeHtml } from "../../utils/sanitize"
 
     export let specificShowId: string | null = null
     export let layoutId: string | null = null
@@ -84,7 +85,7 @@
 {:else if note}
     <span class="notes" role="none" data-title={translateText("tools.notes")} on:click={(e) => notesClick(e)}>
         <Icon id="notes" size={0.8} right white />
-        <p>{@html formatLinks(note)}</p>
+        <p>{@html sanitizeHtml(formatLinks(note))}</p>
     </span>
 {/if}
 

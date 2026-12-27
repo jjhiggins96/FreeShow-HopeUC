@@ -3,6 +3,7 @@
     import { translateText } from "../../utils/language"
     import Icon from "../helpers/Icon.svelte"
     import MaterialButton from "./MaterialButton.svelte"
+    import { calculate } from "../../utils/math"
 
     export let value = 0
     export let defaultValue: number | null = null
@@ -47,7 +48,7 @@
         let calcVal: number
         if (!padLength) {
             try {
-                calcVal = typeof normalizedVal === "string" ? new Function(`return ${normalizedVal}`)() : normalizedVal
+                calcVal = typeof normalizedVal === "string" ? calculate(normalizedVal) : normalizedVal
             } catch {
                 // invalid expression
                 return

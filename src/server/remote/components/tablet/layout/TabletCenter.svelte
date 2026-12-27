@@ -13,6 +13,7 @@
     import Button from "../../../../common/components/Button.svelte"
     import Icon from "../../../../common/components/Icon.svelte"
     import { getGroupName } from "../../../../common/util/show"
+    import { sanitizeHtml } from "../../../../../frontend/utils/sanitize"
 
     // Logic from TabletMode.svelte
 
@@ -212,7 +213,7 @@
                                                     {#each item.lines as line}
                                                         <div class="break">
                                                             {#each line.text || [] as text}
-                                                                <span>{@html text.value}</span>
+                                                                <span>{@html sanitizeHtml(text.value)}</span>
                                                             {/each}
                                                         </div>
                                                     {/each}

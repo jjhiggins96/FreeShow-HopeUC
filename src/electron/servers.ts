@@ -12,6 +12,7 @@ import { publishPort, unpublishPorts } from "./data/bonjour"
 import { toApp } from "./index"
 import { OutputHelper } from "./output/OutputHelper"
 import { doesPathExist } from "./utils/files"
+import { LoginLimiter } from "./utils/loginLimiter"
 
 type ServerName = "REMOTE" | "STAGE" | "CONTROLLER" | "OUTPUT_STREAM"
 interface ServerValues {
@@ -104,10 +105,15 @@ function registerIpcBridge(id: ServerName) {
     ipcMain.on(id, (_e: IpcMainEvent, msg: Message) => {
         const io = ioServers[id]
         if (!io) return
+        if (id === "REMOTE" && msg?.channel === "ACCESS" && msg.id) remoteLogins.succeeded(getAddress(io.sockets.sockets.get(msg.id)))
         if (msg?.id) io.to(msg.id).emit(id, msg)
         else io.emit(id, msg)
     })
 }
+
+// the app answers ACCESS when the password was right
+const remoteLogins = new LoginLimiter()
+const getAddress = (socket?: Socket) => socket?.handshake.address || ""
 
 let isStarting = false
 export async function startServers({ ports, max, disabled, data }: MainSendPayloads[Main.SERVER_DATA]) {
@@ -241,6 +247,11 @@ function initialize(id: ServerName, socket: Socket) {
             const bounds = window.getBounds()
             toServer(id, { channel: "OUTPUT_FRAME", data: { frame, width: bounds.width, height: bounds.height } })
         } else if (msg && typeof msg === "object") {
+            if (id === "REMOTE" && msg.channel === "ACCESS" && !remoteLogins.attempt(getAddress(socket))) {
+                socket.emit(id, { channel: "ERROR", data: { key: "tooManyAttempts" } })
+                return
+            }
+
             if (id === "STAGE") updateStageStreamSubscription(socket.id, msg.channel)
             toApp(id, { ...msg, id: socket.id })
         }

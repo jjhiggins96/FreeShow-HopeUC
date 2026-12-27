@@ -19,6 +19,7 @@
     import EditboxChords from "./EditboxChords.svelte"
     import { EditboxHelper } from "./EditboxHelper"
     import { EditboxPaste } from "./EditboxPaste"
+    import { sanitizeHtml } from "../../../utils/sanitize"
 
     export let item: Item
     export let ref: {
@@ -115,7 +116,7 @@
         if (!plain && $activeEdit.slide === null) return
 
         let result = EditboxHelper.getStyleHtml(item, plain, currentStyle, ref.origin === "powerpoint")
-        html = result.html
+        html = sanitizeHtml(result.html)
         currentStyle = result.currentStyle
         previousHTML = html
     }

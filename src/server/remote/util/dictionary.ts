@@ -121,6 +121,7 @@ export const DEFAULT_DICTIONARY = {
     },
     error: {
         wrongPass: "Wrong password!",
+        tooManyAttempts: "Too many wrong passwords. Wait 5 minutes and try again.",
         overLimit: "Maximum connections reached!"
     }
 }

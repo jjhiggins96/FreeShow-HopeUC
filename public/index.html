@@ -6,11 +6,9 @@
 
         <!-- Live reload (dev):        http://localhost:35729/livereload.js -->
         <!-- Svelte inspector (dev):   http://localhost:5001 -->
-        <!-- YouTube iframe:           http://www.youtube.com/iframe_api -->
-        <!-- Other sites (vimeo):      https://* -->
-        <!-- Inline <script>/<style>:  unsafe-inline -->
-        <!-- NumberInput math:         unsafe-eval -->
-        <meta http-equiv="Content-Security-Policy" content="script-src 'self' http://www.youtube.com/iframe_api https://* 'unsafe-inline' 'unsafe-eval';" />
+        <!-- YouTube player:           https://www.youtube.com https://s.ytimg.com -->
+        <!-- Never add 'unsafe-inline', 'unsafe-eval' or https://* here: text in an imported show could then run as code -->
+        <meta http-equiv="Content-Security-Policy" content="script-src 'self' http://localhost:5001 https://www.youtube.com https://s.ytimg.com; object-src 'none'; base-uri 'none';" />
 
         <title>Hope UC Studio</title>
 

@@ -6,6 +6,7 @@
     import { deleteAction } from "../../helpers/clipboard"
     import { history } from "../../helpers/history"
     import { addChords } from "./../scripts/chords"
+    import { sanitizeHtml } from "../../../utils/sanitize"
 
     export let item: Item
     export let autoSize: number
@@ -228,7 +229,7 @@
     <div class="edit chords" on:mousedown={chordClick} on:dragstart={handleDragStart} on:dragover={handleDragOver} on:dragleave={handleDragLeave} on:drop={handleDrop} on:dragend={handleDragEnd}>
         {#each item.lines as line, i}
             <div class="break chordsBreak" style="{lineStyle}{line.align || ''}">
-                {@html chordLines[i]}
+                {@html sanitizeHtml(chordLines[i])}
             </div>
         {/each}
     </div>

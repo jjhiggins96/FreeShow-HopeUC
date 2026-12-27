@@ -8,6 +8,7 @@ import { showsCache } from "./../../../stores"
 import { customActionActivation } from "../../actions/actions"
 import { joinTimeBig } from "../../helpers/time"
 import { getDynamicValue } from "../../edit/scripts/itemHelpers"
+import { calculate } from "../../../utils/math"
 
 const typeOrder = { counter: 1, clock: 2, event: 3, pco_live: 4 }
 export function getSortedTimers(updater = get(timers), options: { showHours?: boolean; firstActive?: boolean }) {
@@ -145,7 +146,7 @@ export function getTimerDynamicValue(val: string | undefined, _updater: any = nu
     if (val.startsWith("{")) return 0
 
     try {
-        val = new Function(`return ${val}`)()
+        val = calculate(val)
     } catch {
         // invalid expression
         return isNaN(Number(val)) ? 0 : Number(val)

@@ -3,6 +3,7 @@
     import { GetLayout } from "../../util/output"
     import { send } from "../../util/socket"
     import { _set, activeShow, activeTab, outLayout, outShow, outSlide } from "../../util/stores"
+    import { sanitizeHtml } from "../../../../frontend/utils/sanitize"
 
     $: layout = $outShow ? GetLayout($outShow, $outLayout) : null
     $: _set("layout", layout)
@@ -44,7 +45,7 @@
                             {#each item.lines as line, lineIndex (line.id ? `${layoutSlide.id}-line-${line.id}` : `${layoutSlide.id}-line-${i}-${lineIndex}`)}
                                 <div class="break">
                                     {#each line.text || [] as text, textIndex (text.id ? `${layoutSlide.id}-text-${text.id}` : `${layoutSlide.id}-text-${i}-${textIndex}`)}
-                                        <span>{@html text.value}</span>
+                                        <span>{@html sanitizeHtml(text.value)}</span>
                                     {/each}
                                 </div>
                             {/each}

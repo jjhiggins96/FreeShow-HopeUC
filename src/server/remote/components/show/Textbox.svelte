@@ -5,6 +5,7 @@
     import { getStyles } from "../../../common/util/style"
     import { send } from "../../util/socket"
     import { mediaCache } from "../../util/stores"
+    import { sanitizeHtml, sanitizeSvg } from "../../../../frontend/utils/sanitize"
 
     export let item: Item
 
@@ -87,7 +88,7 @@
                             <!-- remove font size it it's 0 -->
                             {@const textStyle = text.style?.replace(/font-size:\s*0(?:px)?;?/gi, "") || ""}
 
-                            <span style="{textStyle};{fontSize ? `font-size: ${fontSize}px;` : ''}">{@html text.value?.replaceAll("\n", "<br>") || "<br>"}</span>
+                            <span style="{textStyle};{fontSize ? `font-size: ${fontSize}px;` : ''}">{@html sanitizeHtml(text.value?.replaceAll("\n", "<br>")) || "<br>"}</span>
                         {/each}
                     </div>
                 {/each}
@@ -96,7 +97,7 @@
     {:else if item.type === "media" && item.src}
         <img src={$mediaCache[item.src] || item.src} style="width:100%;height:100%;object-fit:{item.fit || 'contain'};" alt="" />
     {:else if item.type === "icon" && item.customSvg}
-        <div class="customSvg">{@html item.customSvg}</div>
+        <div class="customSvg">{@html sanitizeSvg(item.customSvg)}</div>
     {/if}
 </div>
 

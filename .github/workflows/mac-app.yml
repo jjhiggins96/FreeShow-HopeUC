@@ -1,6 +1,6 @@
 name: Mac app
 
-# A push to hope-uc-test publishes a new version: the installer to download, and the zip that
+# A push to hope-uc-test publishes a new version, after approval: the installer to download, and the zip that
 # "Get the latest update" in the app looks for. Pull requests only build and test.
 #
 # Versions count up by themselves: 1.0.0, 1.0.1, 1.0.2...
@@ -36,7 +36,7 @@ jobs:
             version: ${{ steps.pick.outputs.version }}
         steps:
             - name: Check out Git repository
-              uses: actions/checkout@v5
+              uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
             - name: Pick version
               id: pick
@@ -55,9 +55,34 @@ jobs:
                   echo "$VERSION"
                   echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
+    # Runs before anything from the project does. The scanner is pinned, so nobody else can change what runs here.
+    scan:
+        name: Scan for malware
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - name: Check out scanner
+              uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+              with:
+                  repository: ChurchApps/.github
+                  ref: 622ac8a1a1293dded8a6aa75a7b704c015c372c1
+                  path: scanner
+                  persist-credentials: false
+
+            - name: Check out Git repository
+              uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+              with:
+                  path: project
+                  persist-credentials: false
+
+            - name: Scan
+              run: |
+                  python3 -I scanner/scripts/polinrider_scan.py --self-test
+                  python3 -I scanner/scripts/polinrider_scan.py project
+
     build:
         name: ${{ matrix.name }}
-        needs: version
+        needs: [version, scan]
         # GitHub is often out of Apple silicon Macs, so both versions are built on Intel
         runs-on: macos-26-intel
         timeout-minutes: 45
@@ -78,16 +103,16 @@ jobs:
 
         steps:
             - name: Check out Git repository
-              uses: actions/checkout@v5
+              uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
             - name: Install Node.js and NPM
-              uses: actions/setup-node@v5
+              uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
               with:
                   node-version: 22
                   cache: npm
 
             - name: Install Python 3.11
-              uses: actions/setup-python@v5
+              uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
               with:
                   python-version: "3.11"
 
@@ -130,7 +155,7 @@ jobs:
                   sudo sqlite3 "$HOME/Library/Application Support/com.apple.TCC/TCC.db" "select service, client, auth_value, hex(csreq) from access where client like '%hopeuc%'"
 
             - name: Upload installer
-              uses: actions/upload-artifact@v4
+              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
               with:
                   name: ${{ matrix.artifact }}
                   path: |
@@ -141,7 +166,7 @@ jobs:
 
             - name: Upload screenshot
               if: always()
-              uses: actions/upload-artifact@v4
+              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
               with:
                   name: screenshot-${{ matrix.arch }}
                   path: ${{ runner.temp }}/app.png
@@ -156,13 +181,13 @@ jobs:
         continue-on-error: true
         steps:
             - name: Check out Git repository
-              uses: actions/checkout@v5
+              uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
             - name: Install Playwright
               run: npm install --no-save --ignore-scripts --prefix "$RUNNER_TEMP/tools" "playwright@$(node -p "require('./package-lock.json').packages['node_modules/playwright'].version")"
 
             - name: Download installer
-              uses: actions/download-artifact@v5
+              uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
               with:
                   name: Hope-UC-Studio-Apple-silicon
                   path: dist
@@ -179,11 +204,14 @@ jobs:
         needs: [version, build]
         if: github.event_name == 'push'
         runs-on: ubuntu-latest
+        # Waits for approval, once a required reviewer is set under Settings > Environments > release.
+        # Without one, this publishes straight away.
+        environment: release
         permissions:
             contents: write
         steps:
             - name: Download installers
-              uses: actions/download-artifact@v5
+              uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
               with:
                   pattern: Hope-UC-Studio-*
                   path: files
