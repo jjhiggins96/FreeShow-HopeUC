@@ -1,5 +1,5 @@
 import { get, writable } from "svelte/store"
-import { activePage, activePopup, activeProfile, activeProject, activeShow, loadedState, profiles, projects, projectView, showRecentlyUsedProjects, shows, special } from "../../stores"
+import { activePage, activePopup, activeProfile, activeProject, activeShow, loadedState, profiles, projects, projectView, showRecentlyUsedProjects, shows } from "../../stores"
 import type { ProjectShowRef } from "../../../types/Projects"
 import { waitForStore } from "../../utils/common"
 import { getAccess } from "../../utils/profile"
@@ -25,13 +25,17 @@ export function isOpenedOnStartup(showId: string) {
 
 export async function openLastEvent() {
     await waitForStore(loadedState, (a) => a.includes("synced_settings"), 8000)
+
     // a profile has to be chosen first
+    if (!isProfileChosen()) showMainWindow()
     await waitUntilProfileIsChosen()
 
     try {
-        if (!get(activePopup)) await openEvent(getLastEventId())
+        // other popups (like an update message) can be on top of the event
+        if (get(activePopup) !== "initialize") await openEvent(getLastEventId())
     } finally {
         openingLastEvent.set(false)
+        showMainWindow()
     }
 
     activeProject.subscribe((id) => {
@@ -39,9 +43,19 @@ export async function openLastEvent() {
     })
 }
 
-function waitUntilProfileIsChosen() {
+/** replace the loading screen with the app */
+function showMainWindow() {
+    // let the event render first
+    setTimeout(() => window.api.send("OPENED"), 50)
+}
+
+function isProfileChosen() {
     const hasProfiles = Object.keys(get(profiles)).some((a) => a !== "admin")
-    if (!hasProfiles || get(activeProfile) !== null) return Promise.resolve()
+    return !hasProfiles || get(activeProfile) !== null
+}
+
+function waitUntilProfileIsChosen() {
+    if (isProfileChosen()) return Promise.resolve()
 
     return new Promise<void>((resolve) => {
         const unsubscribe = activeProfile.subscribe((id) => {
@@ -66,8 +80,8 @@ function getLastEventId() {
 }
 
 async function openEvent(id: string) {
-    // something is already open, or the list of events is wanted
-    if (!id || get(activeShow) || get(activePage) !== "show" || get(special).startupProjectsList) return
+    // something is already open
+    if (!id || get(activeShow) || get(activePage) !== "show") return
 
     showRecentlyUsedProjects.set(false)
     projectView.set(false)

@@ -10,6 +10,7 @@ export const loadingOptions: BrowserWindowConstructorOptions = {
     width: 500,
     height: 280,
     icon: "public/icon.png",
+    show: false, // shown when the content has loaded
     transparent: true,
     alwaysOnTop: true,
     resizable: false,
