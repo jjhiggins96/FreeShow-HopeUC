@@ -35,7 +35,7 @@ const TEST_BIBLE = {
         name,
         chapters: [1, 2].map((number) => ({
             number,
-            verses: [1, 2, 3, 4].map((verse) => ({ number: verse, text: `${name} ${number} verse number ${verse} text` }))
+            verses: [1, 2, 3, 4, 5, 6, 7, 8].map((verse) => ({ number: verse, text: `${name} ${number} verse number ${verse} text` }))
         }))
     }))
 }
@@ -163,7 +163,7 @@ test("Bibles is a page in the top bar", async () => {
     // nothing is shown before the book, chapter & verse is chosen
     const menu = (i: number) => main.getByTestId("verse_menus").locator(".dropdown-trigger").nth(i)
     const choose = async (i: number, value: string) => {
-        await menu(i).click()
+        await menu(i).click({ position: { x: 20, y: 25 } })
         await main.getByTestId("verse_menus").getByRole("option", { name: value, exact: true }).click()
     }
     const verses = main.locator(".biblesPage .verse")
@@ -185,6 +185,25 @@ test("Bibles is a page in the top bar", async () => {
     await expect(live()).toContainText("Exodus 2 verse number 4 text")
     await screenshot("bibles_chosen")
 
+    // several verses in a row
+    await choose(3, "7")
+    await expect(verses).toHaveCount(4)
+    await expect(menu(2)).toHaveText("4")
+    await expect(menu(3)).toHaveText("7")
+    await expect(live()).toContainText("Exodus 2 verse number 7 text")
+    await expect(live()).toContainText("Exodus 2:4-7")
+    await screenshot("bibles_range")
+    // back to one, and choosing another first verse starts over
+    await choose(3, "None")
+    await expect(verses).toHaveCount(1)
+    await choose(3, "5")
+    await expect(verses).toHaveCount(2)
+    await choose(2, "4")
+    await expect(menu(3)).toHaveText("")
+    await expect(verses).toHaveCount(1)
+    await expect(live()).not.toContainText("number 5")
+    await expect(live()).toContainText("Exodus 2 verse number 4 text")
+
     // a new book hides the verse, but the one on the screens stays
     await choose(0, "Genesis")
     await expect(verses).toHaveCount(0)
@@ -195,7 +214,8 @@ test("Bibles is a page in the top bar", async () => {
     // several verses from the search
     await main.locator(".biblesPage .search").fill("Genesis 1:2-3")
     await expect(verses).toHaveCount(2)
-    await expect(menu(2)).toHaveText("2-3")
+    await expect(menu(2)).toHaveText("2")
+    await expect(menu(3)).toHaveText("3")
 
     // search for a reference & play it
     await main.locator(".biblesPage .search").fill("Exodus 2:3")
@@ -401,6 +421,19 @@ test("Arrangements can be deleted from the list", async () => {
     await expect(slides()).toHaveCount(3)
 })
 
+test("Sections have no empty text box", async () => {
+    await main.locator("#leftPanel, .left").first().locator(".addButton").click()
+    await main.locator('button[data-title*="section" i]').first().click()
+    await main.locator("#projectArea button.section").first().click()
+    await expect(main.locator("#sectionTitle")).toBeVisible()
+    await expect(main.locator(".center textarea")).toHaveCount(0)
+    await expect(main.getByPlaceholder("Type something")).toHaveCount(0)
+    await screenshot("section")
+
+    await main.locator("#projectArea").getByText("Layout Test").first().click()
+    await expect(slides()).toHaveCount(3)
+})
+
 test("The media bin button opens and closes the bottom section", async () => {
     const button = main.locator("#media_bin_button")
     const height = async () => (await main.locator(".drawer").boundingBox())!.height
@@ -421,6 +454,13 @@ test("The media bin button opens and closes the bottom section", async () => {
     await expect(main.locator(".drawer")).toContainText("Drag images, videos and audio here")
 })
 
+const visibleWindows = () =>
+    app.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows()
+            .filter((a) => a.isVisible())
+            .map((a) => a.webContents.getURL())
+    )
+
 test("The last used event is opened when the app starts", async () => {
     await main.keyboard.press("Control+s")
     await main.waitForTimeout(2_000)
@@ -429,10 +469,25 @@ test("The last used event is opened when the app starts", async () => {
     await launch()
     await getMainWindow()
 
-    // the first song is open, instead of the start page
-    await expect(slides()).toHaveCount(3, { timeout: 30_000 })
+    // the loading screen is shown until the first song is open
+    let loadingSince = 0
+    let loadingTime = 0
+    await expect
+        .poll(
+            async () => {
+                const visible = await visibleWindows()
+                if (visible.some((url) => url.includes("loading.html"))) loadingSince = loadingSince || Date.now()
+                if (!visible.some((url) => url.includes("index.html"))) return false
+                loadingTime = loadingSince ? Date.now() - loadingSince : 0
+                return true
+            },
+            { timeout: 30_000, intervals: [50] }
+        )
+        .toBe(true)
+    expect(loadingTime).toBeGreaterThan(1_000)
+    expect(await slides().count()).toBe(3)
+    await expect.poll(async () => (await visibleWindows()).some((url) => url.includes("loading.html"))).toBe(false)
     await expect(main.locator("#projectArea")).toContainText("Layout Test")
-    await expect(main.getByText("Quick search")).toHaveCount(0)
 
     // but nothing is on the screens
     await expect.poll(() => !!findOutputWindow(), { timeout: 20_000 }).toBe(true)
@@ -440,4 +495,24 @@ test("The last used event is opened when the app starts", async () => {
     await main.waitForTimeout(1_500)
     await expect(live()).not.toContainText("slide text")
     await screenshot("last_event")
+})
+
+test("There is no start page when the last event is empty", async () => {
+    await main.locator("#projectArea").waitFor()
+    await main.keyboard.press("Control+s")
+    await main.waitForTimeout(2_000)
+    await close()
+
+    const projectsFile = path.join(storeFolder, "projects.json")
+    const data = JSON.parse(fs.readFileSync(projectsFile, "utf8"))
+    for (const event of Object.values(data.projects) as { shows: unknown[] }[]) event.shows = []
+    fs.writeFileSync(projectsFile, JSON.stringify(data))
+
+    await launch()
+    await getMainWindow()
+
+    await expect(main.getByText("This event is empty")).toBeVisible({ timeout: 30_000 })
+    await expect(main.getByText("Hope UC Studio", { exact: true })).toHaveCount(1) // only in the top bar
+    await expect(main.getByText("Documentation")).toHaveCount(0)
+    await screenshot("empty_event")
 })

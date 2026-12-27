@@ -114,7 +114,12 @@
             <MaterialTimePicker label="calendar.time" value={sectionUpdated?.data?.time} disabled={isLocked} style="flex: 1;height: 100%;" on:change={(e) => updateSectionData("time", e.detail)} />
         </InputRow>
 
-        <Notes value={note} disabled={isLocked} on:edit={edit} />
+        <!-- only shown when the section already has notes (e.g. imported) -->
+        {#if note}
+            <Notes value={note} disabled={isLocked} on:edit={edit} />
+        {:else}
+            <div style="flex: 1;"></div>
+        {/if}
     {/key}
 {/if}
 

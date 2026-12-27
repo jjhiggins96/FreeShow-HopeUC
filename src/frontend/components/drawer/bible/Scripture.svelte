@@ -195,16 +195,21 @@
 
     $: bookOptions = (books || []).map((book, i) => ({ value: book.number?.toString(), label: $customScriptureBooks[previewBibleId]?.[i] || book.name }))
     $: chapterOptions = (chapters || []).map((chapter) => ({ value: chapter.number.toString(), label: chapter.number.toString() }))
-    $: verseOptions = [
-        // several verses can be chosen from the search
-        ...(complete && chosenVerses.length > 1 ? [{ value: SEVERAL, label: joinRange(sortScriptureSelection(activeReference.verses[activeReference.verses.length - 1] || [])) }] : []),
-        ...(verses || []).map((verse) => ({ value: verse.number.toString(), label: `${verse.number}${verse.endNumber ? "-" + verse.endNumber : ""}` }))
-    ]
+    // merged verses (e.g. 5-6) have just one number here
+    $: verseNumbers = (verses || []).map((a) => getVerseIdParts(a.number).id)
+    $: verseLabels = (verses || []).map((verse) => ({ value: verse.number.toString(), label: `${verse.number}${verse.endNumber ? "-" + verse.endNumber : ""}` }))
+    $: firstVerseIndex = verseNumbers.indexOf(Math.min(...chosenVerses))
+    // e.g. 5-8, but not 2,4 (can be chosen from the search)
+    $: isRange = chosenVerses.length > 1 && firstVerseIndex > -1 && verseNumbers.slice(firstVerseIndex, firstVerseIndex + chosenVerses.length).every((a) => chosenVerses.includes(a))
+    $: isSeveral = complete && chosenVerses.length > 1 && !isRange
+    $: verseOptions = [...(isSeveral ? [{ value: SEVERAL, label: joinRange(sortScriptureSelection(activeReference.verses[activeReference.verses.length - 1] || [])) }] : []), ...verseLabels]
+    $: lastVerseOptions = complete && !isSeveral ? verseLabels.slice(firstVerseIndex + 1) : []
     const SEVERAL = "several"
 
     $: bookValue = chosen === "none" ? "" : activeReference.book?.toString() || ""
     $: chapterValue = chosen === "chapter" || complete ? activeReference.chapters[activeReference.chapters.length - 1]?.toString() || "" : ""
-    $: verseValue = complete ? (chosenVerses.length > 1 ? SEVERAL : chosenVerses[0]?.toString() || "") : ""
+    $: verseValue = complete ? (isSeveral ? SEVERAL : verseNumbers[firstVerseIndex]?.toString() || "") : ""
+    $: lastVerseValue = complete && isRange ? Math.max(...chosenVerses).toString() : ""
 
     function chooseBook(id: string) {
         searchValue = ""
@@ -227,6 +232,23 @@
         chosen = "verse"
         openVerse([[verse.id]])
         // same as clicking a verse: change it right away if a verse is already showing
+        if (isActiveInOutput) setTimeout(() => playScripture())
+    }
+    /** choose all the verses from the first one, or just the first one if empty */
+    function chooseLastVerse(id: string) {
+        const first = verseNumbers[firstVerseIndex]
+        if (!id) return chooseVerse(first.toString())
+
+        searchValue = ""
+        historyOpened = false
+        openVerse([
+            splittedVerses
+                .filter((a) => {
+                    const number = getVerseIdParts(a.id).id
+                    return number >= first && number <= Number(id)
+                })
+                .map((a) => a.id)
+        ])
         if (isActiveInOutput) setTimeout(() => playScripture())
     }
 
@@ -1093,6 +1115,7 @@
         </div>
         <MaterialDropdown label="scripture.chapter" value={chapterValue} options={chapterOptions} disabled={!bookValue || !chapters?.length} on:change={(e) => chooseChapter(e.detail)} />
         <MaterialDropdown label="scripture.verse" value={verseValue} options={verseOptions} disabled={!chapterValue || !verses?.length} on:change={(e) => e.detail !== SEVERAL && chooseVerse(e.detail)} />
+        <MaterialDropdown label="scripture.to_verse" value={lastVerseValue} options={lastVerseOptions} disabled={!lastVerseOptions.length} on:change={(e) => chooseLastVerse(e.detail)} allowEmpty />
     </div>
 {/if}
 

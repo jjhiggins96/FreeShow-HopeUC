@@ -174,9 +174,20 @@ function requestHeaders() {
 
 // ----- LOADING WINDOW -----
 
+// a fast computer would otherwise only flash the loading screen
+const MIN_LOADING_TIME = 1500
+// show the app even if the last event never opens
+const MAX_OPENING_TIME = 8000
+
 let loadingWindow: BrowserWindow | null = null
+let loadingShownAt = 0
 function createLoading() {
     loadingWindow = new BrowserWindow(loadingOptions)
+    loadingWindow.webContents.once("did-finish-load", () => {
+        if (isMainShown || !loadingWindow || loadingWindow.isDestroyed()) return
+        loadingShownAt = Date.now()
+        loadingWindow.show()
+    })
     loadingWindow.loadFile("public/loading.html")
     loadingWindow.once("closed", () => (loadingWindow = null))
 }
@@ -240,9 +251,26 @@ function mainWindowLoaded() {
     isLoaded = true
 
     mainWindowInitialize()
-    if (config.get("maximized")) maximizeMain()
 
-    mainWindow?.show()
+    // the loading screen stays until the last event is open
+    setTimeout(showMainWindow, MAX_OPENING_TIME)
+}
+
+function lastEventOpened() {
+    const loadingTime = loadingShownAt ? Date.now() - loadingShownAt : 0
+    setTimeout(showMainWindow, Math.max(0, MIN_LOADING_TIME - loadingTime))
+}
+
+let isMainShown = false
+function showMainWindow() {
+    if (isMainShown) return
+    isMainShown = true
+
+    if (mainWindow && !mainWindow.isDestroyed()) {
+        // this also shows the window
+        if (config.get("maximized")) maximizeMain()
+        mainWindow.show()
+    }
     loadingWindow?.close()
 
     if (RECORD_STARTUP_TIME) console.timeEnd("Full startup")
@@ -423,6 +451,7 @@ function cleanupBeforeQuit() {
 // ----- LISTENERS -----
 
 ipcMain.once("LOADED", mainWindowLoaded)
+ipcMain.once("OPENED", lastEventOpened)
 ipcMain.on(MAIN, receiveMain)
 ipcMain.on(OUTPUT, OutputHelper.receiveOutput)
 ipcMain.on(EXPORT, (e, msg) => require("./data/export").startExport(e, msg))

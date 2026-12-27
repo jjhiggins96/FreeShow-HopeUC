@@ -396,6 +396,8 @@
     "empty": {
         "general": "Nothing here",
         "project_select": "Select an event",
+        "event": "This event is empty. Drag in songs or media from the library.",
+        "event_item": "Select something from the event",
         "show": "No show selected",
         "shows": "No shows",
         "slides": "No slides",
@@ -1529,7 +1531,6 @@
         "next_item_on_last_slide": "Arrow left/right changes event item on first/last slide",
         "slide_number_keys": "Play slides with number keys",
         "auto_shortcut_first_letter": "Auto shortcut to first letter in text",
-        "startup_projects_list": "Show the events list on startup",
         "auto_output": "Activate output screen on startup",
         "hide_cursor_in_output": "Hide cursor in output",
         "clear_media_when_finished": "Clear media when finished",
@@ -1717,6 +1718,7 @@
         "book": "Book",
         "chapter": "Chapter",
         "verse": "Verse",
+        "to_verse": "To verse",
         "choose_verse": "Choose a book, chapter and verse",
         "find_verse": "Find a verse, e.g. John 3:16"
     },
