@@ -106,6 +106,7 @@ export type SelectIds =
     | "metronome"
     | "overlay"
     | "template"
+    | "theme_slide"
     | "action"
     | "effect"
     | "screen"

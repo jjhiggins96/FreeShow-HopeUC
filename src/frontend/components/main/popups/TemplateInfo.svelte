@@ -8,6 +8,7 @@
     import { _show } from "../../helpers/shows"
     import HRule from "../../input/HRule.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
+    import { getFullThemeName } from "../../helpers/themeSlides"
 
     const showId = $activeShow?.id || ""
     const currentShow = $showsCache[showId]
@@ -65,9 +66,9 @@
     <p><b>{translateText("theming.screen_theme")}:</b> {translateText(`settings.override${isScripture ? "_scripture" : ""}_with_template`)}</p>
 
     <div class="flex">
-        <MaterialButton style="flex: 1;" variant="outlined" title="menu.edit: {$templates[outputStyleTemplate]?.name || ''}" on:click={() => editTemplate(outputStyleTemplate)}>
+        <MaterialButton style="flex: 1;" variant="outlined" title="menu.edit: {getFullThemeName($templates, outputStyleTemplate) || ''}" on:click={() => editTemplate(outputStyleTemplate)}>
             <Icon size={1.1} id="edit" />
-            <p>{translateText("menu.edit")}: <b>{$templates[outputStyleTemplate]?.name || ""}</b></p>
+            <p>{translateText("menu.edit")}: <b>{getFullThemeName($templates, outputStyleTemplate) || ""}</b></p>
         </MaterialButton>
 
         <MaterialButton style="flex: 1;" variant="outlined" title="theming.screen_theme: {$styles[outputStyleId]?.name || ''}" on:click={openStylePage}>
@@ -86,9 +87,9 @@
         <p><b>{translateText("tools.slide")}:</b><!-- {translateText("formats.template")} --></p>
 
         <div class="flex">
-            <MaterialButton style="flex: 1;" variant="outlined" title="menu.edit: {$templates[slideTemplate]?.name || ''}" on:click={() => editTemplate(slideTemplate)}>
+            <MaterialButton style="flex: 1;" variant="outlined" title="menu.edit: {getFullThemeName($templates, slideTemplate) || ''}" on:click={() => editTemplate(slideTemplate)}>
                 <Icon size={1.1} id="edit" />
-                <p>{translateText("menu.edit")}: <b>{$templates[slideTemplate]?.name || ""}</b></p>
+                <p>{translateText("menu.edit")}: <b>{getFullThemeName($templates, slideTemplate) || ""}</b></p>
             </MaterialButton>
         </div>
     {/if}
@@ -97,9 +98,9 @@
         <p style={slideTemplate ? "margin-top: 10px;" : ""}><b>{translateText("inputs.group")}:</b><!-- {translateText("formats.template")} --></p>
 
         <div class="flex">
-            <MaterialButton style="flex: 1;" variant="outlined" title="menu.edit: {$templates[groupTemplate]?.name || ''}" on:click={() => editTemplate(groupTemplate)}>
+            <MaterialButton style="flex: 1;" variant="outlined" title="menu.edit: {getFullThemeName($templates, groupTemplate) || ''}" on:click={() => editTemplate(groupTemplate)}>
                 <Icon size={1.1} id="edit" />
-                <p>{translateText("menu.edit")}: <b>{$templates[groupTemplate]?.name || ""}</b></p>
+                <p>{translateText("menu.edit")}: <b>{getFullThemeName($templates, groupTemplate) || ""}</b></p>
             </MaterialButton>
 
             <MaterialButton style="flex: 1;" variant="outlined" title="popup.manage_groups" on:click={() => activePopup.set("manage_groups")}>
@@ -121,9 +122,9 @@
     <p><b>{translateText("formats.show")}:</b><!-- {translateText("formats.template")} --></p>
 
     <div class="flex">
-        <MaterialButton style="flex: 1;" variant="outlined" title="menu.edit: <b>{$templates[showTemplateId]?.name || 'info.template'}</b>" on:click={() => editTemplate(showTemplateId)}>
+        <MaterialButton style="flex: 1;" variant="outlined" title="menu.edit: <b>{getFullThemeName($templates, showTemplateId) || 'info.template'}</b>" on:click={() => editTemplate(showTemplateId)}>
             <Icon size={1.1} id="edit" />
-            <p>{translateText("menu.edit")}: <b>{$templates[showTemplateId]?.name || "info.template"}</b></p>
+            <p>{translateText("menu.edit")}: <b>{getFullThemeName($templates, showTemplateId) || "info.template"}</b></p>
         </MaterialButton>
 
         <MaterialButton style="flex: 1;" variant="outlined" title="actions.remove_template_from_show" on:click={removeShowTemplate}>

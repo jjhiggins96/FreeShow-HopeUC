@@ -81,6 +81,8 @@ import { loadShows } from "./setShow"
 import { isShownInFolder } from "./themeFolders"
 import { checkName, getLayoutRef, removeTemplatesFromShow, updateShowsList } from "./show"
 import { _show } from "./shows"
+import { addThemeSlide, deleteThemeSlide } from "../themes/themeEditor"
+import { getThemeSlides, isTheme, packTheme, unpackTheme } from "./themeSlides"
 
 export function copy(clip: Clipboard | null = null, getData = true, shouldDuplicate = false) {
     let copyData: Clipboard | null = clip
@@ -424,7 +426,7 @@ const selectActions = {
         const selectedFolder = get(drawerTabsData).templates?.activeSubTab || "all"
 
         const newSelection = Object.entries(get(templates))
-            .filter(([_id, a]) => a.settings?.mode !== "text" && isShownInFolder(get(templateCategories), a.category, selectedFolder))
+            .filter(([_id, a]) => isTheme(get(templates), _id) && a.settings?.mode !== "text" && isShownInFolder(get(templateCategories), a.category, selectedFolder))
             .map(([id]) => id)
 
         selected.set({ id: "template", data: newSelection })
@@ -546,7 +548,7 @@ const copyActions = {
     },
     template: (data: any) => {
         if (!Array.isArray(data)) return []
-        return data.map((id: string) => clone(get(templates)[id]))
+        return data.map((id: string) => packTheme(get(templates), id))
     },
     scene: (data: any) => {
         if (!Array.isArray(data)) return []
@@ -888,7 +890,13 @@ const deleteActions = {
     scene: (data: any) => historyDelete("UPDATE", data, { updater: "scene" }),
     effect: (data: any) => historyDelete("UPDATE", data, { updater: "effect" }),
     template: async (data: any) => {
-        const ids = data.map((id) => id)
+        // delete all slides in the theme, with the theme itself last (so it's the first one back with undo)
+        data = data.flatMap((id: string) =>
+            getThemeSlides(get(templates), id)
+                .map((a) => a.id)
+                .reverse()
+        )
+        const ids: string[] = data
 
         // check if template is used anywhere
         // STYLES
@@ -917,6 +925,7 @@ const deleteActions = {
 
         historyDelete("UPDATE", data, { updater: "template" })
     },
+    theme_slide: (data: any) => deleteThemeSlide(data[0]),
     category_scripture: (data: any) => {
         scriptures.update((a) => {
             data.forEach((id: string) => {
@@ -1148,6 +1157,7 @@ const deleteActions = {
 }
 
 const duplicateActions = {
+    theme_slide: (data: any) => addThemeSlide(data[0], "copy"),
     event: (data: any) => {
         const event = clone(get(events)[data.id])
         if (!event) return
@@ -1385,7 +1395,8 @@ function pasteDrawerItem(data: any, type: "overlay" | "effect" | "template" | "s
         delete newItem.isDefault
         newItem.name += " (2)"
         const newId = uid()
-        history({ id: "UPDATE", newData: { data: newItem }, oldData: { id: newId }, location: { page: "drawer", id: type } })
+        const newItems = type === "template" ? unpackTheme(newItem, newId, uid) : [{ id: newId, template: newItem }]
+        newItems.forEach((a) => history({ id: "UPDATE", newData: { data: a.template }, oldData: { id: a.id }, location: { page: "drawer", id: type } }))
         if (data.length === 1) activeRename.set(type + "_" + newId)
     })
 }

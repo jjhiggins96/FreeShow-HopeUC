@@ -6,9 +6,10 @@ import type { Category } from "../../types/Tabs"
 import { history } from "../components/helpers/history"
 import { convertOldShowValues } from "../components/helpers/setShow"
 import { checkName } from "../components/helpers/show"
-import { actionTags, activeDrawerTab, activePopup, activeProject, activeRename, activeShow, alertMessage, categories, drawerTabsData, shows } from "../stores"
+import { actionTags, activeDrawerTab, activePopup, activeProject, activeRename, activeShow, alertMessage, categories, drawerTabsData, shows, templates } from "../stores"
 import { newToast } from "../utils/common"
 import { convertText } from "./txt"
+import { getThemeSlides, unpackTheme } from "../components/helpers/themeSlides"
 
 export function createCategory(name: string, icon = "song", { isDefault, isArchive }: { isDefault?: boolean; isArchive?: boolean } = {}) {
     // return selected category if it is empty
@@ -112,7 +113,11 @@ export function importTemplate(files: { content: string; name?: string; extensio
         const templateId = template.id
         delete template.id
 
-        history({ id: "UPDATE", newData: { data: template }, oldData: { id: templateId }, location: { page: "drawer", id: "template" } })
+        // import again replaces the theme, so the old slides should not be left
+        const oldSlides = getThemeSlides(get(templates), templateId).slice(1)
+        oldSlides.forEach((a) => history({ id: "UPDATE", newData: { id: a.id }, location: { page: "drawer", id: "template" } }))
+
+        unpackTheme(template, templateId || uid(), uid).forEach((a) => history({ id: "UPDATE", newData: { data: a.template }, oldData: { id: a.id }, location: { page: "drawer", id: "template" } }))
     })
 
     if (get(activePopup)) {

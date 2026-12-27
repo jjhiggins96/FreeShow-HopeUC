@@ -12,6 +12,7 @@
     import MaterialButton from "../../inputs/MaterialButton.svelte"
     import MaterialZoom from "../../inputs/MaterialZoom.svelte"
     import Center from "../../system/Center.svelte"
+    import Rulers from "../../themes/Rulers.svelte"
     import DropArea from "../../system/DropArea.svelte"
     import { centerZoom } from "../scripts/zoom"
 
@@ -73,15 +74,17 @@
         centerZoom(origin, scrollElem, ".droparea")
     }
 
+    $: showRulers = !!Slide && Slide.settings?.mode !== "text"
+
     $: styleOverrides = (Slide?.settings?.styleOverrides || []).filter((a) => (a.globalRegex || a.pattern) && a.templateId).length
 </script>
 
 {#if Slide?.isDefault}
-    <FloatingBadge icon="protected" title="example.default" />
+    <FloatingBadge icon="protected" title="example.default" offset={showRulers ? 28 : 10} />
 {/if}
 
 <div class="editArea">
-    <div class="parent" class:noOverflow={zoom >= 1} bind:this={scrollElem} bind:offsetWidth={width} bind:offsetHeight={height}>
+    <div class="parent" class:rulers={showRulers} class:noOverflow={zoom >= 1} bind:this={scrollElem} bind:offsetWidth={width} bind:offsetHeight={height}>
         <!--  && (!Slide.isDefault) -->
         {#if Slide}
             <DropArea id="edit" file>
@@ -93,6 +96,10 @@
             </Center>
         {/if}
     </div>
+
+    {#if showRulers}
+        <Rulers area={scrollElem} {ratio} />
+    {/if}
 
     <FloatingInputs side="left">
         <MaterialZoom columns={zoom} min={0.2} max={4} defaultValue={1} addValue={0.1} on:change={updateZoom} on:origin={(e) => (zoomOrigin = e.detail)} />
@@ -116,6 +123,7 @@
 
 <style>
     .editArea {
+        position: relative;
         width: 100%;
         height: 100%;
         display: flex;
@@ -127,6 +135,13 @@
         height: 100%;
         display: flex;
         overflow: auto;
+    }
+
+    .parent.rulers {
+        width: calc(100% - 18px);
+        height: calc(100% - 18px);
+        margin-top: 18px;
+        margin-left: 18px;
     }
 
     /* disable "glitchy" scroll bars */

@@ -9,6 +9,7 @@
     import MaterialButton from "../../inputs/MaterialButton.svelte"
     import { createThemeFolder, setFolderClosed } from "../../themes/openThemes"
     import NavigationSections from "./NavigationSections.svelte"
+    import { isTheme } from "../../helpers/themeSlides"
 
     const profile = getAccess("templates")
     $: readOnly = profile.global === "read"
@@ -19,7 +20,7 @@
     $: unarchivedCategoriesList = categoriesList.filter((a) => !isFolderArchived($templateCategories, a.id))
     $: archivedCategoriesList = categoriesList.filter((a) => isFolderArchived($templateCategories, a.id))
 
-    $: allVisibleTemplates = Object.values($templates).filter((a) => a && getFolderAccess(profile, $templateCategories, a.category) !== "none" && a?.settings?.mode !== "text")
+    $: allVisibleTemplates = keysToID($templates).filter((a) => a && isTheme($templates, a.id) && getFolderAccess(profile, $templateCategories, a.category) !== "none" && a?.settings?.mode !== "text")
     $: unarchivedTemplates = allVisibleTemplates.filter((a) => !isFolderArchived($templateCategories, a.category))
     $: uncategorizedTemplatesLength = unarchivedTemplates.filter((a) => a.category === null || !$templateCategories[a.category]).length
 

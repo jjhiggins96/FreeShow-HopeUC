@@ -15,6 +15,7 @@
     import { settingsDisabled } from "../settings/openSettings"
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import Clock from "../system/Clock.svelte"
+    import MoreMenu from "./MoreMenu.svelte"
     import ServiceModeBar from "./ServiceModeBar.svelte"
     import { screenThemesHidden, themesMenuOpen } from "../themes/openThemes"
     import ThemesMenu from "../themes/ThemesMenu.svelte"
@@ -29,6 +30,8 @@
     // && !$editHistory.length
     $: editDisabled = $activeEdit.id && ($activeEdit.type || "show") !== "show" ? false : $activeShow && ($activeShow?.type || "show") === "show" ? isLocked : $activeShow?.type === "pdf" || !$activeShow?.id
     $: physicalOutputWindows = Object.values($outputs).filter((a) => a.enabled && !a.invisible)
+
+    let moreMenuOpen = false
 
     let confirm = false
     let disableClick = false
@@ -104,7 +107,7 @@
     </div>
 {/if}
 
-<div class="top" class:drag={!isWindows} class:menuOpen={$themesMenuOpen}>
+<div class="top" class:drag={!isWindows} class:menuOpen={$themesMenuOpen || moreMenuOpen}>
     <!-- {#if !isWindows}
     <div class="dragZone" />
     {/if} -->
@@ -125,13 +128,13 @@
         <span>
             <TopButton id="show" />
             <TopButton id="edit" disabled={editDisabled} />
-            <TopButton id="stage" />
             {#if getAccess("scripture").global !== "none"}
                 <TopButton id="scripture" />
             {/if}
             {#if !$screenThemesHidden || getAccess("templates").global !== "none"}
                 <ThemesMenu />
             {/if}
+            <MoreMenu bind:open={moreMenuOpen} />
         </span>
     {/if}
     <span style="min-width: var(--navigation-width);justify-content: flex-end;">

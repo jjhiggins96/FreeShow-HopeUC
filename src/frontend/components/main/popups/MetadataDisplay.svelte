@@ -10,6 +10,7 @@
     import MaterialPopupButton from "../../inputs/MaterialPopupButton.svelte"
     import MaterialToggleSwitch from "../../inputs/MaterialToggleSwitch.svelte"
     import Tip from "../Tip.svelte"
+    import { getFullThemeName } from "../../helpers/themeSlides"
 
     let data
     if ($popupData.type === "show_category" || $popupData.type === "style") {
@@ -143,7 +144,7 @@
     <div style="margin-top: 20px;">
         {#if display === "always"}
             <InputRow>
-                <MaterialPopupButton label="meta.meta_template" value={templateAll} defaultValue="metadata" name={$templates[templateAll]?.name} popupId="select_template" icon="templates" data={{ revert: "metadata_display" }} on:change={(e) => changeMetadata("templateAll", e.detail)} />
+                <MaterialPopupButton label="meta.meta_template" value={templateAll} defaultValue="metadata" name={getFullThemeName($templates, templateAll)} popupId="select_template" icon="templates" data={{ revert: "metadata_display" }} on:change={(e) => changeMetadata("templateAll", e.detail)} />
                 {#if templateAll && $templates[templateAll]}
                     <MaterialButton title="titlebar.edit" icon="edit" on:click={() => editTemplate(templateAll)} />
                 {/if}
@@ -152,7 +153,7 @@
 
         {#if display === "first_last" || display === "always"}
             <InputRow>
-                <MaterialPopupButton label="meta.meta_template (show_at.first)" value={templateFirst} defaultValue={display === "always" ? templateAll : template} name={$templates[templateFirst]?.name} popupId="select_template" icon="templates" data={{ revert: "metadata_display" }} on:change={(e) => changeMetadata("templateFirst", e.detail)} />
+                <MaterialPopupButton label="meta.meta_template (show_at.first)" value={templateFirst} defaultValue={display === "always" ? templateAll : template} name={getFullThemeName($templates, templateFirst)} popupId="select_template" icon="templates" data={{ revert: "metadata_display" }} on:change={(e) => changeMetadata("templateFirst", e.detail)} />
                 {#if templateFirst && $templates[templateFirst]}
                     <MaterialButton title="titlebar.edit" icon="edit" on:click={() => editTemplate(templateFirst)} />
                 {/if}
@@ -160,7 +161,7 @@
         {/if}
 
         <InputRow>
-            <MaterialPopupButton label="meta.meta_template{display === 'first_last' || display === 'always' ? ' (show_at.last)' : ''}" value={template} defaultValue={display === "always" ? templateAll : "metadata"} name={$templates[template]?.name} popupId="select_template" icon="templates" data={{ revert: "metadata_display" }} on:change={(e) => changeMetadata("template", e.detail)} />
+            <MaterialPopupButton label="meta.meta_template{display === 'first_last' || display === 'always' ? ' (show_at.last)' : ''}" value={template} defaultValue={display === "always" ? templateAll : "metadata"} name={getFullThemeName($templates, template)} popupId="select_template" icon="templates" data={{ revert: "metadata_display" }} on:change={(e) => changeMetadata("template", e.detail)} />
             {#if template && $templates[template]}
                 <MaterialButton title="titlebar.edit" icon="edit" on:click={() => editTemplate(template)} />
             {/if}

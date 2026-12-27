@@ -5,17 +5,16 @@
     export let icon: string
     export let title = ""
     export let white = true
+    export let offset = 10
 </script>
 
-<div class="badge" data-title={title ? translateText(title) : ""}>
+<div class="badge" style="top: {offset}px;left: {offset}px;" data-title={title ? translateText(title) : ""}>
     <Icon id={icon} {white} />
 </div>
 
 <style>
     .badge {
         position: absolute;
-        top: 10px;
-        left: 10px;
 
         width: 42px;
         height: 42px;

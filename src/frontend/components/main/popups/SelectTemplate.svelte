@@ -8,6 +8,7 @@
     import { clone, keysToID, sortByName } from "../../helpers/array"
     import { getResolution } from "../../helpers/output"
     import { isInFolder } from "../../helpers/themeFolders"
+    import { getNamedTemplates } from "../../helpers/themeSlides"
     import T from "../../helpers/T.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
     import MaterialDropdown from "../../inputs/MaterialDropdown.svelte"
@@ -25,7 +26,7 @@
     let allowEmpty = !!$popupData.allowEmpty
 
     $: hideIds = $popupData.hideIds || []
-    $: sortedTemplates = sortByName(keysToID($templates).filter((a) => !hideIds.includes(a.id) && a?.settings?.mode !== "text"))
+    $: sortedTemplates = sortByName(keysToID(getNamedTemplates($templates)).filter((a) => !hideIds.includes(a.id) && a?.settings?.mode !== "text"))
 
     $: defaultTemplates = clone(sortedTemplates)
     $: if (defaultTemplates) search()

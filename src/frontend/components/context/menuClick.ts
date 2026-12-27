@@ -123,6 +123,8 @@ import { openSettings } from "../settings/openSettings"
 import { defaultThemes } from "../settings/tabs/defaultThemes"
 import { activeProject } from "./../../stores"
 import type { ContextMenuItem } from "./contextMenus"
+import { moveThemeSlide } from "../themes/themeEditor"
+import { getThemeSlides, packTheme } from "../helpers/themeSlides"
 
 interface ObjData {
     sel: Selected | null
@@ -263,7 +265,7 @@ const clickActions = {
         const data = obj.sel?.data?.[0] || {}
 
         const renameById = ["show_drawer", "project", "folder", "stage", "theme", "style", "output", "tag", "profile", "interaction"]
-        const renameByIdDirect = ["overlay", "template", "player", "effect", "scene"]
+        const renameByIdDirect = ["overlay", "template", "theme_slide", "player", "effect", "scene"]
 
         if (renameById.includes(id)) activeRename.set(id + "_" + data.id)
         else if (renameByIdDirect.includes(id)) activeRename.set(id + "_" + data)
@@ -1030,15 +1032,17 @@ const clickActions = {
             if (!template) return
 
             const files: string[] = []
-            template.items.forEach((item) => {
-                if (item.type === "media") getFile(item.src)
+            getThemeSlides(get(templates), id).forEach((slide) => {
+                slide.items.forEach((item) => {
+                    if (item.type === "media") getFile(item.src)
+                })
+                getFile(slide.settings?.backgroundPath)
             })
-            getFile(template.settings?.backgroundPath)
 
-            send(EXPORT, ["TEMPLATE"], { name: formatToFileName(template.name), file: { template: { id, ...template }, files } })
+            send(EXPORT, ["TEMPLATE"], { name: formatToFileName(template.name), file: { template: { id, ...packTheme(get(templates), id) }, files } })
 
             function getFile(path: string | undefined) {
-                if (!path) return
+                if (!path || files.includes(path)) return
                 files.push(path)
             }
 
@@ -1563,6 +1567,8 @@ const clickActions = {
         popupData.set({ mode: "overlay", overlayId, existing: existingActions.map((a) => a.triggers?.[0]) })
         activePopup.set("action")
     },
+    theme_slide_up: (obj: ObjData) => moveThemeSlide(obj.sel?.data[0], -1),
+    theme_slide_down: (obj: ObjData) => moveThemeSlide(obj.sel?.data[0], 1),
     template_actions: (obj: ObjData) => {
         const templateId = obj.sel?.data[0]
         const template = get(templates)[templateId]

@@ -6,6 +6,7 @@ import { clone } from "./array"
 import { applyLook, DEFAULT_LOOK } from "./looks"
 import { GET_DEFAULT_STYLE, refreshOut } from "./output"
 import { findOrMakeTheme } from "./screenThemes"
+import { getScriptureSlide } from "./themeSlides"
 
 export const looks = derived(special, ($special) => ($special.looks || {}) as Looks)
 export const activeLook = derived(special, ($special) => (($special.looks || {})[$special.activeLook] ? $special.activeLook : DEFAULT_LOOK) as string)
@@ -77,7 +78,7 @@ export function getThemeFromTemplate(templateId: string, currentStyleId: string)
     const template = get(templates)[templateId]
     if (!template) return currentStyleId
 
-    const { id, style } = findOrMakeTheme(get(styles), templateId, template, currentStyleId, GET_DEFAULT_STYLE(), get(templateCategories))
+    const { id, style } = findOrMakeTheme(get(styles), templateId, template, currentStyleId, GET_DEFAULT_STYLE(), get(templateCategories), getScriptureSlide(get(templates), templateId))
     if (!style) return id
 
     const newId = uid()

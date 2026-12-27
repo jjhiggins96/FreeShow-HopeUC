@@ -12,6 +12,7 @@
     import MaterialFilePicker from "../../inputs/MaterialFilePicker.svelte"
     import MaterialPopupButton from "../../inputs/MaterialPopupButton.svelte"
     import ItemsList from "./ItemsList.svelte"
+    import { getFullThemeName } from "../../helpers/themeSlides"
 
     $: slideId = getLayoutRef()[$activeEdit.slide || 0]?.id
     $: editSlide = $showsCache && $activeEdit.slide !== null && slideId ? _show().slides([slideId]).get()[0] : null
@@ -96,7 +97,7 @@
             <MaterialPopupButton
                 label="show.slide_template"
                 value={settings.template}
-                name={$templates[settings.template || ""]?.name}
+                name={getFullThemeName($templates, settings.template || "")}
                 popupId="select_template"
                 icon="templates"
                 on:change={(e) => {
