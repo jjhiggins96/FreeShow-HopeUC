@@ -29,6 +29,8 @@
     $: readOnly = category.readOnly || false
     $: customIcon = category.customIcon || false
     $: boxedIcon = category.boxedIcon || false
+    // can be inside another folder (TemplatesTabs.svelte)
+    $: folder = category.folder || null
 
     export let parentId = ""
     export let isSubmenu = false
@@ -85,7 +87,7 @@
     $: className = noEdit ? "" : $audioPlaylists[id] ? "context #playlist" : `context #category_${drawerId}_button${readOnly ? "_readonly" : ""}`
 
     // drag and drop audio playlists
-    $: draggable = !!(drawerId === "audio" && $audioPlaylists[id])
+    $: draggable = !!(drawerId === "audio" && $audioPlaylists[id]) || (!!folder && !readOnly)
     $: canDropTag = isSubmenu && ((parentId === "actions" && $selected.id === "action") || (parentId === "timer" && $selected.id === "global_timer") || (parentId === "variables" && $selected.id === "variable"))
 
     // SUB MENU
@@ -113,7 +115,7 @@
 </script>
 
 <SelectElem style="width: 100%;" id={selectId} selectable={!noEdit || canDropTag} {draggable} borders="center" trigger="column" data={id}>
-    <MaterialButton class={className} style="width: 100%;font-weight: normal;padding: 0.2em {boxedIcon ? 0.64 : 0.8}em;" {isActive} {showOutline} on:click={click} on:dblclick={dblclick} tab>
+    <MaterialButton class={className} style="width: 100%;font-weight: normal;padding: 0.2em {boxedIcon ? 0.64 : 0.8}em;{folder?.depth ? `padding-inline-start: ${0.64 + folder.depth * 1.1}em;` : ''}" {isActive} {showOutline} on:click={click} on:dblclick={dblclick} tab>
         <div style="max-width: 85%;{boxedIcon ? 'gap: 9px;' : ''}" data-title={translateText(label, $dictionary)}>
             <Icon id={icon} size={isSubmenu ? 0.85 : 1} color={isSubmenu ? category.color : boxedIcon ? customIconsColors[icon] || "" : ""} white custom={customIcon} boxed={isSubmenu || boxedIcon} />
 
@@ -131,6 +133,11 @@
         </div>
 
         <div class="icons">
+            {#if folder?.hasSubfolders}
+                <span class="toggle" role="button" tabindex="0" aria-expanded={!folder.closed} aria-label={translateText("theming.subfolders", $dictionary)} data-title={translateText("theming.subfolders", $dictionary)} on:click|stopPropagation={folder.toggle} on:dblclick|stopPropagation on:keydown|stopPropagation={(e) => (e.key === "Enter" || e.key === " " ? folder.toggle() : null)}>
+                    <Icon id={folder.closed ? "arrow_right" : "arrow_down"} size={1.1} white />
+                </span>
+            {/if}
             {#if option}
                 <span style="padding: 0 2px;{option.style}" data-title={translateText(option.title)}>
                     <Icon id={option.icon} size={0.8} white />
@@ -205,6 +212,16 @@
         width: auto;
 
         opacity: 0.8;
+    }
+
+    .toggle {
+        display: flex;
+        padding: 4px;
+        border-radius: 4px;
+        cursor: pointer;
+    }
+    .toggle:hover {
+        background-color: var(--hover);
     }
 
     .submenus {

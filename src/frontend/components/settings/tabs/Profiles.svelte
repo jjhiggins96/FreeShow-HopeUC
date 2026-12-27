@@ -7,6 +7,7 @@
     import { settingsTabs } from "../../../values/tabs"
     import { clone, keysToID, sortByName } from "../../helpers/array"
     import { history } from "../../helpers/history"
+    import { getFolderPath } from "../../helpers/themeFolders"
     import Icon from "../../helpers/Icon.svelte"
     import InputRow from "../../input/InputRow.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
@@ -119,7 +120,14 @@
         .map((a) => ({ ...a, color: customIconsColors[a.icon || ""] }))
     $: overlayCategoryAccess = currentProfile.access.overlays || {}
 
-    $: templateCategoryList = sortByName(keysToID($templateCategories))
+    $: templateCategoryList = sortByName(
+        keysToID($templateCategories).map((a) => ({
+            ...a,
+            name: getFolderPath($templateCategories, a.id)
+                .map((id) => translateText($templateCategories[id].name))
+                .join(" › ")
+        }))
+    )
         .filter((a) => a.name)
         .map((a) => ({ ...a, color: customIconsColors[a.icon || ""] }))
     $: templateCategoryAccess = currentProfile.access.templates || {}
@@ -160,7 +168,7 @@
         { id: "shows", label: "tabs.shows", icon: "shows", access: showsCategoryAccess, options: accessInputsRW, list: showsCategoryList },
         // WIP AUDIO PLAYLISTS?
         { id: "overlays", label: "tabs.overlays", icon: "overlays", access: overlayCategoryAccess, options: accessInputsRW, list: overlayCategoryList },
-        { id: "templates", label: "tabs.templates", icon: "templates", access: templateCategoryAccess, options: accessInputs, list: templateCategoryList },
+        { id: "templates", label: "theming.slide_themes", icon: "templates", access: templateCategoryAccess, options: accessInputs, list: templateCategoryList },
         // WIP SCRIPTURE?
         // WIP CALENDAR?
         { id: "actions", label: "tabs.actions", icon: "actions", access: actionsAccess, options: accessInputsRW, list: actionsList },

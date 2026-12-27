@@ -1,3 +1,4 @@
+import { createScreenTheme, openScreenTheme } from "../themes/openThemes"
 import { get } from "svelte/store"
 import { uid } from "uid"
 import { sendMain } from "../../IPC/main"
@@ -9,7 +10,6 @@ import {
     activeProject,
     activeShow,
     activeStage,
-    activeStyle,
     alertMessage,
     audioFolders,
     audioPlaylists,
@@ -341,9 +341,7 @@ const triggerActions = {
         activePage.set("settings")
     },
     settings_styles: (id: string) => {
-        activeStyle.set(id)
-        settingsTab.set("styles")
-        activePage.set("settings")
+        openScreenTheme(id)
     },
     settings_profiles: (id: string) => {
         selectedProfile.set(id)
@@ -412,6 +410,11 @@ const triggerActions = {
         }
 
         if (data?.drawerTab) openDrawer(data.drawerTab)
+        if (id === "style") {
+            createScreenTheme()
+            return
+        }
+
         if (data?.settingsTab) {
             settingsTab.set(data.settingsTab)
             activePage.set("settings")
@@ -425,10 +428,6 @@ const triggerActions = {
 
         if (id === "output") {
             triggerFunction("create_output")
-            return
-        }
-        if (id === "style") {
-            triggerFunction("create_style")
             return
         }
         if (id === "profile") {
@@ -565,13 +564,13 @@ const mainPages = [
     { id: "edit", name: "menu.edit", icon: "edit" },
     { id: "stage", name: "menu.stage", icon: "stage" },
     { id: "scripture", name: "menu.scripture", icon: "scripture", aliases: ["-Scripture"] },
+    { id: "templates", name: "menu.themes", icon: "theme", aliases: ["-Styles", "-Templates"] },
     { id: "settings", name: "menu.settings", icon: "settings" },
     // drawer tabs
     { id: "shows", name: "tabs.shows", icon: "shows", aliases: ["category.song", "category.presentation", "-Library", "-Preview"] },
     { id: "media", name: "media.images_videos", icon: "media", aliases: ["tabs.media", "category.pictures", "category.videos", "-Photos", "-Images", "-Films"] },
     { id: "audio", name: "tabs.audio", icon: "audio", aliases: ["category.music", "media.volume", "audio.metronome", "audio.settings"] },
     { id: "overlays", name: "tabs.overlays", icon: "overlays", aliases: ["-Props", "-Alerts", "-Messages", "-Popups", "-Notices"] },
-    { id: "templates", name: "tabs.templates", icon: "templates" },
     { id: "calendar", name: "tabs.calendar", icon: "calendar", aliases: ["menu._title_calendar"] },
     // other
     { id: "projects", name: "remote.projects", icon: "project", aliases: ["-Playlists", "-Schedules", "-Agendas", "-Services", "-Sermons", "-Events"] }
@@ -637,7 +636,7 @@ const popups = [
     { id: "variable", name: "new.variable", icon: "add", data: { drawerTab: "variables" } },
     { id: "audio_stream", name: "new.audio_stream", icon: "add", data: { drawerTab: "audio_inputs" } },
     { id: "output", name: "settings.new_output", icon: "add", data: { settingsTab: "display_settings" } },
-    { id: "style", name: "new.style", icon: "add", data: { settingsTab: "styles" } },
+    { id: "style", name: "new.style", icon: "add" },
     { id: "profile", name: "new.profile", icon: "add", data: { settingsTab: "profiles" } },
     { id: "edit_event", name: "new.event", icon: "add", data: { drawerTab: "calendar" } },
     { id: "edit_event", name: "new.event_action", icon: "add", data: { drawerTab: "action" } },
@@ -662,13 +661,7 @@ const settings = [
         icon: "general",
         aliases: ["settings.theme", "settings.language", "settings.use24hClock", "settings.disable_labels", "settings.full_colors", "settings.slide_number_keys", "settings.auto_shortcut_first_letter"]
     },
-    { id: "display_settings", name: "settings.display_settings", icon: "display_settings", aliases: ["settings.active_style", "settings.output_screen", "settings.always_on_top", "NDI®", "OMT", "WebRTC", "RTMP", "-Livestream", "-Stage", "-HDMI"] },
-    {
-        id: "styles",
-        name: "settings.styles",
-        icon: "styles",
-        aliases: ["-Looks", "edit.background_color", "edit.background_media", "popup.transition", "edit.media_fit", "settings.aspect_ratio", "settings.active_layers", "settings.lines", "settings.override_with_template", "settings.override_scripture_with_template", "meta.display_metadata"]
-    },
+    { id: "display_settings", name: "settings.display_settings", icon: "display_settings", aliases: ["theming.theme", "settings.output_screen", "settings.always_on_top", "NDI®", "OMT", "WebRTC", "RTMP", "-Livestream", "-Stage", "-HDMI"] },
     { id: "connection", name: "settings.connection", icon: "connection", aliases: ["Planning Center", "ChurchApps", "-Network", "-LAN"] },
     {
         id: "files",

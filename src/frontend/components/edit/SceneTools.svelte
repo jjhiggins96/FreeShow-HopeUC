@@ -1,7 +1,8 @@
 <script lang="ts">
+    import { openScreenTheme } from "../themes/openThemes"
     import { onDestroy } from "svelte"
     import type { TabsObj } from "../../../types/Tabs"
-    import { activeEdit, activePage, activePopup, activeStyle, overlays, popupData, refreshEditSlide, scenes, selected, settingsTab, styles } from "../../stores"
+    import { activeEdit, activePopup, overlays, popupData, refreshEditSlide, scenes, selected, styles } from "../../stores"
     import { translateText } from "../../utils/language"
     import DragItemWrapper from "../helpers/DragItemWrapper.svelte"
     import { clone } from "../helpers/array"
@@ -25,9 +26,7 @@
 
     $: styleId = content?.style || ""
     function editStyle() {
-        activeStyle.set(styleId)
-        settingsTab.set("styles")
-        activePage.set("settings")
+        openScreenTheme(styleId)
     }
 
     function updateContent(key: string, data: any, shouldOverride = false) {

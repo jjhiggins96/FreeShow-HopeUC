@@ -21,7 +21,6 @@ import ChooseChord from "../components/main/popups/ChooseChord.svelte"
 import ChooseMediaInput from "../components/main/popups/ChooseMediaInput.svelte"
 import ChooseOutput from "../components/main/popups/ChooseOutput.svelte"
 import ChooseScreen from "../components/main/popups/ChooseScreen.svelte"
-import ScreenConfiguration from "../components/main/popups/ScreenConfiguration.svelte"
 import ChooseStyle from "../components/main/popups/ChooseStyle.svelte"
 import ChurchAppsSyncCategories from "../components/main/popups/ChurchAppsSyncCategories.svelte"
 import CleaningUtility from "../components/main/popups/CleaningUtility.svelte"
@@ -83,6 +82,7 @@ import SelectOverlay from "../components/main/popups/SelectOverlay.svelte"
 import SelectShow from "../components/main/popups/SelectShow.svelte"
 import SelectStageLayout from "../components/main/popups/SelectStageLayout.svelte"
 import SelectStyle from "../components/main/popups/SelectStyle.svelte"
+import SelectScreenTheme from "../components/main/popups/SelectScreenTheme.svelte"
 import SelectTemplate from "../components/main/popups/SelectTemplate.svelte"
 import SetTime from "../components/main/popups/SetTime.svelte"
 import Shortcuts from "../components/main/popups/Shortcuts.svelte"
@@ -110,6 +110,7 @@ export const popups: { [key in Popups]: ComponentType } = {
     delete_show: DeleteShow,
     select_show: SelectShow,
     select_template: SelectTemplate,
+    select_screen_theme: SelectScreenTheme,
     select_overlay: SelectOverlay,
     select_style: SelectStyle,
     select_stage_layout: SelectStageLayout,
@@ -150,7 +151,6 @@ export const popups: { [key in Popups]: ComponentType } = {
     edit_event: EditEvent,
     edit_chart: EditChart,
     choose_screen: ChooseScreen,
-    screen_configuration: ScreenConfiguration,
     app_update: AppUpdate,
     choose_output_input: ChooseOutput,
     choose_output_type: OutputSetup,

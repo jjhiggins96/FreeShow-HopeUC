@@ -1,3 +1,4 @@
+import { createThemeFolder, openScreenTheme } from "../themes/openThemes"
 import { get } from "svelte/store"
 import { uid } from "uid"
 import { EXPORT, OUTPUT } from "../../../types/Channels"
@@ -28,7 +29,6 @@ import {
     activeRename,
     activeShow,
     activeStage,
-    activeStyle,
     activeTagFilter,
     activeTimers,
     activeTimerTagFilter,
@@ -72,6 +72,7 @@ import {
     scriptures,
     selected,
     settingsTab,
+    settingsWindow,
     showRecentlyUsedProjects,
     shows,
     showsCache,
@@ -149,7 +150,7 @@ const clickActions = {
     export_more: () => activePopup.set("export"),
     settings: () => {
         if (get(activePage) === "stage") settingsTab.set("connection")
-        else if (get(activePage) === "settings") settingsTab.set("general")
+        else if (get(settingsWindow)) settingsTab.set("general")
         activePage.set("settings")
     },
     // macOS menu bar
@@ -549,7 +550,7 @@ const clickActions = {
     },
     reset_defaults: () => {
         const activeTab = get(activeDrawerTab)
-        if (activeTab === "templates") setExampleTemplates()
+        if (get(activePage) === "themes") setExampleTemplates()
         else if (activeTab === "overlays") {
             const subTab = get(drawerTabsData).overlays?.activeSubTab
             if (subTab === "effects") setExampleEffects()
@@ -970,6 +971,8 @@ const clickActions = {
         id = id.split("__")[1] || id
         history({ id: "UPDATE", location: { page: "drawer", id } })
     },
+    newThemeFolder: () => createThemeFolder(),
+    newSubfolder: (obj: ObjData) => createThemeFolder(obj.sel?.data?.[0]),
     newScripture: () => activePopup.set("import_scripture"),
 
     open_reference: (obj: ObjData) => {
@@ -1433,9 +1436,7 @@ const clickActions = {
 
         if (!output.style) return
 
-        activeStyle.set(output.style)
-        settingsTab.set("styles")
-        activePage.set("settings")
+        openScreenTheme(output.style)
     },
     manage_groups: () => {
         // settingsTab.set("general")

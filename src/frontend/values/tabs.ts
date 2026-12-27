@@ -2,9 +2,9 @@ export { settingsTabs } from "../../types/Tabs"
 
 export const drawerTabs = {
     // shows, media & overlays are combined in one tab (see LIBRARY_TABS)
-    shows: { name: "tabs.library", icon: "media", title: "" },
-    templates: { name: "tabs.templates", icon: "templates", title: "" }
+    shows: { name: "tabs.library", icon: "media", title: "" }
 
+    // templates (slide themes) are on the Themes page in the top bar
     // calendar is opened from Settings > General
     // scripture is a page in the top bar ("Bibles")
     // audio, timers, actions & variables are in the right column (SideTools.svelte)

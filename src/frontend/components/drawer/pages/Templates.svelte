@@ -1,16 +1,13 @@
 <script lang="ts">
     import { onDestroy } from "svelte"
     import type { Template } from "../../../../types/Show"
-    import { activeEdit, activePage, activePopup, activeShow, alertMessage, categories, labelsDisabled, mediaOptions, outputs, selected, showsCache, special, styles, templateApplied, templateCategories, templates } from "../../../stores"
+    import { activeEdit, activePage, labelsDisabled, mediaOptions, outputs, styles, templateCategories, templates } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import { getAccess } from "../../../utils/profile"
     import { clone, keysToID, sortByName } from "../../helpers/array"
-    import { history } from "../../helpers/history"
     import Icon from "../../helpers/Icon.svelte"
-    import { getFirstActiveOutput, getResolution } from "../../helpers/output"
-    import { deselect } from "../../helpers/select"
-    import { getLayoutRef } from "../../helpers/show"
-    import { _show } from "../../helpers/shows"
+    import { getResolution } from "../../helpers/output"
+    import { getFolderAccess, isShownInFolder } from "../../helpers/themeFolders"
     import T from "../../helpers/T.svelte"
     import FloatingInputs from "../../input/FloatingInputs.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
@@ -18,6 +15,7 @@
     import Center from "../../system/Center.svelte"
     import DropArea from "../../system/DropArea.svelte"
     import SelectElem from "../../system/SelectElem.svelte"
+    import { createSlideTheme } from "../../themes/openThemes"
     import Card from "../Card.svelte"
     import TemplateSlide from "./TemplateSlide.svelte"
 
@@ -25,18 +23,16 @@
     export let searchValue = ""
 
     const profile = getAccess("templates")
-    $: readOnly = profile.global === "read" || profile[active || ""] === "read"
+    $: readOnly = getFolderAccess(profile, $templateCategories, active) !== "write"
 
     $: resolution = getResolution(null, { $outputs, $styles }) // $templates[active || ""]?.settings?.resolution
     let filteredTemplates: (Template & { id: string })[] = []
-
-    $: activeTemplate = ($activeShow && $activeShow.type === undefined) || $activeShow?.type === "show" ? $showsCache[$activeShow.id]?.settings?.template : null
 
     let fullFilteredTemplates: (Template & { id: string })[] = []
     $: if ($templates || active || $templateCategories) updateTemplates()
 
     function updateTemplates() {
-        filteredTemplates = sortByName(keysToID(clone($templates)).filter((s) => (active === "all" && !$templateCategories[s?.category || ""]?.isArchive) || active === s.category || (active === "unlabeled" && (s.category === null || !$templateCategories[s.category])))).filter((a) => a?.settings?.mode !== "text")
+        filteredTemplates = sortByName(keysToID(clone($templates)).filter((s) => isShownInFolder($templateCategories, s.category, active || "all") && getFolderAccess(profile, $templateCategories, s.category) !== "none")).filter((a) => a?.settings?.mode !== "text")
 
         filterSearch()
     }
@@ -105,114 +101,24 @@
         })
     }
 
-    $: isShowActive = !!($activeShow && ($activeShow?.type || "show") === "show")
-    let alerted = false
-    function templateClick(e: MouseEvent | null = null, templateId: string) {
-        if (e?.target?.closest?.(".edit") || e?.target?.closest?.(".icons")) return
-        if (!$activeShow || !isShowActive || e?.ctrlKey || e?.metaKey) return
+    // themes are put on a song from the menu in the top bar (ThemesMenu.svelte)
+    function openTemplate(e: MouseEvent, id: string, isReadOnly: boolean) {
+        if (isReadOnly || e.ctrlKey || e.metaKey || e.shiftKey || (e.target as HTMLElement)?.closest(".edit")) return
 
-        if ($showsCache[$activeShow.id]?.locked) {
-            alertMessage.set("show.locked")
-            activePopup.set("alert")
-            return
-        }
-
-        const profile = getAccess("shows")
-        const readOnly = profile.global === "read" || profile[$showsCache[$activeShow.id]?.category || ""] === "read"
-        if (readOnly) {
-            alertMessage.set("profile.locked")
-            activePopup.set("alert")
-            return
-        }
-
-        // one selected slides
-        let ref = getLayoutRef()
-        if ($selected.id === "slide" && $selected.data.length < ref.length) {
-            $selected.data.forEach(({ index, showId }) => {
-                let slideId = ref[index]?.id
-
-                // check if locked
-                let groupSlide = _show(showId || "active")
-                    .slides([ref[index]?.parent?.id || ref[index]?.id])
-                    .get()[0]
-                if (groupSlide?.locked) return
-
-                let slideSettings = _show(showId || "active")
-                    .slides([slideId])
-                    .get("settings")
-                let oldData = { style: clone(slideSettings) }
-                let newData = { style: { ...clone(slideSettings), template: templateId } }
-
-                // WIP apply to all slides at once...
-                history({
-                    id: "slideStyle",
-                    oldData,
-                    newData,
-                    location: { page: "edit", show: $activeShow, slide: slideId }
-                })
-            })
-
-            deselect()
-            // WIP refresh slides (apply template)
-            return
-        }
-
-        // alert if show category has a template
-        const categoryId = $showsCache[$activeShow.id]?.category || ""
-        const categoryTemplate = $categories[categoryId]?.template || ""
-        if (categoryTemplate) {
-            if (!alerted) {
-                alertMessage.set("tips.category_template")
-                activePopup.set("alert")
-                alerted = true
-            }
-            return
-        }
-
-        templateApplied.set(true)
-        setTimeout(() => templateApplied.set(false), 500)
-
-        history({ id: "TEMPLATE", newData: { id: templateId, data: { createItems: true, shiftItems: e?.shiftKey } }, location: { page: "none", override: "show#" + $activeShow.id } })
-
-        // alert if first output has a style template
-        if ($special.styleTemplatePreview !== false) {
-            const outputStyleId = getFirstActiveOutput()?.style || ""
-            const styleTemplate = $styles[outputStyleId]?.template || ""
-            if (styleTemplate && !alerted) {
-                alertMessage.set("tips.style_template_active")
-                activePopup.set("alert")
-                alerted = true
-            }
-        }
-    }
-
-    function keydown(e: KeyboardEvent) {
-        if (e.key === "Enter" && searchValue.length > 1 && e.target?.closest(".search")) {
-            let template = fullFilteredTemplates[0]
-            if (!template) return
-
-            // play
-            if (e.ctrlKey || e.metaKey) {
-                templateClick(null, template.id)
-                return
-            }
-
-            // add to project (no need)
-        }
+        activeEdit.set({ type: "template", id, items: [] })
+        activePage.set("edit")
     }
 </script>
 
-<svelte:window on:keydown={keydown} />
-
-<div style="position: relative;height: 100%;overflow-y: auto;" class="context #drawer_templates" on:wheel={wheel}>
+<div style="position: relative;min-height: 100%;" class="context #drawer_templates" on:wheel={wheel}>
     <DropArea id="templates">
         {#if fullFilteredTemplates.length}
             <div class="grid" style="--width: {100 / $mediaOptions.columns}%;">
                 {#each fullFilteredTemplates as template, i (template.id)}
-                    {@const isReadOnly = readOnly || profile[template.category || ""] === "read"}
+                    {@const isReadOnly = readOnly || getFolderAccess(profile, $templateCategories, template.category) !== "write"}
 
                     <SelectElem id="template" data={template.id} class="context #template_card{template.isDefault && !isReadOnly ? '_default' : ''}{isReadOnly ? '_readonly' : ''}" draggable fill>
-                        <Card width={100} preview={$activePage === "edit" && $activeEdit.type === "template" && $activeEdit.id === template.id} active={template.id === activeTemplate} label={template.name} renameId="template_{template.id}" icon={template.isDefault ? "protected" : null} color={template.color} {resolution} showApplyOnHover={isShowActive} on:click={(e) => templateClick(e, template.id)}>
+                        <Card width={100} label={template.name} renameId="template_{template.id}" icon={template.isDefault ? "protected" : null} color={template.color} {resolution} on:click={(e) => openTemplate(e, template.id, isReadOnly)}>
                             {#if loaded || i < lazyLoader}
                                 <!-- icons -->
                                 {#if template.settings?.actions?.length}
@@ -247,7 +153,7 @@
 {/if}
 
 <FloatingInputs onlyOne>
-    <MaterialButton disabled={readOnly} icon="add" title="new.template" on:click={() => history({ id: "UPDATE", location: { page: "drawer", id: "template" } })}>
+    <MaterialButton disabled={readOnly} icon="add" title="new.template" on:click={() => createSlideTheme()}>
         {#if !$labelsDisabled}<T id="new.template" />{/if}
     </MaterialButton>
 </FloatingInputs>

@@ -34,7 +34,8 @@ import {
     media,
     mediaFolders,
     openedInteractionId,
-    calendarOpen,
+    settingsFocused,
+    settingsWindow,
     outputs,
     overlayCategories,
     overlays,
@@ -77,6 +78,7 @@ import { getFileName, removeExtension } from "./media"
 import { updateActiveSceneOutputs } from "./output"
 import { select } from "./select"
 import { loadShows } from "./setShow"
+import { isShownInFolder } from "./themeFolders"
 import { checkName, getLayoutRef, removeTemplatesFromShow, updateShowsList } from "./show"
 import { _show } from "./shows"
 
@@ -244,12 +246,14 @@ export function selectAll(data: any = {}) {
     }
 
     let selectId = data.id || get(selected)?.id || get(focusedArea)
-    if (get(activePage) === "stage" && get(activeStage)?.id) {
+    if (get(settingsFocused)) {
+        if (get(settingsWindow) !== "calendar" || get(drawerTabsData).calendar?.activeSubTab === "timers") return
+        selectId = "events"
+    } else if (get(activePage) === "stage" && get(activeStage)?.id) {
         selectId = "stage_items"
     } else if (!selectId) {
         if (get(activeEdit) && get(activePage) === "edit") selectId = "edit_items"
         else if (get(activeStage) && get(activePage) === "stage") selectId = "stage_items"
-        else if (get(activePage) === "settings" && get(calendarOpen) && get(drawerTabsData).calendar?.activeSubTab !== "timers") selectId = "events"
         else if ((get(activeShow)?.type === "show" || get(activeShow)?.type === undefined) && get(activePage) === "show") selectId = "slide"
         else return
     }
@@ -417,11 +421,11 @@ const selectActions = {
         selected.set({ id: "overlay", data: newSelection })
     },
     template: () => {
-        const selectedCategory = get(drawerTabsData).templates?.activeSubTab || ""
+        const selectedFolder = get(drawerTabsData).templates?.activeSubTab || "all"
 
-        let newSelection: any[] = Object.entries(get(templates)).map(([id, a]) => ({ ...a, id }))
-        if (selectedCategory !== "all") newSelection = newSelection.filter((a) => (selectedCategory === "unlabeled" ? !a.category : a.category === selectedCategory))
-        newSelection = newSelection.map(({ id }) => id)
+        const newSelection = Object.entries(get(templates))
+            .filter(([_id, a]) => a.settings?.mode !== "text" && isShownInFolder(get(templateCategories), a.category, selectedFolder))
+            .map(([id]) => id)
 
         selected.set({ id: "template", data: newSelection })
     },

@@ -1,23 +1,22 @@
 <script lang="ts">
-    import { onDestroy } from "svelte"
-    import { calendarOpen, dictionary, settingsTab } from "../../stores"
+    import { setContext } from "svelte"
+    import { dictionary, settingsWindow } from "../../stores"
     import { translateText } from "../../utils/language"
     import Content from "../drawer/Content.svelte"
+    import DrawerInfo from "../drawer/info/Info.svelte"
     import Navigation from "../drawer/Navigation.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
 
     let searchValue = ""
     let firstMatch: string | null = null
 
-    // close when another settings page is opened, or when leaving the settings
-    const openedFrom = $settingsTab
-    $: if ($settingsTab !== openedFrom) calendarOpen.set(false)
-    onDestroy(() => calendarOpen.set(false))
+    // the drawer can be open behind the window, with its own categories
+    setContext("drawerId", "calendar")
 </script>
 
 <div class="settingsCalendar">
     <div class="title">
-        <MaterialButton icon="back" iconSize={1.3} title="actions.back" on:click={() => calendarOpen.set(false)} />
+        <MaterialButton icon="back" iconSize={1.3} title="actions.back" on:click={() => settingsWindow.set("settings")} />
         <h2>{translateText("tabs.calendar", $dictionary)}</h2>
         <input class="search edit" type="text" placeholder={translateText("main.search...", $dictionary)} bind:value={searchValue} />
     </div>
@@ -25,6 +24,7 @@
     <div class="content">
         <div class="side"><Navigation id="calendar" /></div>
         <Content id="calendar" bind:searchValue bind:firstMatch />
+        <div class="info"><DrawerInfo id="calendar" /></div>
     </div>
 </div>
 
@@ -32,7 +32,9 @@
     .settingsCalendar {
         display: flex;
         flex-direction: column;
-        height: 100%;
+        flex: 1;
+        min-width: 0;
+        font-size: 0.85em;
     }
 
     .title {
@@ -77,8 +79,16 @@
         position: relative;
         display: flex;
         flex-direction: column;
-        width: 190px;
+        width: 160px;
         overflow: hidden;
         border-inline-end: 1px solid var(--primary-lighter);
+    }
+    .info {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        width: 210px;
+        overflow: hidden;
+        border-inline-start: 1px solid var(--primary-lighter);
     }
 </style>

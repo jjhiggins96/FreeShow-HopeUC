@@ -1,3 +1,4 @@
+import { openThemes } from "../../themes/openThemes"
 import { get } from "svelte/store"
 import type { Popups } from "../../../../types/Main"
 import type { DrawerTabIds, SideTools } from "../../../../types/Tabs"
@@ -67,7 +68,6 @@ const drawerPages: { [key: string]: DrawerTabIds } = {
     media: "media",
     overlays: "overlays",
     effects: "overlays",
-    templates: "templates",
 
     online: "media",
     media_inputs: "media"
@@ -91,6 +91,11 @@ export function openAudio(subTab: string, view: "content" | "mixer" = "content")
 export function openDrawer(id: string, openPopup = false) {
     if (id === "scripture") {
         activePage.set("scripture")
+        return
+    }
+
+    if (id === "templates") {
+        openThemes()
         return
     }
 

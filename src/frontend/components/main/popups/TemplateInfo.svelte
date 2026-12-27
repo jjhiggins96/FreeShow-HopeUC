@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { activeEdit, activePage, activePopup, activeShow, activeStyle, alertMessage, categories, groups, settingsTab, showsCache, special, styles, templates } from "../../../stores"
+    import { openScreenTheme } from "../../themes/openThemes"
+    import { activeEdit, activePage, activePopup, activeShow, alertMessage, categories, groups, showsCache, special, styles, templates } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import Icon from "../../helpers/Icon.svelte"
     import { allOutputsHasStyleTemplate, getFirstActiveOutput } from "../../helpers/output"
@@ -32,15 +33,8 @@
     let enableShowTemplate = showTemplateIcon && (!referenceType || referenceType === "scripture" || open)
 
     function openStylePage() {
-        activeStyle.set(outputStyleId)
-        settingsTab.set("styles")
-        activePage.set("settings")
-        // scroll to bottom
-        setTimeout(() => {
-            document.querySelector(".row")?.querySelector(".center")?.querySelector(".scroll")?.scrollTo(0, 1000)
-        }, 80)
-
         activePopup.set(null)
+        openScreenTheme(outputStyleId)
     }
 
     function editTemplate(templateId: string) {
@@ -68,7 +62,7 @@
 
 {#if enableStylePreview}
     <!-- Output has a style template. -->
-    <p><b>{translateText("edit.style")}:</b> {translateText(`settings.override${isScripture ? "_scripture" : ""}_with_template`)}</p>
+    <p><b>{translateText("theming.screen_theme")}:</b> {translateText(`settings.override${isScripture ? "_scripture" : ""}_with_template`)}</p>
 
     <div class="flex">
         <MaterialButton style="flex: 1;" variant="outlined" title="menu.edit: {$templates[outputStyleTemplate]?.name || ''}" on:click={() => editTemplate(outputStyleTemplate)}>
@@ -76,9 +70,9 @@
             <p>{translateText("menu.edit")}: <b>{$templates[outputStyleTemplate]?.name || ""}</b></p>
         </MaterialButton>
 
-        <MaterialButton style="flex: 1;" variant="outlined" title="edit.style: {$styles[outputStyleId]?.name || ''}" on:click={openStylePage}>
+        <MaterialButton style="flex: 1;" variant="outlined" title="theming.screen_theme: {$styles[outputStyleId]?.name || ''}" on:click={openStylePage}>
             <Icon size={1.1} id="styles" />
-            <p>{translateText("edit.style")}: <b>{$styles[outputStyleId]?.name || ""}</b></p>
+            <p>{translateText("theming.screen_theme")}: <b>{$styles[outputStyleId]?.name || ""}</b></p>
         </MaterialButton>
     </div>
 {/if}

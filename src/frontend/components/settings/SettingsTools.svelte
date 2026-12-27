@@ -80,14 +80,11 @@
 
 <style>
     .bottom {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+        gap: 4px;
 
-        padding: 5px;
-        padding-bottom: 7px;
-
-        overflow-y: auto;
+        margin-top: 20px;
     }
 
     .bottom :global(button) {

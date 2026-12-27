@@ -46,6 +46,8 @@ async function screenshot(name: string) {
 const topTab = (name: string) => main.locator(".top").getByText(name, { exact: true })
 const settingsPage = (name: string) => main.locator(".main > button#button", { hasText: name })
 const openSettings = () => main.locator(".top button[data-title*=Settings i]").click()
+const settingsWindow = () => main.getByTestId("settings_window")
+const closeSettings = () => settingsWindow().locator(".window-close").click()
 const tick = (screen: string, layer: string) => main.getByRole("checkbox", { name: `${screen}: ${layer}` })
 const switcher = () => main.getByTestId("look_switcher")
 const look = (name: string) => switcher().getByRole("button", { name, exact: true })
@@ -104,14 +106,15 @@ test("Each screen shows what the look says", async () => {
 
     // both show the slide by default
     await topTab("Show").click()
+    await closeSettings()
     await main.locator(".grid > .main").first().click()
     await expect.poll(textOnScreens).toBe(2)
 
     // a new look changes nothing until something is changed
     await switcher().getByText("New look").click()
-    await main.getByRole("button", { name: "New look" }).click()
-    await main.locator(".header input").fill("Video wall")
-    await main.locator(".header input").blur()
+    await settingsWindow().getByRole("button", { name: "New look" }).click()
+    await settingsWindow().locator(".header input").fill("Video wall")
+    await settingsWindow().locator(".header input").blur()
     await tick(second, "Slides").click()
     await expect(tick(second, "Slides")).not.toBeChecked()
     await expect(tick("Primary", "Slides")).toBeChecked()
@@ -132,6 +135,7 @@ test("Each screen shows what the look says", async () => {
 
 test("Switches from the main page", async () => {
     await topTab("Show").click()
+    await closeSettings()
     await expect(look("Video wall")).toHaveAttribute("aria-pressed", "true")
 
     await look("Default").click()
@@ -198,15 +202,16 @@ test("Backgrounds can be on one screen only", async () => {
 
     await switcher().locator("button[data-title*='Edit looks']").click()
     await main.locator(".look", { hasText: "Default" }).click()
-    await main.getByRole("button", { name: "New look" }).click()
-    await main.locator(".header input").fill("Lyrics only")
-    await main.locator(".header input").blur()
+    await settingsWindow().getByRole("button", { name: "New look" }).click()
+    await settingsWindow().locator(".header input").fill("Lyrics only")
+    await settingsWindow().locator(".header input").blur()
     await tick("Primary", "Backgrounds").click()
     await tick("Primary", "Full-screen").click()
     await main.getByRole("button", { name: "Put on screens" }).click()
     await expect.poll(imagesOnScreens).toBe(1)
 
     await topTab("Show").click()
+    await closeSettings()
     await main.locator(".grid > .main").first().click()
     await expect.poll(textOnScreens).toBe(2)
     await look("Video wall").click()
@@ -251,10 +256,11 @@ test("Looks are kept after a restart, and can be deleted", async () => {
 
     // deleting the live look goes back to default
     await switcher().locator("button[data-title*='Edit looks']").click()
-    await expect(main.locator(".header input")).toHaveValue("Video wall")
+    await expect(settingsWindow().locator(".header input")).toHaveValue("Video wall")
     await main.locator(".header button[data-title*='Delete']").click()
     await main.locator(".popup").getByText("Yes", { exact: true }).click()
     await expect(main.locator(".look", { hasText: "Video wall" })).toHaveCount(0)
     await topTab("Show").click()
+    await closeSettings()
     await expect(look("Default")).toHaveAttribute("aria-pressed", "true")
 })

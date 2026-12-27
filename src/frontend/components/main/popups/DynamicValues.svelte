@@ -1,9 +1,10 @@
 <script lang="ts">
     import { onDestroy, onMount } from "svelte"
-    import { activeEdit, activePage, activePopup, activeShow, activeStage, dynamicValuesRevealUsed, overlays, popupData, refreshEditSlide, showsCache, special, stageShows, templates } from "../../../stores"
+    import { activeEdit, activePage, activePopup, activeShow, activeStage, dynamicValuesRevealUsed, overlays, popupData, refreshEditSlide, showsCache, special, stageShows, templateCategories, templates } from "../../../stores"
     import { triggerClickOnEnterSpace } from "../../../utils/clickable"
     import { formatSearch } from "../../../utils/search"
     import { clone } from "../../helpers/array"
+    import { isScriptureTheme } from "../../helpers/screenThemes"
     import { getLayoutRef } from "../../helpers/show"
     import { dynamicValueText, getDynamicIds, replaceDynamicValues } from "../../helpers/showActions"
     import { _show } from "../../helpers/shows"
@@ -21,7 +22,7 @@
     onMount(() => popupData.set({}))
 
     let mode: null | "scripture" = null
-    if ($activePage === "edit" && $activeEdit.type === "template" && ($templates[$activeEdit.id || ""]?.settings?.mode === "scripture" || $templates[$activeEdit.id || ""]?.category === "scripture")) mode = "scripture"
+    if ($activePage === "edit" && $activeEdit.type === "template" && isScriptureTheme($templates[$activeEdit.id || ""], $templateCategories)) mode = "scripture"
 
     let showAll = $dynamicValuesRevealUsed
     function toggleShowAll() {

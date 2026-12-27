@@ -90,7 +90,8 @@ import {
     undoHistory,
     usageLog,
     variables,
-    windowState
+    windowState,
+    settingsWindow
 } from "../stores"
 import { setupCloudSync } from "../utils/cloudSync"
 import { newToast } from "../utils/common"
@@ -233,7 +234,7 @@ export const mainResponses: MainResponses = {
 
         shows.set(a)
 
-        if (get(activePopup) || get(activePage) !== "settings") return
+        if (get(activePopup) || !get(settingsWindow)) return
         alertMessage.set("<h3>Updated shows</h3><br>● Old shows: " + oldCount + "<br>● New shows: " + newCount)
         activePopup.set("alert")
     },

@@ -110,7 +110,7 @@ const verse = (text: string) => main.locator(".biblesPage .verses").getByText(te
 
 test("Timers and actions are in the right column", async () => {
     // only these are left in the drawer
-    await expect(drawerTabs().locator("button")).toHaveText(["Library", "Templates"])
+    await expect(drawerTabs().locator("button")).toHaveText(["Library"])
 
     // timers
     await tools().getByText("Timers").waitFor()
@@ -371,6 +371,9 @@ test("Arrangements can be deleted from the list", async () => {
     await expect(list).toContainText("Extra")
 
     // an arrangement on the screens is kept
+    // (the list stays open, and covers the first slide when the window is wide)
+    if (await options.count()) await list.click()
+    await expect(options).toHaveCount(0)
     await slides().first().click()
     await expect(live()).toContainText("slide text")
     if (!(await options.count())) await list.click()

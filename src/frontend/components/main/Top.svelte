@@ -16,6 +16,8 @@
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import Clock from "../system/Clock.svelte"
     import ServiceModeBar from "./ServiceModeBar.svelte"
+    import { screenThemesHidden, themesMenuOpen } from "../themes/openThemes"
+    import ThemesMenu from "../themes/ThemesMenu.svelte"
     import { enterServiceMode, serviceMode } from "./serviceMode"
 
     export let isWindows = false
@@ -102,7 +104,7 @@
     </div>
 {/if}
 
-<div class="top" class:drag={!isWindows}>
+<div class="top" class:drag={!isWindows} class:menuOpen={$themesMenuOpen}>
     <!-- {#if !isWindows}
     <div class="dragZone" />
     {/if} -->
@@ -126,6 +128,9 @@
             <TopButton id="stage" />
             {#if getAccess("scripture").global !== "none"}
                 <TopButton id="scripture" />
+            {/if}
+            {#if !$screenThemesHidden || getAccess("templates").global !== "none"}
+                <ThemesMenu />
             {/if}
         </span>
     {/if}
@@ -203,6 +208,10 @@
 
         /* disabled because it's causing unexpected behaviour in Windows 11 */
         /* -webkit-app-region: drag; */
+    }
+    /* above the show header & floating buttons */
+    .top.menuOpen {
+        z-index: 4100;
     }
     .top span {
         display: flex;

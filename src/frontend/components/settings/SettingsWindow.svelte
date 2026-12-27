@@ -1,0 +1,203 @@
+<script lang="ts" context="module">
+    import { writable, type Writable } from "svelte/store"
+
+    /** the last position & size is used when it's opened again */
+    const settingsArea: Writable<Area | null> = writable(null)
+</script>
+
+<script lang="ts">
+    import { onDestroy } from "svelte"
+    import { dictionary, resized, settingsFocused, settingsWindow } from "../../stores"
+    import { DEFAULT_WIDTH } from "../../utils/common"
+    import { startResizing, stopResizing } from "../../utils/cursor"
+    import { translateText } from "../../utils/language"
+    import Icon from "../helpers/Icon.svelte"
+    import MaterialButton from "../inputs/MaterialButton.svelte"
+    import ScreenConfiguration from "./ScreenConfiguration.svelte"
+    import Settings from "./Settings.svelte"
+    import SettingsCalendar from "./SettingsCalendar.svelte"
+    import SettingsTabs from "./SettingsTabs.svelte"
+    import { DEFAULT_SIZE, fitArea, type Area } from "./settingsWindow"
+
+    // Floats over the current page, so the slides & previews can be seen and used at the same time
+
+    const titles = { settings: "menu.settings", calendar: "menu.settings", screens: "popup.screen_configuration" }
+
+    let layerWidth = 0
+    let layerHeight = 0
+    $: layer = { width: layerWidth, height: layerHeight }
+
+    $: if (!$settingsArea && layerWidth && layerHeight) settingsArea.set(defaultArea())
+    // keep it visible when the app window is made smaller
+    $: area = $settingsArea ? fitArea($settingsArea, layer) : null
+
+    /** beside the previews, below the first slides */
+    function defaultArea(): Area {
+        const right = layerWidth - ($resized.rightPanel || DEFAULT_WIDTH) - 10
+        const height = Math.min(DEFAULT_SIZE.height, layerHeight * 0.68)
+        return { x: Math.max(10, right - DEFAULT_SIZE.width), y: layerHeight - height - 10, width: Math.min(DEFAULT_SIZE.width, right - 10), height }
+    }
+
+    // MOVE / RESIZE
+
+    let drag: { type: "move" | "resize"; x: number; y: number; area: Area } | null = null
+
+    function startDrag(e: PointerEvent, type: "move" | "resize") {
+        if (e.button !== 0 || !area || (e.target as HTMLElement).closest("button")) return
+
+        drag = { type, x: e.clientX, y: e.clientY, area }
+        ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+        startResizing(type === "move" ? "grabbing" : "nwse-resize")
+    }
+
+    function moveDrag(e: PointerEvent) {
+        if (!drag) return
+
+        const x = e.clientX - drag.x
+        const y = e.clientY - drag.y
+        const start = drag.area
+        if (drag.type === "move") settingsArea.set(fitArea({ ...start, x: start.x + x, y: start.y + y }, layer))
+        else settingsArea.set(fitArea({ ...start, width: Math.min(start.width + x, layerWidth - start.x), height: Math.min(start.height + y, layerHeight - start.y) }, layer))
+    }
+
+    function stopDrag() {
+        if (!drag) return
+        drag = null
+        stopResizing()
+    }
+
+    // FOCUS
+
+    // keys like Escape and the arrows are used by the window after clicking in it, and by the page after clicking in that
+    let windowElem: HTMLElement | undefined
+    settingsFocused.set(true)
+    function mousedown(e: MouseEvent) {
+        const target = e.target as HTMLElement
+        if (target.closest?.(".popup, .contextMenu, .quicksearch")) return
+        settingsFocused.set(!!windowElem?.contains(target))
+    }
+
+    onDestroy(() => {
+        settingsFocused.set(false)
+        stopDrag()
+    })
+</script>
+
+<svelte:window on:mousedown|capture={mousedown} />
+
+<div class="layer" bind:clientWidth={layerWidth} bind:clientHeight={layerHeight}>
+    {#if area && $settingsWindow}
+        <div class="window" class:focused={$settingsFocused} data-testid="settings_window" bind:this={windowElem} style="left: {area.x}px;top: {area.y}px;width: {area.width}px;height: {area.height}px;">
+            <div class="bar" role="none" on:pointerdown={(e) => startDrag(e, "move")} on:pointermove={moveDrag} on:pointerup={stopDrag} on:pointercancel={stopDrag}>
+                <Icon id={$settingsWindow === "screens" ? "display_settings" : "settings"} white />
+                <p>{translateText(titles[$settingsWindow], $dictionary)}</p>
+                <MaterialButton class="window-close" icon="close" iconSize={1.1} title="actions.close [esc]" on:click={() => settingsWindow.set(null)} />
+            </div>
+
+            <div class="content">
+                {#if $settingsWindow === "screens"}
+                    <div class="screens"><ScreenConfiguration /></div>
+                {:else if $settingsWindow === "calendar"}
+                    <SettingsCalendar />
+                {:else}
+                    <div class="side">
+                        <SettingsTabs />
+                    </div>
+                    <div class="page"><Settings /></div>
+                {/if}
+            </div>
+
+            <div class="resize" role="none" on:pointerdown={(e) => startDrag(e, "resize")} on:pointermove={moveDrag} on:pointerup={stopDrag} on:pointercancel={stopDrag} />
+        </div>
+    {/if}
+</div>
+
+<style>
+    /* below the top bar, as the window can't be moved from there on macOS */
+    .layer {
+        position: absolute;
+        inset: 0;
+        /* over the page, but under popups & menus */
+        z-index: 4000;
+        pointer-events: none;
+    }
+
+    .window {
+        position: absolute;
+        display: flex;
+        flex-direction: column;
+        pointer-events: auto;
+
+        background-color: var(--primary);
+        color: var(--text);
+        border: 1px solid var(--primary-lighter);
+        border-radius: 8px;
+        box-shadow: 0 6px 24px rgb(0 0 0 / 0.45);
+        overflow: hidden;
+    }
+    .window.focused {
+        border-color: var(--secondary);
+    }
+
+    .bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+        height: 34px;
+        padding-inline-start: 12px;
+
+        background-color: var(--primary-darkest);
+        border-bottom: 1px solid var(--primary-lighter);
+        cursor: grab;
+        user-select: none;
+        touch-action: none;
+    }
+    .bar p {
+        flex: 1;
+        font-weight: bold;
+        font-size: 0.9em;
+    }
+    .bar :global(.window-close) {
+        height: 100%;
+        padding: 0 10px !important;
+        border-radius: 0;
+    }
+
+    .content {
+        display: flex;
+        flex: 1;
+        min-height: 0;
+    }
+
+    .side {
+        display: flex;
+        flex-direction: column;
+        flex-shrink: 0;
+        width: 175px;
+        border-inline-end: 1px solid var(--primary-lighter);
+    }
+    .page {
+        flex: 1;
+        min-width: 0;
+        background-color: var(--primary-darker);
+    }
+    .screens {
+        flex: 1;
+        padding: 15px;
+        overflow-y: auto;
+    }
+
+    .resize {
+        position: absolute;
+        bottom: 0;
+        right: 0;
+        width: 16px;
+        height: 16px;
+        z-index: 2;
+        cursor: nwse-resize;
+        touch-action: none;
+        background: linear-gradient(135deg, transparent 55%, var(--text) 55%, var(--text) 62%, transparent 62%, transparent 75%, var(--text) 75%, var(--text) 82%, transparent 82%);
+        opacity: 0.4;
+    }
+</style>
