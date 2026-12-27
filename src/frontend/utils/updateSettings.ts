@@ -80,7 +80,6 @@ import {
     scriptureSettings,
     scriptures,
     serverData,
-    showRecentlyUsedProjects,
     slidesOptions,
     sorted,
     special,
@@ -424,12 +423,6 @@ const updateList: { [key in SaveListSettings | SaveListSyncedSettings]: any } = 
         if (v.capitalize_words === undefined) v.capitalize_words = "Jesus, Lord" // God
         // don't backup when just initialized (or reset)
         if (!v.autoBackupPrevious) v.autoBackupPrevious = Date.now()
-        if (v.startupProjectsList) {
-            // skip the "Recently used" list, and open "all projects"
-            // let "activeProject" setting update first
-            setTimeout(() => projectView.set(true))
-            showRecentlyUsedProjects.set(false)
-        }
         if (v.remoteController) {
             startRemoteController(v.remoteControllerId)
         }
