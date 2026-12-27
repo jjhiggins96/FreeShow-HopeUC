@@ -7,6 +7,7 @@
     import { getMadeFrom } from "../../helpers/screenThemes"
     import T from "../../helpers/T.svelte"
     import { isFolderArchived, isInFolder } from "../../helpers/themeFolders"
+    import { isTheme } from "../../helpers/themeSlides"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
     import ThemeFolders from "../../themes/ThemeFolders.svelte"
     import ScreenThemePreview from "../../themes/ScreenThemePreview.svelte"
@@ -19,7 +20,7 @@
 
     // the ones made from a slide theme are listed as the slide theme
     const screenThemes = sortByName(keysToID($styles)).filter((a) => !getMadeFrom(a))
-    const slideThemes = sortByName(keysToID($templates).filter((a) => a.settings?.mode !== "text" && !isFolderArchived($templateCategories, a.category)))
+    const slideThemes = sortByName(keysToID($templates).filter((a) => isTheme($templates, a.id) && a.settings?.mode !== "text" && !isFolderArchived($templateCategories, a.category)))
     let folder = ""
     $: folderThemes = folder ? slideThemes.filter((a) => isInFolder($templateCategories, a.category, folder)) : slideThemes
 

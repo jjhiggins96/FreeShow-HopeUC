@@ -22,7 +22,7 @@ export function getBaseTheme(styles: { [id: string]: Styles }, styleId: string):
 }
 
 /** an existing screen theme for the slide theme, or a new one */
-export function findOrMakeTheme(styles: { [id: string]: Styles }, templateId: string, template: Template, currentStyleId: string, defaultStyle: Styles, folders: Categories = {}): { id: string; style: Styles | null } {
+export function findOrMakeTheme(styles: { [id: string]: Styles }, templateId: string, template: Template, currentStyleId: string, defaultStyle: Styles, folders: Categories = {}, scriptureSlide = ""): { id: string; style: Styles | null } {
     const base = getBaseTheme(styles, currentStyleId)
     const existing = Object.keys(styles).find((id) => getMadeFrom(styles[id]) === templateId && styles[id].madeFrom!.base === base)
     if (existing) return { id: existing, style: null }
@@ -33,5 +33,7 @@ export function findOrMakeTheme(styles: { [id: string]: Styles }, templateId: st
 
     const style: Styles = { ...JSON.parse(JSON.stringify(baseStyle)), name, madeFrom: { template: templateId, base } }
     style[isScriptureTheme(template, folders) ? "templateScripture" : "template"] = templateId
+    // Bible verses have their own slide in the theme
+    if (style.template === templateId && scriptureSlide) style.templateScripture = scriptureSlide
     return { id: "", style }
 }

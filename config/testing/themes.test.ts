@@ -131,6 +131,22 @@ test("Themes can be made, edited, renamed and deleted", async () => {
     await expect(main.locator(".editArea")).toBeVisible()
     await screenshot("editor")
 
+    // the name & delete buttons in the editor
+    const header = main.getByTestId("theme_slides").locator(".header")
+    await header.locator("button[data-title*='Rename this theme']").click()
+    await header.locator("input").fill("Easter")
+    await main.keyboard.press("Enter")
+    await expect(header.locator("option:checked")).toHaveText("Easter")
+    await screenshot("theme-editor-header")
+    await header.locator("button[data-title*='Delete this theme']").click()
+    await expect(main.locator(".popup")).toContainText("Easter")
+    await main.locator(".popup").getByText("Yes", { exact: true }).click()
+    await expect(header.locator("option", { hasText: "Easter" })).toHaveCount(0)
+    await expect(header.locator("select")).not.toHaveValue("")
+    await expect(main.locator(".editArea")).toBeVisible()
+
+    await topTab("Themes").click()
+    await menu().locator(".header button").click()
     await topTab("Themes").click()
     await expect(themeInMenu("New theme 1")).toBeVisible()
     await themeInMenu("New theme 1").locator(".card").click({ button: "right" })
@@ -320,6 +336,87 @@ test("A screen gets its own theme in Looks", async () => {
     await expect(menu()).toHaveCount(0)
     await expect(settingsWindow()).toBeVisible()
     await closeSettings()
+})
+
+test("A theme has several slides, made in the theme editor", async () => {
+    const editor = main.getByTestId("theme_slides")
+    const slide = (name: string) => editor.locator(".slideItem").filter({ has: main.getByText(name, { exact: true }) })
+    const names = () => editor.locator(".slideItem .name p")
+    const addSlide = async (name: string) => {
+        await editor.locator(".addSlide button").first().click()
+        await main.getByTestId("add_theme_slide").getByText(name, { exact: true }).click()
+    }
+    const rightClick = async (name: string, action: string) => {
+        await expect(main.locator(".contextMenu")).toHaveCount(0)
+        await slide(name).locator(".card").click({ button: "right" })
+        await main.locator(".contextMenu").getByText(action, { exact: true }).click()
+    }
+
+    // the last theme is opened again, or the one the song has
+    await topTab("More").click()
+    await expect(main.getByTestId("more_menu").locator("button")).toHaveText([/Stage editor/, /Theme editor/, /Overlay editor/])
+    await screenshot("more")
+    await main.getByTestId("more_menu").getByText("Theme editor").click()
+    await expect(editor.locator("select")).not.toHaveValue("")
+    await editor.locator("select").selectOption({ label: "Header" })
+    await expect(editor.locator(".slideItem")).toHaveCount(1)
+    await expect(main.getByTestId("rulers")).toContainText("200")
+
+    await addSlide("Title & subtitle")
+    await addSlide("Quote")
+    await addSlide("Main point")
+    await addSlide("Scripture")
+    await expect(names()).toHaveText(["Slide 1", "Title & subtitle", "Quote", "Main point", "Scripture"])
+    await expect(slide("Scripture")).toHaveAttribute("aria-current", "true")
+    await screenshot("theme-editor")
+    await editor.locator(".addSlide button").first().click()
+    await screenshot("theme-editor-add")
+    await main.keyboard.press("Escape")
+    await expect(main.getByTestId("add_theme_slide")).toHaveCount(0)
+
+    // arrow keys
+    await main.keyboard.press("ArrowUp")
+    await expect(slide("Main point")).toHaveAttribute("aria-current", "true")
+    await screenshot("theme-editor-point")
+
+    await rightClick("Quote", "Move up")
+    await expect(names()).toHaveText(["Slide 1", "Quote", "Title & subtitle", "Main point", "Scripture"])
+    await rightClick("Quote", "Duplicate")
+    await expect(editor.locator(".slideItem")).toHaveCount(6)
+    await rightClick("Slide 6", "Rename")
+    await editor.locator("input").fill("Long quote")
+    await main.keyboard.press("Enter")
+    await expect(names().last()).toHaveText("Long quote")
+    await rightClick("Long quote", "Delete")
+    await main.locator(".popup").getByText("Yes", { exact: true }).click()
+    await expect(names()).toHaveText(["Slide 1", "Quote", "Title & subtitle", "Main point", "Scripture"])
+
+    // it's still one theme in the menu, and a slide of it can be used
+    await topTab("Edit").click()
+    await expect(editor).toHaveCount(0)
+    await topTab("Show").click()
+    await topTab("Themes").click()
+    await expect(allThemes().filter({ hasText: "Main point" })).toHaveCount(0)
+    await themeInMenu("Header").locator(".slideCount").click()
+    const themeSlides = menu().getByTestId("theme_menu_slides").locator(".theme")
+    await expect(themeSlides).toHaveCount(5)
+    await screenshot("menu-slides")
+    await themeSlides.filter({ hasText: "Main point" }).locator(".card").click()
+    await expect(menu()).toHaveCount(0)
+    await screenshot("song-main-point")
+    await topTab("Themes").click()
+    await expect(themeInMenu("Header").locator(".main.active")).toHaveCount(1)
+
+    // a copy has all slides, and they are deleted with the theme
+    await themeInMenu("Header").locator(".card").click({ button: "right" })
+    await main.locator(".contextMenu").getByText("Duplicate", { exact: true }).click()
+    await main.keyboard.press("Enter")
+    await expect(themeInMenu("Header (2)").locator(".slideCount")).toContainText("5")
+    const count = await allThemes().count()
+    await themeInMenu("Header (2)").locator(".card").click({ button: "right" })
+    await main.locator(".contextMenu").getByText("Delete", { exact: true }).click()
+    await expect(allThemes()).toHaveCount(count - 1)
+    await themeInMenu("Default").locator(".card").click()
 })
 
 test("Volunteers can't change themes", async () => {

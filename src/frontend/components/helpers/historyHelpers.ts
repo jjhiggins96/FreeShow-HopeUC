@@ -323,6 +323,9 @@ export const _updaters = {
         store: templates,
         empty: EMPTY_SLIDE,
         initialize: (data, id: string) => {
+            // the folder & name field is for the theme
+            if (data.theme) return data
+
             // get selected category
             if (get(drawerTabsData).templates?.activeSubTab && get(templateCategories)[get(drawerTabsData).templates.activeSubTab!]) {
                 data.category = get(drawerTabsData).templates.activeSubTab
@@ -338,6 +341,7 @@ export const _updaters = {
     template_name: { store: templates, empty: "", timestamp: true },
     template_color: { store: templates, empty: null, timestamp: true },
     template_category: { store: templates, empty: null, timestamp: true },
+    template_key: { store: templates, empty: {}, timestamp: true },
     template_settings: { store: templates, empty: {}, timestamp: true },
 
     player_video: { store: playerVideos, empty: EMPTY_PLAYER_VIDEO },

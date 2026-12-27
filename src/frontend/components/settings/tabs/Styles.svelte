@@ -18,6 +18,7 @@
     import MaterialNumberInput from "../../inputs/MaterialNumberInput.svelte"
     import MaterialPopupButton from "../../inputs/MaterialPopupButton.svelte"
     import MaterialToggleSwitch from "../../inputs/MaterialToggleSwitch.svelte"
+    import { getFullThemeName } from "../../helpers/themeSlides"
 
     function updateStyle(e: any, key: string, currentId = "") {
         let value = e?.detail ?? e?.target?.value ?? e
@@ -124,7 +125,7 @@
 
     $: templateOverride = currentStyle.template || ""
     $: templateOverrideScripture = currentStyle.templateScripture || ""
-    $: scriptureTemplateLabel = currentStyle.templateScripture ? $templates[currentStyle.templateScripture || ""]?.name : currentStyle.templateScripture_2 ? $templates[currentStyle.templateScripture_2 || ""]?.name + " (2)" : currentStyle.templateScripture_3 ? $templates[currentStyle.templateScripture_3 || ""]?.name + " (3)" : currentStyle.templateScripture_4 ? $templates[currentStyle.templateScripture_4 || ""]?.name + " (4)" : ""
+    $: scriptureTemplateLabel = currentStyle.templateScripture ? getFullThemeName($templates, currentStyle.templateScripture || "") : currentStyle.templateScripture_2 ? getFullThemeName($templates, currentStyle.templateScripture_2 || "") + " (2)" : currentStyle.templateScripture_3 ? getFullThemeName($templates, currentStyle.templateScripture_3 || "") + " (3)" : currentStyle.templateScripture_4 ? getFullThemeName($templates, currentStyle.templateScripture_4 || "") + " (4)" : ""
 
     function editTemplate(id: string) {
         activeEdit.set({ type: "template", id, items: [] })
@@ -188,7 +189,7 @@
 
 <InputRow>
     <!-- WIP doubleClick ?? -->
-    <MaterialPopupButton label="settings.override_with_template" disabled={!activeLayers.includes("slide")} value={templateOverride} name={$templates[templateOverride]?.name} popupId="select_template" icon="templates" on:change={(e) => updateStyle(e.detail, "template")} allowEmpty />
+    <MaterialPopupButton label="settings.override_with_template" disabled={!activeLayers.includes("slide")} value={templateOverride} name={getFullThemeName($templates, templateOverride)} popupId="select_template" icon="templates" on:change={(e) => updateStyle(e.detail, "template")} allowEmpty />
     {#if templateOverride && $templates[templateOverride]}
         <MaterialButton title="titlebar.edit" icon="edit" on:click={() => editTemplate(templateOverride)} />
     {/if}

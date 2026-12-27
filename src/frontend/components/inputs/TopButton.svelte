@@ -13,7 +13,9 @@
     /** opens a menu instead of a page */
     export let isActive: null | boolean = null
     // the settings open in a window over the current page
-    $: active = isActive ?? (id === "settings" ? !!$settingsWindow : $activePage === id)
+    $: active = isActive ?? (id === "settings" ? !!$settingsWindow : $activePage === id && !(id === "edit" && isOtherEditor))
+    // opened from the "More" menu
+    $: isOtherEditor = $activeEdit.type === "template" || $activeEdit.type === "overlay"
     export let hideLabel: null | boolean = null
     $: label = hideLabel === null ? !$labelsDisabled : !hideLabel
 
@@ -39,7 +41,7 @@
     function openActiveShow() {
         let showIsActive = $activeShow && ($activeShow.type || "show") === "show"
         let noEditSlide = $activeEdit.slide === null || $activeEdit.slide === undefined
-        if (showIsActive && !$activeEdit.id) openEdit()
+        if (showIsActive && (!$activeEdit.id || (isOtherEditor && !$shows[$activeShow?.id || ""]?.locked))) openEdit()
         else if (showIsActive && noEditSlide) updateEditItem()
         else if (showIsActive && $activeEdit.showId && $activeEdit.showId !== $activeShow?.id) openEdit()
 

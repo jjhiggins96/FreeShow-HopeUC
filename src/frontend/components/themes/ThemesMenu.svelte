@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { activeEdit, activePage, activePopup, activeShow, contextActive, outputs, selected, showsCache, special, styles, templateCategories, templates } from "../../stores"
+    import { activeEdit, activePage, activePopup, activeShow, contextActive, dictionary, outputs, selected, showsCache, special, styles, templateCategories, templates } from "../../stores"
+    import { translateText } from "../../utils/language"
     import { getAccess } from "../../utils/profile"
     import Card from "../drawer/Card.svelte"
     import TemplateSlide from "../drawer/pages/TemplateSlide.svelte"
@@ -7,6 +8,7 @@
     import { getResolution } from "../helpers/output"
     import T from "../helpers/T.svelte"
     import { getFolderAccess, isFolderArchived, isInFolder } from "../helpers/themeFolders"
+    import { getSlideName, getThemeId, getThemeSlides, isTheme } from "../helpers/themeSlides"
     import TopButton from "../inputs/TopButton.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import SelectElem from "../system/SelectElem.svelte"
@@ -18,14 +20,21 @@
 
     const access = getAccess("templates")
 
-    $: themes = sortByName(keysToID($templates).filter((a) => a.settings?.mode !== "text" && getFolderAccess(access, $templateCategories, a.category) !== "none" && !isFolderArchived($templateCategories, a.category)))
+    $: themes = sortByName(keysToID($templates).filter((a) => isTheme($templates, a.id) && a.settings?.mode !== "text" && getFolderAccess(access, $templateCategories, a.category) !== "none" && !isFolderArchived($templateCategories, a.category)))
     // stays open until the app is closed
     let folder = ""
     $: folderThemes = folder ? themes.filter((a) => isInFolder($templateCategories, a.category, folder)) : themes
-    $: recent = (($special.recentThemes || []) as string[]).map((id) => themes.find((a) => a.id === id)!).filter(Boolean)
+
+    // the slides of a theme
+    let openTheme = ""
+    $: if (!$themesMenuOpen || !$templates[openTheme]) openTheme = ""
+    $: themeSlides = openTheme ? getThemeSlides($templates, openTheme) : []
+
+    $: recent = (($special.recentThemes || []) as string[]).map((id) => themes.find((a) => a.id === getThemeId($templates, id))!).filter((a, i, list) => a && list.indexOf(a) === i)
 
     $: isShowOpen = !!$activeShow && ($activeShow.type || "show") === "show"
-    $: activeId = isShowOpen ? $showsCache[$activeShow?.id || ""]?.settings?.template : null
+    $: usedId = isShowOpen ? $showsCache[$activeShow?.id || ""]?.settings?.template || "" : ""
+    $: activeId = usedId && getThemeId($templates, usedId)
     $: slidesSelected = isShowOpen && $selected.id === "slide" ? $selected.data.length : 0
 
     $: resolution = getResolution(null, { $outputs, $styles })
@@ -93,38 +102,58 @@
             </p>
 
             <div class="scroll">
-                {#if recent.length && !folder}
-                    <p class="title"><T id="theming.recent" /></p>
-                    <div class="grid" data-testid="recent_themes">
-                        {#each recent as theme (theme.id)}
+                {#if openTheme}
+                    <div class="slidesHeader">
+                        <MaterialButton icon="back" title="actions.back" on:click={() => (openTheme = "")} white />
+                        <p>{$templates[openTheme].name}</p>
+                    </div>
+                    <div class="grid" data-testid="theme_menu_slides">
+                        {#each themeSlides as slide, i (slide.id)}
                             <div class="theme">
-                                <Card width={100} label={theme.name} color={theme.color} {resolution} active={theme.id === activeId} on:click={(e) => click(e, theme.id)}>
-                                    <TemplateSlide templateId={theme.id} template={theme} preview />
+                                <Card width={100} label="{i + 1}. {translateText(getSlideName(slide), $dictionary) || `${translateText('theming.slide_name', $dictionary)} ${i + 1}`}" {resolution} active={slide.id === usedId} on:click={(e) => click(e, slide.id)}>
+                                    <TemplateSlide templateId={slide.id} template={slide} preview />
                                 </Card>
                             </div>
                         {/each}
                     </div>
-                    <hr />
-                {/if}
-
-                <ThemeFolders bind:folder {themes} />
-                <div class="grid" data-testid="all_themes">
-                    {#each folderThemes as theme, i (theme.id)}
-                        {@const readOnly = getFolderAccess(access, $templateCategories, theme.category) !== "write"}
-                        <div class="theme">
-                            <SelectElem id="template" data={theme.id} class="context #template_card{readOnly ? '_readonly' : theme.isDefault ? '_default' : ''}" onlyRightClickSelect fill>
-                                <Card width={100} label={theme.name} renameId="template_{theme.id}" color={theme.color} {resolution} active={theme.id === activeId} on:click={(e) => click(e, theme.id)}>
-                                    {#if i < shown}
+                {:else}
+                    {#if recent.length && !folder}
+                        <p class="title"><T id="theming.recent" /></p>
+                        <div class="grid" data-testid="recent_themes">
+                            {#each recent as theme (theme.id)}
+                                <div class="theme">
+                                    <Card width={100} label={theme.name} color={theme.color} {resolution} active={theme.id === activeId} on:click={(e) => click(e, theme.id)}>
                                         <TemplateSlide templateId={theme.id} template={theme} preview />
-                                    {/if}
-                                </Card>
-                            </SelectElem>
-                            {#if !readOnly}
-                                <div class="editButton"><MaterialButton icon="edit" title="theming.edit" on:click={() => edit(theme.id)} white /></div>
-                            {/if}
+                                    </Card>
+                                </div>
+                            {/each}
                         </div>
-                    {/each}
-                </div>
+                        <hr />
+                    {/if}
+
+                    <ThemeFolders bind:folder {themes} />
+                    <div class="grid" data-testid="all_themes">
+                        {#each folderThemes as theme, i (theme.id)}
+                            {@const readOnly = getFolderAccess(access, $templateCategories, theme.category) !== "write"}
+                            {@const slideCount = getThemeSlides($templates, theme.id).length}
+                            <div class="theme">
+                                <SelectElem id="template" data={theme.id} class="context #template_card{readOnly ? '_readonly' : theme.isDefault ? '_default' : ''}" onlyRightClickSelect fill>
+                                    <Card width={100} label={theme.name} renameId="template_{theme.id}" color={theme.color} {resolution} active={theme.id === activeId} on:click={(e) => click(e, theme.id)}>
+                                        {#if i < shown}
+                                            <TemplateSlide templateId={theme.id} template={theme} preview />
+                                        {/if}
+                                    </Card>
+                                </SelectElem>
+                                {#if !readOnly}
+                                    <div class="editButton"><MaterialButton icon="edit" title="theming.edit" on:click={() => edit(theme.id)} white /></div>
+                                {/if}
+                                {#if slideCount > 1}
+                                    <button class="slideCount" data-title={translateText("theming.show_slides", $dictionary)} on:click={() => (openTheme = theme.id)}>{slideCount} <T id="theming.slides" /></button>
+                                {/if}
+                            </div>
+                        {/each}
+                    </div>
+                {/if}
             </div>
 
             <div class="footer">
@@ -219,6 +248,33 @@
     .theme:hover .editButton,
     .editButton:focus-within {
         opacity: 1;
+    }
+
+    .slideCount {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        z-index: 3;
+        padding: 3px 8px;
+        font: inherit;
+        font-size: 0.8em;
+        color: white;
+        background-color: rgb(0 0 0 / 0.75);
+        border: 1px solid rgb(255 255 255 / 0.4);
+        border-radius: 10px;
+        cursor: pointer;
+    }
+    .slideCount:hover,
+    .slideCount:focus-visible {
+        color: black;
+        background-color: white;
+    }
+    .slidesHeader {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding-bottom: 4px;
+        font-weight: 600;
     }
 
     .footer {

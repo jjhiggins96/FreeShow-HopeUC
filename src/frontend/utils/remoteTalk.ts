@@ -19,6 +19,7 @@ import { translateText } from "./language"
 import { send } from "./request"
 import { formatSearch, showSearch } from "./search"
 import { sendData, setConnectedState } from "./sendData"
+import { getNamedTemplates } from "../components/helpers/themeSlides"
 
 export function getFilteredAudioChannels() {
     const rawRouting = get(audioRouting) || { channels: [{ id: "main", name: translateText("audio.main") }], connections: [] }
@@ -338,7 +339,7 @@ export const receiveREMOTE: any = {
         return msg
     },
     GET_TEMPLATES: (msg: any) => {
-        msg.data = { templates: get(templates), categories: get(templateCategories) }
+        msg.data = { templates: getNamedTemplates(get(templates)), categories: get(templateCategories) }
         return msg
     },
     GET_FUNCTIONS: (msg: any) => {

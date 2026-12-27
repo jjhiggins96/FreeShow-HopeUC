@@ -12,6 +12,7 @@
     import MaterialPopupButton from "../../inputs/MaterialPopupButton.svelte"
     import MaterialTextInput from "../../inputs/MaterialTextInput.svelte"
     import MaterialToggleSwitch from "../../inputs/MaterialToggleSwitch.svelte"
+    import { getFullThemeName } from "../../helpers/themeSlides"
 
     $: g = sortByName(
         Object.entries($groups)
@@ -118,7 +119,7 @@
                         label="groups.group_template"
                         style="width: 22%;"
                         value={group.template}
-                        name={$templates[group.template || ""]?.name}
+                        name={getFullThemeName($templates, group.template || "")}
                         icon="templates"
                         popupId="select_template"
                         data={{

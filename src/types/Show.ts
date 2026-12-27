@@ -561,6 +561,8 @@ export interface Templates {
 export interface Template {
     isDefault?: boolean
     name: string
+    theme?: { id: string; order: number } // a slide in another template (see themeSlides.ts)
+    slideName?: string // name of the first slide in a theme
     color: null | string
     category: null | string
     modified?: number // cloud sync

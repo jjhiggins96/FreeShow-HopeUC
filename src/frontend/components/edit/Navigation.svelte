@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { get } from "svelte/store"
     import type { ClickEvent } from "../../../types/Main"
     import { activeEdit, activePage, activeShow, editHistory, editMode, effects, focusMode, labelsDisabled, overlays, refreshEditSlide, scenes, shows, templates } from "../../stores"
     import { getAccess } from "../../utils/profile"
@@ -12,7 +13,10 @@
     import FloatingInputs from "../input/FloatingInputs.svelte"
     import Button from "../inputs/Button.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
+    import { getFullThemeName } from "../helpers/themeSlides"
     import Center from "../system/Center.svelte"
+    import { openThemeEditor } from "../themes/themeEditor"
+    import ThemeSlides from "../themes/ThemeSlides.svelte"
     import Slides from "./Slides.svelte"
 
     $: currentShowId = $activeShow?.id || $activeEdit.showId || ""
@@ -37,7 +41,7 @@
         camera: () => $activeEdit.data?.name,
         audio: (id: string) => getFileName(id),
         overlay: (id: string) => $overlays[id]?.name || "",
-        template: (id: string) => $templates[id]?.name || "",
+        template: (id: string) => getFullThemeName($templates, id),
         scene: (id: string) => $scenes[id]?.name || "",
         effect: (id: string) => $effects[id]?.name || ""
     }
@@ -91,10 +95,19 @@
 
     let clonedHistory: any[] = []
     // don't change order when changing edits
-    $: if ($editHistory.length !== clonedHistory.length || (!$activeEdit.id && !$activeShow?.id)) setTimeout(() => (clonedHistory = clone($editHistory).reverse()))
+    $: if ($editHistory.length !== clonedHistory.length || (!$activeEdit.id && !$activeShow?.id)) setTimeout(() => (clonedHistory = clone($editHistory).reverse().filter(stillExists)))
 
     $: activeIndex = clonedHistory.findIndex((edited) => ($activeEdit.id ? $activeEdit.id === edited.id : currentShowId === edited.id))
+    // deleted
+    const stores = { template: templates, overlay: overlays, scene: scenes, effect: effects }
+    const stillExists = (edited: any) => !stores[edited.edit?.type] || !!get(stores[edited.edit.type] as typeof templates)[edited.id]
+    $: if ($templates || $overlays || $scenes || $effects) clonedHistory = clonedHistory.filter(stillExists)
+    $: if ($activeEdit.type === "template" && $activeEdit.id && !$templates[$activeEdit.id]) openThemeEditor()
+
+    $: editingTheme = $activeEdit.type === "template" && !!$templates[$activeEdit.id || ""] && $templates[$activeEdit.id!].settings?.mode !== "text"
+
     function handleKeyDown(e: KeyboardEvent) {
+        if (editingTheme) return
         if (e.ctrlKey || e.metaKey || $activeEdit.items?.length) return
         if (e.target?.closest?.(".edit") || document.activeElement?.tagName === "INPUT" || document.activeElement?.tagName === "TEXTAREA") return
 
@@ -138,6 +151,8 @@
 
 {#if $focusMode && currentShowId}
     <Slides />
+{:else if editingTheme}
+    <ThemeSlides />
 {:else if $activeEdit.id || ((!currentShowId || !$shows[currentShowId]) && $editHistory.length) || $editMode === "text_edit"}
     <div class="title">
         <h3 style="font-style: italic;opacity: 0.7;"><T id="edit.recent" /></h3>

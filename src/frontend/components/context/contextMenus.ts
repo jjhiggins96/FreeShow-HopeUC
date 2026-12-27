@@ -213,6 +213,8 @@ export const contextMenuItems: { [key: string]: ContextMenuItem } = {
     scene_actions: { label: "tabs.actions", icon: "actions", iconColor: "#d497ff" },
     bind_to_scene: { label: "actions.specific_outputs", icon: "bind", iconColor: "#d497ff", items: ["LOAD_bind_scene"] },
     // TEMPLATES
+    theme_slide_up: { label: "theming.move_up", icon: "up" },
+    theme_slide_down: { label: "theming.move_down", icon: "down" },
     template_actions: { label: "tabs.actions", icon: "actions", iconColor: "#d497ff" },
     // SCRIPTUES
     open_reference: { label: "main.open", icon: "launch" },
@@ -319,6 +321,8 @@ export const contextMenuLayouts: { [key: string]: string[] } = {
     template_card: ["GROUP_edit", "template_actions", "export", "SEPARATOR", "rename", "recolor", "duplicate", "delete"], // "GROUP_rename_color"
     template_card_default: ["GROUP_edit", "duplicate", "delete"],
     template_card_readonly: [],
+    theme_slide_first: ["rename", "duplicate"],
+    theme_slide: ["rename", "duplicate", "SEPARATOR", "theme_slide_up", "theme_slide_down", "SEPARATOR", "delete"],
     effect_card: ["GROUP_open", "display_duration", "SEPARATOR", "bind_to_effect", "place_under_slide", "SEPARATOR", "rename", "recolor", "duplicate", "delete"], // "GROUP_rename_color"
     effect_card_default: ["GROUP_open", "duplicate", "delete"],
     player: ["manage_player_tags", "player_tag_filter"],

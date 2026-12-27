@@ -18,6 +18,7 @@
     import { createSlideTheme } from "../../themes/openThemes"
     import Card from "../Card.svelte"
     import TemplateSlide from "./TemplateSlide.svelte"
+    import { isTheme } from "../../helpers/themeSlides"
 
     export let active: string | null
     export let searchValue = ""
@@ -32,7 +33,7 @@
     $: if ($templates || active || $templateCategories) updateTemplates()
 
     function updateTemplates() {
-        filteredTemplates = sortByName(keysToID(clone($templates)).filter((s) => isShownInFolder($templateCategories, s.category, active || "all") && getFolderAccess(profile, $templateCategories, s.category) !== "none")).filter((a) => a?.settings?.mode !== "text")
+        filteredTemplates = sortByName(keysToID(clone($templates)).filter((s) => isTheme($templates, s.id) && isShownInFolder($templateCategories, s.category, active || "all") && getFolderAccess(profile, $templateCategories, s.category) !== "none")).filter((a) => a?.settings?.mode !== "text")
 
         filterSearch()
     }

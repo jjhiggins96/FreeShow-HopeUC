@@ -25,6 +25,7 @@
     import { actionData } from "./actionData"
     import { getActionName, getActionTriggerId } from "./actions"
     import { API_ACTIONS } from "./api"
+    import { getNamedTemplates } from "../helpers/themeSlides"
 
     export let list = false
     export let full = false
@@ -229,7 +230,7 @@
         if (id === "id_start_effect") return getName($effects)
         if (id === "start_show" || id === "id_select_show") return getName($shows)
         if (id === "id_select_project") return getName($projects)
-        if (id === "set_template") return getName($templates)
+        if (id === "set_template") return getName(getNamedTemplates($templates))
         if (id === "start_scene") return getName($scenes)
         if (id === "toggle_output" || id === "start_output_recording" || id === "stop_output_recording") return getName($outputs)
         if (id === "id_select_stage_layout") return getName($stageShows)

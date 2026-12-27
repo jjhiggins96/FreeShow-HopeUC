@@ -15,6 +15,7 @@
     import MaterialPopupButton from "../../inputs/MaterialPopupButton.svelte"
     import MaterialToggleSwitch from "../../inputs/MaterialToggleSwitch.svelte"
     import ItemsList from "./ItemsList.svelte"
+    import { getFullThemeName } from "../../helpers/themeSlides"
 
     $: templateId = $activeEdit?.id || ""
     $: template = $templates[templateId] || {}
@@ -111,7 +112,7 @@
             <MaterialPopupButton
                 label="edit.different_first_template"
                 value={settings.firstSlideTemplate}
-                name={$templates[settings.firstSlideTemplate || ""]?.name}
+                name={getFullThemeName($templates, settings.firstSlideTemplate || "")}
                 popupId="select_template"
                 icon="templates"
                 on:change={(e) => {
@@ -134,7 +135,7 @@
             <MaterialPopupButton
                 label="edit.different_last_template"
                 value={settings.lastSlideTemplate}
-                name={$templates[settings.lastSlideTemplate || ""]?.name}
+                name={getFullThemeName($templates, settings.lastSlideTemplate || "")}
                 popupId="select_template"
                 icon="templates"
                 on:change={e => {
