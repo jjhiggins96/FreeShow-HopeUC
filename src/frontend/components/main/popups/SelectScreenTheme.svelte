@@ -1,12 +1,14 @@
 <script lang="ts">
-    import { activePopup, popupData, styles, templates } from "../../../stores"
+    import { activePopup, popupData, styles, templateCategories, templates } from "../../../stores"
     import Card from "../../drawer/Card.svelte"
     import TemplateSlide from "../../drawer/pages/TemplateSlide.svelte"
     import { keysToID, sortByName } from "../../helpers/array"
     import { getResolution } from "../../helpers/output"
     import { getMadeFrom } from "../../helpers/screenThemes"
     import T from "../../helpers/T.svelte"
+    import { isFolderArchived, isInFolder } from "../../helpers/themeFolders"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
+    import ThemeFolders from "../../themes/ThemeFolders.svelte"
     import ScreenThemePreview from "../../themes/ScreenThemePreview.svelte"
 
     // choose what theme a screen has (Looks)
@@ -17,7 +19,9 @@
 
     // the ones made from a slide theme are listed as the slide theme
     const screenThemes = sortByName(keysToID($styles)).filter((a) => !getMadeFrom(a))
-    const slideThemes = sortByName(keysToID($templates).filter((a) => a.settings?.mode !== "text"))
+    const slideThemes = sortByName(keysToID($templates).filter((a) => a.settings?.mode !== "text" && !isFolderArchived($templateCategories, a.category)))
+    let folder = ""
+    $: folderThemes = folder ? slideThemes.filter((a) => isInFolder($templateCategories, a.category, folder)) : slideThemes
 
     const resolution = getResolution(null, null, false, outputId, active)
 
@@ -39,8 +43,9 @@
 
     <h3><T id="theming.slide_themes" /></h3>
     <p class="tip"><T id="theming.choose_slide_theme_tip" /></p>
+    <ThemeFolders bind:folder themes={slideThemes} />
     <div class="grid" data-testid="choose_slide_theme">
-        {#each slideThemes as theme, i (theme.id)}
+        {#each folderThemes as theme, i (theme.id)}
             <div class="theme">
                 <Card width={100} label={theme.name} color={theme.color} {resolution} active={theme.id === activeTemplate} on:click={() => select({ template: theme.id })}>
                     {#if i < shown}

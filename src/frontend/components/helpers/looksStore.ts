@@ -1,7 +1,7 @@
 import { derived, get } from "svelte/store"
 import { uid } from "uid"
 import type { Look, LookOutput, Looks } from "../../../types/Looks"
-import { outputs, special, styles, templates } from "../../stores"
+import { outputs, special, styles, templateCategories, templates } from "../../stores"
 import { clone } from "./array"
 import { applyLook, DEFAULT_LOOK } from "./looks"
 import { GET_DEFAULT_STYLE, refreshOut } from "./output"
@@ -77,7 +77,7 @@ export function getThemeFromTemplate(templateId: string, currentStyleId: string)
     const template = get(templates)[templateId]
     if (!template) return currentStyleId
 
-    const { id, style } = findOrMakeTheme(get(styles), templateId, template, currentStyleId, GET_DEFAULT_STYLE())
+    const { id, style } = findOrMakeTheme(get(styles), templateId, template, currentStyleId, GET_DEFAULT_STYLE(), get(templateCategories))
     if (!style) return id
 
     const newId = uid()

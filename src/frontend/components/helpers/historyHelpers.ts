@@ -270,6 +270,7 @@ export const _updaters = {
             activeRename.set("category_templates_" + id)
         }
     },
+    category_templates_key: { store: templateCategories },
     category_media: { store: mediaFolders, ...getDefaultCategoryUpdater("media") },
     category_audio: { store: audioFolders, ...getDefaultCategoryUpdater("audio") },
     audio_playlists: { store: audioPlaylists, ...getDefaultCategoryUpdater("audio"), empty: { name: "", songs: [] } },

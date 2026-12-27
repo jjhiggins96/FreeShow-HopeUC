@@ -1,4 +1,4 @@
-import { openScreenTheme } from "../themes/openThemes"
+import { createThemeFolder, openScreenTheme } from "../themes/openThemes"
 import { get } from "svelte/store"
 import { uid } from "uid"
 import { EXPORT, OUTPUT } from "../../../types/Channels"
@@ -971,6 +971,8 @@ const clickActions = {
         id = id.split("__")[1] || id
         history({ id: "UPDATE", location: { page: "drawer", id } })
     },
+    newThemeFolder: () => createThemeFolder(),
+    newSubfolder: (obj: ObjData) => createThemeFolder(obj.sel?.data?.[0]),
     newScripture: () => activePopup.set("import_scripture"),
 
     open_reference: (obj: ObjData) => {

@@ -1,12 +1,13 @@
 <script lang="ts">
     import { onDestroy } from "svelte"
-    import { activePopup, activeStyle, drawerTabsData, outputs, popupData, scriptures, styles, templates } from "../../../stores"
+    import { activePopup, activeStyle, drawerTabsData, outputs, popupData, scriptures, styles, templateCategories, templates } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import { formatSearch } from "../../../utils/search"
     import Card from "../../drawer/Card.svelte"
     import TemplateSlide from "../../drawer/pages/TemplateSlide.svelte"
     import { clone, keysToID, sortByName } from "../../helpers/array"
     import { getResolution } from "../../helpers/output"
+    import { isInFolder } from "../../helpers/themeFolders"
     import T from "../../helpers/T.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
     import MaterialDropdown from "../../inputs/MaterialDropdown.svelte"
@@ -91,8 +92,8 @@
 
     let resolution = getResolution(null, { $outputs, $styles })
 
-    $: normalTemplates = searchedTemplates.filter((a) => a.category !== "scripture")
-    $: scriptureTemplates = searchedTemplates.filter((a) => a.category === "scripture")
+    $: normalTemplates = searchedTemplates.filter((a) => !isInFolder($templateCategories, a.category, "scripture"))
+    $: scriptureTemplates = searchedTemplates.filter((a) => isInFolder($templateCategories, a.category, "scripture"))
     $: templatesList = id.includes("scripture") ? [...trimScriptureTemplates(scriptureTemplates, selectedType), ...normalTemplates] : [...normalTemplates, ...scriptureTemplates]
 
     // lazy loader
@@ -114,10 +115,13 @@
             loaded = true
         } else {
             if (timeout) clearTimeout(timeout)
-            timeout = setTimeout(() => {
-                const batch = lazyLoader === 0 ? 4 : Math.min(32, lazyLoader * 2)
-                lazyLoader += batch
-            }, lazyLoader === 0 ? 60 : 30)
+            timeout = setTimeout(
+                () => {
+                    const batch = lazyLoader === 0 ? 4 : Math.min(32, lazyLoader * 2)
+                    lazyLoader += batch
+                },
+                lazyLoader === 0 ? 60 : 30
+            )
         }
     }
 

@@ -7,6 +7,7 @@
     import { keysToID, sortByName } from "../helpers/array"
     import { getResolution } from "../helpers/output"
     import T from "../helpers/T.svelte"
+    import { getFolderPath } from "../helpers/themeFolders"
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import Styles from "../settings/tabs/Styles.svelte"
     import StylesButtons from "../settings/tabs/StylesButtons.svelte"
@@ -18,7 +19,7 @@
     $: if ($editingScreenTheme && !$styles[$activeStyle]) editingScreenTheme.set(false)
 
     $: category = $drawerTabsData.templates?.activeSubTab || "all"
-    $: categoryName = $templateCategories[category]?.name || (category === "unlabeled" ? "category.unlabeled" : "")
+    $: categoryNames = $templateCategories[category] ? getFolderPath($templateCategories, category).map((id) => $templateCategories[id].name || "main.unnamed") : category === "unlabeled" ? ["category.unlabeled"] : []
 
     let searchValue = ""
     $: search = searchValue.trim().toLowerCase()
@@ -76,7 +77,7 @@
 
             {#if getAccess("templates").global !== "none"}
                 <h3>
-                    <T id="theming.slide_themes" />{#if categoryName}: <T id={categoryName} />{/if}
+                    <T id="theming.slide_themes" />{#if categoryNames.length}: {categoryNames.map((name) => translateText(name, $dictionary)).join(" › ")}{/if}
                 </h3>
                 <p class="tip"><T id="theming.slide_themes_tip" /></p>
                 <Templates active={category} {searchValue} />

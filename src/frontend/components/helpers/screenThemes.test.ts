@@ -12,6 +12,8 @@ describe("slide themes on a screen", () => {
         expect(style).toMatchObject({ name: "Bold", background: "#111", lines: 2, template: "bold" })
         // Bible themes only change the verses
         expect(findOrMakeTheme(styles(), "verse", verse, "main", none).style).toMatchObject({ template: "old", templateScripture: "verse" })
+        // also in a folder inside "Scripture"
+        expect(findOrMakeTheme(styles(), "verse", { ...verse, category: "sub" }, "main", none, { scripture: { name: "" }, sub: { name: "", parent: "scripture" } }).style).toMatchObject({ template: "old", templateScripture: "verse" })
         // a screen without a theme
         expect(findOrMakeTheme({}, "bold", bold, "", none).style).toMatchObject({ template: "bold", madeFrom: { base: "" } })
     })

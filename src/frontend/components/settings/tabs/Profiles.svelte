@@ -7,6 +7,7 @@
     import { settingsTabs } from "../../../values/tabs"
     import { clone, keysToID, sortByName } from "../../helpers/array"
     import { history } from "../../helpers/history"
+    import { getFolderPath } from "../../helpers/themeFolders"
     import Icon from "../../helpers/Icon.svelte"
     import InputRow from "../../input/InputRow.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
@@ -119,7 +120,14 @@
         .map((a) => ({ ...a, color: customIconsColors[a.icon || ""] }))
     $: overlayCategoryAccess = currentProfile.access.overlays || {}
 
-    $: templateCategoryList = sortByName(keysToID($templateCategories))
+    $: templateCategoryList = sortByName(
+        keysToID($templateCategories).map((a) => ({
+            ...a,
+            name: getFolderPath($templateCategories, a.id)
+                .map((id) => translateText($templateCategories[id].name))
+                .join(" › ")
+        }))
+    )
         .filter((a) => a.name)
         .map((a) => ({ ...a, color: customIconsColors[a.icon || ""] }))
     $: templateCategoryAccess = currentProfile.access.templates || {}

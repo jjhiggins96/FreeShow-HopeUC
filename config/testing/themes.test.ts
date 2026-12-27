@@ -187,6 +187,77 @@ test("The Themes page has screen themes and slide themes", async () => {
     await expect(page.getByTestId("screen_themes")).toHaveCount(0)
 })
 
+test("Themes are sorted in folders inside folders", async () => {
+    const list = main.getByTestId("slide_themes_list")
+    const page = main.getByTestId("themes_page")
+    const folder = (name: string) => list.locator(".selectElem").filter({ has: main.getByText(name, { exact: true }) })
+    const newInside = async (parent: string, name: string) => {
+        await folder(parent).click({ button: "right" })
+        await main.locator(".contextMenu").getByText("New folder inside").click()
+        await list.locator("input").fill(name)
+        await main.keyboard.press("Enter")
+        await expect(folder(name)).toBeVisible()
+    }
+
+    await newInside("Songs", "Christmas")
+    await expect(page).toContainText("Songs › Christmas")
+    await newInside("Christmas", "Carols")
+    await expect(page).toContainText("Songs › Christmas › Carols")
+
+    // a theme is moved by dragging it to a folder, and is also shown in the folders around it
+    await folder("Songs").click()
+    const card = page.locator(".selectElem").filter({ has: main.getByText("Big Bold", { exact: true }) })
+    await card.dragTo(folder("Carols"))
+    const songs = await folder("Songs").locator(".count").innerText()
+    await expect(folder("Carols").locator(".count")).toHaveText("1")
+    await expect(folder("Christmas").locator(".count")).toHaveText("1")
+    await expect(card).toHaveCount(1)
+    await folder("Christmas").click()
+    await expect(page.locator("[class*='#template_card']")).toHaveCount(1)
+    await screenshot("folders")
+
+    // closing a folder hides the ones inside
+    await folder("Carols").click()
+    await folder("Songs").locator(".toggle").click()
+    await expect(folder("Christmas")).toHaveCount(0)
+    await expect(page).toContainText("Slide themes: Songs")
+    await folder("Songs").locator(".toggle").click()
+    await expect(folder("Carols")).toBeVisible()
+
+    // the menu in the top bar
+    await topTab("Themes").click()
+    const folders = menu().getByTestId("theme_folders")
+    await screenshot("menu-folders")
+    await folders.getByText("Songs", { exact: true }).click()
+    await expect(allThemes()).toHaveCount(Number(songs))
+    await folders.getByText("Christmas", { exact: true }).click()
+    await folders.getByText("Carols", { exact: true }).click()
+    await expect(allThemes()).toHaveCount(1)
+    await expect(themeInMenu("Big Bold")).toBeVisible()
+    await screenshot("menu-folder")
+    await folders.getByText("All", { exact: true }).click()
+    await main.keyboard.press("Escape")
+
+    // a folder can be dragged out, and not into itself
+    await folder("Christmas").dragTo(folder("Carols"))
+    await folder("Christmas").click()
+    await expect(page).toContainText("Songs › Christmas")
+    await folder("Christmas").dragTo(folder("All"))
+    await folder("Carols").click()
+    await expect(page).toContainText("Slide themes: Christmas › Carols")
+    await folder("Christmas").dragTo(folder("Songs"))
+    await folder("Carols").click()
+    await expect(page).toContainText("Songs › Christmas › Carols")
+
+    // the folders inside a deleted folder are kept
+    await folder("Christmas").click({ button: "right" })
+    await main.locator(".contextMenu").getByText("Delete", { exact: true }).click()
+    await expect(folder("Christmas")).toHaveCount(0)
+    await folder("Carols").click()
+    await expect(page).toContainText("Slide themes: Carols")
+    await expect(page.locator("[class*='#template_card']")).toHaveCount(1)
+})
+
 test("A screen gets its own theme in Looks", async () => {
     await openSettings()
     await settingsPage("Looks").click()

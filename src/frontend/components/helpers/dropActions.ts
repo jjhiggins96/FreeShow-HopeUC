@@ -62,6 +62,7 @@ import { addToPos, getIndexes, mover } from "./mover"
 import { updateActiveSceneOutputs } from "./output"
 import { getLayoutRef } from "./show"
 import { getVariableNameId } from "./showActions"
+import { moveThemeFolder } from "../themes/openThemes"
 import { _show } from "./shows"
 
 function getId(drag: Selected): string {
@@ -500,6 +501,13 @@ export const dropActions = {
             })
 
             // return history
+        }
+
+        // slide theme folders: into another folder, or to the top level
+        if (drag.id === "category_templates") {
+            const target = drop.data === "all" ? "" : drop.data
+            if (typeof target === "string") drag.data.forEach((id: string) => moveThemeFolder(id, target))
+            return
         }
 
         // function tags (actions, timers, variables)

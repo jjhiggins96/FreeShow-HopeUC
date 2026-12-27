@@ -7,6 +7,7 @@
     import { clone, keysToID, sortByName } from "../../helpers/array"
     import Icon from "../../helpers/Icon.svelte"
     import { getResolution } from "../../helpers/output"
+    import { getFolderAccess, isShownInFolder } from "../../helpers/themeFolders"
     import T from "../../helpers/T.svelte"
     import FloatingInputs from "../../input/FloatingInputs.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
@@ -22,7 +23,7 @@
     export let searchValue = ""
 
     const profile = getAccess("templates")
-    $: readOnly = profile.global === "read" || profile[active || ""] === "read"
+    $: readOnly = getFolderAccess(profile, $templateCategories, active) !== "write"
 
     $: resolution = getResolution(null, { $outputs, $styles }) // $templates[active || ""]?.settings?.resolution
     let filteredTemplates: (Template & { id: string })[] = []
@@ -31,7 +32,7 @@
     $: if ($templates || active || $templateCategories) updateTemplates()
 
     function updateTemplates() {
-        filteredTemplates = sortByName(keysToID(clone($templates)).filter((s) => (active === "all" && !$templateCategories[s?.category || ""]?.isArchive) || active === s.category || (active === "unlabeled" && (s.category === null || !$templateCategories[s.category])))).filter((a) => a?.settings?.mode !== "text")
+        filteredTemplates = sortByName(keysToID(clone($templates)).filter((s) => isShownInFolder($templateCategories, s.category, active || "all") && getFolderAccess(profile, $templateCategories, s.category) !== "none")).filter((a) => a?.settings?.mode !== "text")
 
         filterSearch()
     }
@@ -114,7 +115,7 @@
         {#if fullFilteredTemplates.length}
             <div class="grid" style="--width: {100 / $mediaOptions.columns}%;">
                 {#each fullFilteredTemplates as template, i (template.id)}
-                    {@const isReadOnly = readOnly || profile[template.category || ""] === "read"}
+                    {@const isReadOnly = readOnly || getFolderAccess(profile, $templateCategories, template.category) !== "write"}
 
                     <SelectElem id="template" data={template.id} class="context #template_card{template.isDefault && !isReadOnly ? '_default' : ''}{isReadOnly ? '_readonly' : ''}" draggable fill>
                         <Card width={100} label={template.name} renameId="template_{template.id}" icon={template.isDefault ? "protected" : null} color={template.color} {resolution} on:click={(e) => openTemplate(e, template.id, isReadOnly)}>
@@ -152,7 +153,7 @@
 {/if}
 
 <FloatingInputs onlyOne>
-    <MaterialButton disabled={readOnly} icon="add" title="new.template" on:click={createSlideTheme}>
+    <MaterialButton disabled={readOnly} icon="add" title="new.template" on:click={() => createSlideTheme()}>
         {#if !$labelsDisabled}<T id="new.template" />{/if}
     </MaterialButton>
 </FloatingInputs>

@@ -1,22 +1,27 @@
 <script lang="ts">
-    import { activeEdit, activePage, activePopup, activeShow, contextActive, outputs, selected, showsCache, special, styles, templates } from "../../stores"
+    import { activeEdit, activePage, activePopup, activeShow, contextActive, outputs, selected, showsCache, special, styles, templateCategories, templates } from "../../stores"
     import { getAccess } from "../../utils/profile"
     import Card from "../drawer/Card.svelte"
     import TemplateSlide from "../drawer/pages/TemplateSlide.svelte"
     import { keysToID, sortByName } from "../helpers/array"
     import { getResolution } from "../helpers/output"
     import T from "../helpers/T.svelte"
+    import { getFolderAccess, isFolderArchived, isInFolder } from "../helpers/themeFolders"
     import TopButton from "../inputs/TopButton.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import SelectElem from "../system/SelectElem.svelte"
     import { applyTheme } from "./applyTheme"
+    import ThemeFolders from "./ThemeFolders.svelte"
     import { createSlideTheme, openThemes, themesMenuOpen } from "./openThemes"
 
     // The Themes button in the top bar: click a theme to use it on the open song
 
     const access = getAccess("templates")
 
-    $: themes = sortByName(keysToID($templates).filter((a) => a.settings?.mode !== "text" && access[a.category || ""] !== "none"))
+    $: themes = sortByName(keysToID($templates).filter((a) => a.settings?.mode !== "text" && getFolderAccess(access, $templateCategories, a.category) !== "none" && !isFolderArchived($templateCategories, a.category)))
+    // stays open until the app is closed
+    let folder = ""
+    $: folderThemes = folder ? themes.filter((a) => isInFolder($templateCategories, a.category, folder)) : themes
     $: recent = (($special.recentThemes || []) as string[]).map((id) => themes.find((a) => a.id === id)!).filter(Boolean)
 
     $: isShowOpen = !!$activeShow && ($activeShow.type || "show") === "show"
@@ -80,7 +85,7 @@
         <div class="menu" data-testid="themes_menu">
             <div class="header">
                 <h3><T id="menu.themes" /></h3>
-                <MaterialButton icon="add" title="new.template" disabled={access.global === "read"} on:click={() => createSlideTheme()} white />
+                <MaterialButton icon="add" title="new.template" disabled={getFolderAccess(access, $templateCategories, folder) !== "write"} on:click={() => createSlideTheme(folder)} white />
             </div>
 
             <p class="tip">
@@ -88,7 +93,7 @@
             </p>
 
             <div class="scroll">
-                {#if recent.length}
+                {#if recent.length && !folder}
                     <p class="title"><T id="theming.recent" /></p>
                     <div class="grid" data-testid="recent_themes">
                         {#each recent as theme (theme.id)}
@@ -102,9 +107,10 @@
                     <hr />
                 {/if}
 
+                <ThemeFolders bind:folder {themes} />
                 <div class="grid" data-testid="all_themes">
-                    {#each themes as theme, i (theme.id)}
-                        {@const readOnly = access.global === "read" || access[theme.category || ""] === "read"}
+                    {#each folderThemes as theme, i (theme.id)}
+                        {@const readOnly = getFolderAccess(access, $templateCategories, theme.category) !== "write"}
                         <div class="theme">
                             <SelectElem id="template" data={theme.id} class="context #template_card{readOnly ? '_readonly' : theme.isDefault ? '_default' : ''}" onlyRightClickSelect fill>
                                 <Card width={100} label={theme.name} renameId="template_{theme.id}" color={theme.color} {resolution} active={theme.id === activeId} on:click={(e) => click(e, theme.id)}>

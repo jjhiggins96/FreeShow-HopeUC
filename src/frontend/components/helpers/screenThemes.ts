@@ -3,8 +3,10 @@
 
 import type { Styles } from "../../../types/Settings"
 import type { Template } from "../../../types/Show"
+import type { Categories } from "../../../types/Tabs"
+import { isInFolder } from "./themeFolders"
 
-export const isScriptureTheme = (template: Template | undefined) => template?.category === "scripture" || template?.settings?.mode === "scripture"
+export const isScriptureTheme = (template: Template | undefined, folders: Categories) => isInFolder(folders, template?.category, "scripture") || template?.settings?.mode === "scripture"
 
 /** the slide theme that was chosen for the screen, if it has not been changed since */
 export function getMadeFrom(style: Styles | undefined): string {
@@ -20,7 +22,7 @@ export function getBaseTheme(styles: { [id: string]: Styles }, styleId: string):
 }
 
 /** an existing screen theme for the slide theme, or a new one */
-export function findOrMakeTheme(styles: { [id: string]: Styles }, templateId: string, template: Template, currentStyleId: string, defaultStyle: Styles): { id: string; style: Styles | null } {
+export function findOrMakeTheme(styles: { [id: string]: Styles }, templateId: string, template: Template, currentStyleId: string, defaultStyle: Styles, folders: Categories = {}): { id: string; style: Styles | null } {
     const base = getBaseTheme(styles, currentStyleId)
     const existing = Object.keys(styles).find((id) => getMadeFrom(styles[id]) === templateId && styles[id].madeFrom!.base === base)
     if (existing) return { id: existing, style: null }
@@ -30,6 +32,6 @@ export function findOrMakeTheme(styles: { [id: string]: Styles }, templateId: st
     if (Object.values(styles).some((a) => a.name === name)) name += ` (${baseStyle.name})`
 
     const style: Styles = { ...JSON.parse(JSON.stringify(baseStyle)), name, madeFrom: { template: templateId, base } }
-    style[isScriptureTheme(template) ? "templateScripture" : "template"] = templateId
+    style[isScriptureTheme(template, folders) ? "templateScripture" : "template"] = templateId
     return { id: "", style }
 }

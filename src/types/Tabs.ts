@@ -13,6 +13,7 @@ export interface Category {
     default?: boolean
     description?: string
     isArchive?: boolean
+    parent?: string // the folder it is in (slide themes)
     tags?: string[] // currently for player videos
     metadata?: Metadata // show category
     action?: string // trigger custom action on content presentation

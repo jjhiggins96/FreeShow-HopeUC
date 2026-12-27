@@ -78,6 +78,7 @@ import { getFileName, removeExtension } from "./media"
 import { updateActiveSceneOutputs } from "./output"
 import { select } from "./select"
 import { loadShows } from "./setShow"
+import { isShownInFolder } from "./themeFolders"
 import { checkName, getLayoutRef, removeTemplatesFromShow, updateShowsList } from "./show"
 import { _show } from "./shows"
 
@@ -420,11 +421,11 @@ const selectActions = {
         selected.set({ id: "overlay", data: newSelection })
     },
     template: () => {
-        const selectedCategory = get(drawerTabsData).templates?.activeSubTab || ""
+        const selectedFolder = get(drawerTabsData).templates?.activeSubTab || "all"
 
-        let newSelection: any[] = Object.entries(get(templates)).map(([id, a]) => ({ ...a, id }))
-        if (selectedCategory !== "all") newSelection = newSelection.filter((a) => (selectedCategory === "unlabeled" ? !a.category : a.category === selectedCategory))
-        newSelection = newSelection.map(({ id }) => id)
+        const newSelection = Object.entries(get(templates))
+            .filter(([_id, a]) => a.settings?.mode !== "text" && isShownInFolder(get(templateCategories), a.category, selectedFolder))
+            .map(([id]) => id)
 
         selected.set({ id: "template", data: newSelection })
     },
