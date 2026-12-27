@@ -28,10 +28,13 @@ test.beforeAll(async () => {
         args: [".", "--no-sandbox", "--use-fake-device-for-media-stream"],
         env: { ...process.env, NODE_ENV: "production", FS_MOCK_STORE_PATH: storeFolder }
     })
-    await app.evaluate(async ({ dialog, shell }, dataFolder) => {
-        dialog.showOpenDialog = async (): Promise<any> => ({ canceled: false, filePaths: [dataFolder] })
-        shell.openExternal = async () => {}
-    }, path.join(folder, "data"))
+    await app.evaluate(
+        async ({ dialog, shell }, dataFolder) => {
+            dialog.showOpenDialog = async (): Promise<any> => ({ canceled: false, filePaths: [dataFolder] })
+            shell.openExternal = async () => {}
+        },
+        path.join(folder, "data")
+    )
 
     await expect.poll(() => app.windows().some((w) => w.url().includes("index.html")), { timeout: 30_000 }).toBe(true)
     main = app.windows().find((w) => w.url().includes("index.html"))!
