@@ -262,7 +262,8 @@ test("Shortcuts run once, although macOS clicks the menu item as well", async ()
     await expect(popup()).toHaveCount(0)
 })
 
-test("Configures the screens", async () => {
+// (see screens.test.ts for the window itself)
+test("Opens the screen configuration", async () => {
     // a menu click right after a shortcut is ignored
     await delay(500)
     // a stage layout to show
@@ -273,61 +274,18 @@ test("Configures the screens", async () => {
 
     await main.keyboard.press("Meta+Alt+1")
     await expect(settingsWindow()).toContainText("Screen Configuration")
-    const list = (id: string) => settingsWindow().getByTestId(`screens_${id}`)
-    const items = (id: string) => list(id).locator("button.screen")
-    await expect(items("audience")).toHaveCount(1)
-    await expect(
-        settingsWindow()
-            .getByRole("switch", { name: "Use this screen" })
-            .or(settingsWindow().locator("[role=switch]", { hasText: "Use this screen" }))
-    ).toHaveClass(/disabled/)
-
-    // position
-    const width = settingsWindow().locator(".textfield", { hasText: "Width" }).locator("input")
-    await width.fill("1280")
-    await width.blur()
-    await expect(items("audience").first()).toContainText("1280 x")
-    await expect.poll(() => outputSizes()).toContain(1280)
-    await width.fill("1920")
-    await width.blur()
-
-    // a new screen stays off when there is no display for it
-    await list("audience").locator(".header button").first().click()
-    await expect(items("audience")).toHaveCount(2)
-    await expect(items("audience").filter({ hasText: "Off" })).toContainText("Audience 1")
-    await settingsWindow().locator("[role=switch]", { hasText: "Use this screen" }).click()
-    await expect(items("audience").filter({ hasText: "Off" })).toHaveCount(0)
-    await expect.poll(async () => (await outputSizes()).length).toBe(2)
-
-    // stage
-    await list("stage").locator(".header button").first().click()
-    await expect(items("stage")).toHaveCount(1)
-    await expect(settingsWindow()).toContainText("There is no free display")
-    expect((await menuState()).stageScreens).toHaveLength(0)
-    await settingsWindow().locator("[role=switch]", { hasText: "Use this screen" }).click()
+    const stage = settingsWindow().getByTestId("screens_stage")
+    await stage.locator(".header button").last().click()
+    await main.getByTestId("screen_menu").locator("button").first().click()
     await expect.poll(async () => (await menuState()).stageScreens.length).toBe(1)
-    await screenshot("mac-screens-stage")
 
-    // the switch for all stage screens (a screen that mostly covers the app is not shown)
-    await width.fill("3840")
-    await width.blur()
-    const stageSwitch = list("stage").locator("[role=switch]")
+    // the switch for all stage screens (a screen that covers the app is not shown)
+    const stageSwitch = stage.locator("[role=switch]")
     await stageSwitch.click()
-    await expect(stageSwitch).toHaveAttribute("aria-checked", "true")
-    await expect.poll(async () => (await menuState()).stageOn).toBe(true)
-    expect((await menuState()).audienceOn).toBe(false)
-    await stageSwitch.click()
-    await expect.poll(async () => (await menuState()).stageOn).toBe(false)
+    await expect(popup()).toContainText("display")
+    await closePopup()
+    expect((await menuState()).stageOn).toBe(false)
 
-    // rename & remove
-    await items("audience").filter({ hasText: "Audience" }).click()
-    await screenshot("mac-screens")
-    await settingsWindow().locator(".textfield", { hasText: "Name" }).locator("input").fill("Foyer TV")
-    await settingsWindow().locator(".textfield", { hasText: "Name" }).locator("input").blur()
-    await expect(items("audience").filter({ hasText: "Foyer TV" })).toHaveCount(1)
-    await settingsWindow().getByText("Remove screen").click()
-    await expect(items("audience").filter({ hasText: "Foyer TV" })).toHaveCount(0)
-    await expect(items("audience")).toHaveCount(1)
     await settingsWindow().locator(".window-close").click()
     await expect(settingsWindow()).toHaveCount(0)
 })

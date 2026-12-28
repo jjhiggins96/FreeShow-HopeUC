@@ -40,7 +40,10 @@ export class RenderGroups {
             aspect: w && h ? Math.round((w / h) * 1000) : null,
             transparent: !!output.transparent,
             cropping: output.cropping || null,
-            blending: output.blending || null
+            blending: output.blending || null,
+            arrangement: output.arrangement ? output.id : null,
+            colorAdjust: output.colorAdjust?.enabled ? output.colorAdjust : null,
+            cornerPin: output.cornerPin?.enabled ? output.cornerPin : null
         })
     }
 

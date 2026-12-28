@@ -333,7 +333,7 @@
 
     // values
     // a composited layer is drawn under the captured page, so it goes transparent; a mirror never does
-    $: opaqueBackground = styleTemplate?.settings?.backgroundColor || currentSlide?.settings?.color || currentStyle?.background || slide?.settings?.backgroundColor || "black"
+    $: opaqueBackground = styleTemplate?.settings?.backgroundColor || currentSlide?.settings?.color || (currentOutput?.screenColor?.enabled && currentOutput.screenColor.color) || currentStyle?.background || slide?.settings?.backgroundColor || "black"
     $: layerUnder = !mirror && !!($compositedOutputs[outputId] || $mediaLayered[outputId])
     $: backgroundColor = currentOutput?.transparent || layerUnder ? "transparent" : opaqueBackground
     // the backdrop switches unfaded, so it never covers the video

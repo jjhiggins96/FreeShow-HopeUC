@@ -2,6 +2,7 @@ import { screen, type BrowserWindow, type Rectangle } from "electron"
 import { toApp } from "../.."
 import { OUTPUT } from "../../../types/Channels"
 import { OutputHelper } from "../OutputHelper"
+import { OutputParts } from "./OutputParts"
 import { OutputCloseButton } from "./OutputCloseButton"
 
 export class OutputBounds {
@@ -78,6 +79,7 @@ export class OutputBounds {
         OutputHelper.getKeys().forEach((outputId) => {
             const output = OutputHelper.getOutput(outputId)
             if (output.boundsLocked) return
+            if (OutputParts.getFullSize(outputId)) return // each output has its own display
             if (output.invisible) return // capture-only outputs have no physical screen to align to (and are DPI-corrected)
             if (!output.window || output.window.isDestroyed()) return
 

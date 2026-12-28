@@ -7,6 +7,7 @@ import { CaptureHelper } from "../capture/CaptureHelper"
 import { OutputBounds } from "./helpers/OutputBounds"
 import { OutputIdentify } from "./helpers/OutputIdentify"
 import { OutputLifecycle } from "./helpers/OutputLifecycle"
+import { OutputParts } from "./helpers/OutputParts"
 import { OutputSend } from "./helpers/OutputSend"
 import { OutputValues } from "./helpers/OutputValues"
 import { OutputVisibility } from "./helpers/OutputVisibility"
@@ -31,6 +32,8 @@ export class OutputHelper {
             },
 
             UPDATE_BOUNDS: (data: { id: string; bounds: Rectangle }) => OutputHelper.Lifecycle.boundsChanged(data),
+            // outputs, color or corners of a screen changed
+            UPDATE_LAYOUT: (data: Output & { id: string }) => OutputParts.update(data),
             SET_VALUE: (data: { id: string; key: string; value: boolean | { key: string; value: boolean } }) => OutputHelper.Values.updateValue(data),
             TO_FRONT: (data: string) => OutputHelper.Bounds.moveToFront(data),
 
@@ -42,7 +45,7 @@ export class OutputHelper {
             CAPTURE: (data: { id: string; captures: { [key: string]: boolean } }) => CaptureHelper.Lifecycle.startCapture(data.id, data.captures),
             RECORD_OUTPUT: (data: { id: string; state: boolean; name?: string; path?: string }) => (data.state ? OutputRecording.start(data.id, data.name || `${data.id}.mp4`, data.path) : OutputRecording.stop(data.id)),
 
-            IDENTIFY_SCREENS: (data: { bounds: Rectangle }[]) => OutputHelper.Identify.identifyScreens(data),
+            IDENTIFY_SCREENS: (data: { bounds: Rectangle; lines?: string[] }[]) => OutputHelper.Identify.identifyScreens(data),
             // PREVIEW_BOUNDS: (data) => OutputHelper.Bounds.setPreviewBounds(data),
 
             FOCUS: (data: { id: string }) => OutputHelper.Lifecycle.focusOutput(data.id),
@@ -50,6 +53,7 @@ export class OutputHelper {
             RENDER_SIGNATURES: (data: { [id: string]: string }) => RenderGroups.setSignatures(data || {})
         }
 
+        if (OutputParts.isIgnored(_e.sender, msg.channel)) return
         if (msg.channel === "MEDIA_SOURCE_READY") return MediaLayers.sourceReady(_e.sender)
         if (msg.channel === "RENDER_BUSY") return OutputHelper.Lifecycle.pageBusy(_e.sender, msg.data)
         if (msg.channel.includes("MAIN")) return toApp(OUTPUT, msg)

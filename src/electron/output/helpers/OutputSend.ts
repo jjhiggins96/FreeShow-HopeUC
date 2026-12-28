@@ -4,6 +4,7 @@ import type { Message } from "../../../types/Socket"
 import { clone } from "../../utils/helpers"
 import type { Output } from "../Output"
 import { OutputHelper } from "../OutputHelper"
+import { OutputParts } from "./OutputParts"
 import { MediaLayers } from "./MediaLayers"
 import { RenderGroups } from "./RenderGroups"
 
@@ -21,6 +22,7 @@ export class OutputSend {
             ;(tempMsg as any).seq = RenderGroups.stamp(output.id)
 
             output.window.webContents.send(OUTPUT, tempMsg)
+            OutputParts.getWindows(output.id).forEach((window) => window.webContents.send(OUTPUT, tempMsg))
             const surface = (output as any).captureWindow
             if (surface && !surface.isDestroyed()) surface.webContents.send(OUTPUT, tempMsg)
 
@@ -40,6 +42,7 @@ export class OutputSend {
         const output = OutputHelper.getOutput(id)
         if (!output?.window || output.window.isDestroyed()) return
         output.window.webContents.send(channel, msg)
+        OutputParts.getWindows(id).forEach((window) => window.webContents.send(channel, msg))
         const surface = (output as any).captureWindow
         if (surface && !surface.isDestroyed()) surface.webContents.send(channel, msg)
         // if (!output.previewWindow || output.previewWindow.isDestroyed()) return

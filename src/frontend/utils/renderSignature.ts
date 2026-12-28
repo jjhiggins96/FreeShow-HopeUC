@@ -5,30 +5,10 @@ import { isOutputBound } from "../components/helpers/output"
 // sent before each message, so outputs that stop matching are split before any page changes.
 
 // main handles these; no page draws from them
-const CONTROL = new Set([
-    "CREATE",
-    "REMOVE",
-    "TOGGLE_OUTPUTS",
-    "ALIGN_WITH_SCREEN",
-    "MOVE",
-    "UPDATE_BOUNDS",
-    "SET_VALUE",
-    "TO_FRONT",
-    "STREAM_LAYER",
-    "MEDIA_LAYERS",
-    "PREVIEW_SUBSCRIBE",
-    "PREVIEW_UNSUBSCRIBE",
-    "PREVIEW_SIZE",
-    "CAPTURE",
-    "RECORD_OUTPUT",
-    "IDENTIFY_SCREENS",
-    "FOCUS",
-    "RENDER_SIGNATURES",
-    "RENDER_BUSY"
-])
+const CONTROL = new Set(["CREATE", "REMOVE", "TOGGLE_OUTPUTS", "ALIGN_WITH_SCREEN", "MOVE", "UPDATE_BOUNDS", "UPDATE_LAYOUT", "SET_VALUE", "TO_FRONT", "STREAM_LAYER", "MEDIA_LAYERS", "PREVIEW_SUBSCRIBE", "PREVIEW_UNSUBSCRIBE", "PREVIEW_SIZE", "CAPTURE", "RECORD_OUTPUT", "IDENTIFY_SCREENS", "FOCUS", "RENDER_SIGNATURES", "RENDER_BUSY"])
 
 // output fields no page draws from; any other field counts, so a new field splits outputs
-const NOT_DRAWN = new Set(["id", "name", "color", "screen", "boundsLocked", "alwaysOnTop", "taskbar", "hideFromPreview", "invisible", "ndi", "ndiData", "omt", "omtData", "blackmagic", "blackmagicData", "webrtc", "webrtcData", "rtmp", "rtmpData"])
+const NOT_DRAWN = new Set(["id", "name", "color", "screen", "boundsLocked", "placeholder", "outputName", "alwaysOnTop", "taskbar", "hideFromPreview", "invisible", "ndi", "ndiData", "omt", "omtData", "blackmagic", "blackmagicData", "webrtc", "webrtcData", "rtmp", "rtmpData"])
 
 const sent: { [channel: string]: any } = {}
 // per output: last DRAW and DRAW_TOOL sent to it, and a hash of the DRAW data painted while the tool was "paint"
@@ -100,7 +80,9 @@ function signature(id: string, output: Output): string {
 
     // the page evaluates bindings with only its own output known to it
     const ownMap: Outputs = { [id]: output }
-    const bound = bindingsIn(id, output).map((b) => (isOutputBound(b, id, ownMap) ? "1" : "0")).join("")
+    const bound = bindingsIn(id, output)
+        .map((b) => (isOutputBound(b, id, ownMap) ? "1" : "0"))
+        .join("")
 
     const d = draws[id] || { data: null, tool: "focus", painted: 0 }
 

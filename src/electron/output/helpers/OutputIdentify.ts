@@ -7,7 +7,7 @@ export class OutputIdentify {
     private static identifyActive = false
     private static IDENTIFY_TIMEOUT = 3000
 
-    static identifyScreens(screens: { bounds: Rectangle }[]) {
+    static identifyScreens(screens: { bounds: Rectangle; lines?: string[] }[]) {
         if (this.identifyActive) return
         this.identifyActive = true
 
@@ -21,7 +21,7 @@ export class OutputIdentify {
         }, this.IDENTIFY_TIMEOUT)
     }
 
-    private static createIdentifyScreen(screen: { bounds: Rectangle }, i: number) {
+    private static createIdentifyScreen(screen: { bounds: Rectangle; lines?: string[] }, i: number) {
         const window = new BrowserWindow(screenIdentifyOptions)
         window.setBounds(screen.bounds)
         setOutputAlwaysOnTop(window, true)
@@ -31,7 +31,7 @@ export class OutputIdentify {
         window.webContents.once("did-finish-load", sendNumberToScreen)
         function sendNumberToScreen() {
             if (window.isDestroyed() || window.webContents.isDestroyed()) return
-            window.webContents.send("NUMBER", i + 1)
+            window.webContents.send("NUMBER", i + 1, screen.lines)
         }
 
         return window

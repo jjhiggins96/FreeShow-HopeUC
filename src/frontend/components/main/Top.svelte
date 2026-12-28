@@ -7,7 +7,7 @@
     import { DEFAULT_DISPLAY_NAME } from "../../utils/SocketHelper"
     import { CLOSED_DRAWER_HEIGHT, toggleMediaBin } from "../drawer/toggleDrawer"
     import Icon from "../helpers/Icon.svelte"
-    import { toggleOutputs } from "../helpers/output"
+    import { isOnDisplay, toggleOutputs } from "../helpers/output"
     import { dateToString } from "../helpers/time"
     import T from "../helpers/T.svelte"
     import Button from "../inputs/Button.svelte"
@@ -29,7 +29,7 @@
 
     // && !$editHistory.length
     $: editDisabled = $activeEdit.id && ($activeEdit.type || "show") !== "show" ? false : $activeShow && ($activeShow?.type || "show") === "show" ? isLocked : $activeShow?.type === "pdf" || !$activeShow?.id
-    $: physicalOutputWindows = Object.values($outputs).filter((a) => a.enabled && !a.invisible)
+    $: physicalOutputWindows = Object.values($outputs).filter((a) => a.enabled && isOnDisplay(a))
 
     let moreMenuOpen = false
 

@@ -15,7 +15,7 @@ import { keysToID, sortByName } from "../helpers/array"
 import { history } from "../helpers/history"
 import { DEFAULT_LOOK } from "../helpers/looks"
 import { activeLook, looks, setLook } from "../helpers/looksStore"
-import { changeStageOutputLayout, toggleOutputs } from "../helpers/output"
+import { changeStageOutputLayout, isOnDisplay, toggleOutputs } from "../helpers/output"
 import { OutputHelper } from "../helpers/OutputHelper"
 import { selectProjectShow } from "../helpers/showActions"
 import { serviceMode } from "../main/serviceMode"
@@ -167,7 +167,7 @@ export type ScreenGroup = "audience" | "stage"
 
 /** screens in use, that are shown on a display */
 export function getScreens(group: ScreenGroup, list = get(outputs)): string[] {
-    return Object.keys(list).filter((id) => list[id].enabled && !list[id].invisible && !!list[id].stageOutput === (group === "stage"))
+    return Object.keys(list).filter((id) => list[id].enabled && isOnDisplay(list[id]) && !!list[id].stageOutput === (group === "stage"))
 }
 
 export function areScreensOn(group: ScreenGroup, list = get(outputs), states = get(outputState)): boolean {

@@ -103,7 +103,7 @@
 
             <div class="content">
                 {#if $settingsWindow === "screens"}
-                    <div class="single"><ScreenConfiguration /></div>
+                    <ScreenConfiguration />
                 {:else if $settingsWindow === "looks"}
                     <div class="single"><Looks /></div>
                 {:else if $settingsWindow === "advanced"}

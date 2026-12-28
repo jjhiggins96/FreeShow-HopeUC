@@ -6,6 +6,7 @@ import type { Output } from "../../../types/Output"
 import { OutputHelper } from "../OutputHelper"
 import { setOutputAlwaysOnTop } from "./OutputAlwaysOnTop"
 import { OutputBounds } from "./OutputBounds"
+import { OutputParts } from "./OutputParts"
 import { OutputCloseButton } from "./OutputCloseButton"
 
 export class OutputVisibility {
@@ -50,6 +51,14 @@ export class OutputVisibility {
             return "invisible"
         }
 
+        // not connected yet, but its other outputs can be
+        if (output.placeholder) {
+            if (window.isVisible()) this.hideWindow(window)
+            if (state && !autoStartup) return OutputParts.show(output, force) || "invisible"
+            OutputParts.hide(output.id)
+            return output.arrangement ? false : "invisible"
+        }
+
         const displays = screen.getAllDisplays()
         const isSingleScreenAutoStartup = autoStartup && displays.length <= 1
         if (isSingleScreenAutoStartup) return false
@@ -65,9 +74,11 @@ export class OutputVisibility {
             OutputCloseButton.raised(output.id)
 
             OutputHelper.Bounds.updateBounds({ id: output.id, bounds })
+            OutputParts.show(output, force)
             return true
         } else {
             this.hideWindow(window, output)
+            OutputParts.hide(output.id)
             // returning to capture-only: render at the configured resolution (DPI-corrected)
             OutputBounds.updateBounds({ id: output.id, bounds: output.bounds })
 
@@ -138,7 +149,7 @@ export class OutputVisibility {
         return overlapAmount
     }
 
-    private static getMainWindowBounds(): Rectangle | null {
+    static getMainWindowBounds(): Rectangle | null {
         try {
             if (!mainWindow || mainWindow.isDestroyed()) return null
             return mainWindow.getBounds()
