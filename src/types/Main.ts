@@ -532,7 +532,7 @@ export interface UpdateStatus {
     state: "idle" | "checking" | "latest" | "available" | "downloading" | "installing" | "unsupported" | "error"
     version?: string // the new version
     percent?: number
-    error?: "check" | "location" | "install"
+    error?: "check" | "signature" | "location" | "install"
 }
 
 /** what the macOS menu bar needs to know about the app */

@@ -9,6 +9,7 @@ import { pipeline } from "stream/promises"
 import { promisify } from "util"
 import type { UpdateStatus } from "../../types/Main"
 import { saveAndClose } from "./close"
+import { isSigned } from "./updateSignature"
 import { getMacBundlePath, MAC_SWAP_SCRIPT, pickUpdate, type Release, type Update } from "./updaterHelper"
 
 const run = promisify(execFile)
@@ -42,9 +43,15 @@ export async function checkForUpdate(): Promise<UpdateStatus> {
         if (!response.ok && response.status !== 404) throw new Error(`GitHub answered ${response.status}`)
 
         update = response.status === 404 ? null : pickUpdate((await response.json()) as Release, app.getVersion(), process.arch)
+        if (update && !(await hasOurSignature(update))) {
+            console.error(`Version ${update.version} is not signed by us`)
+            update = null
+            return (status = { state: "error", error: "signature" })
+        }
         status = update ? { state: "available", version: update.version } : { state: "latest" }
     } catch (err) {
         console.error("Could not check for updates:", err)
+        update = null
         status = { state: "error", error: "check" }
     }
 
@@ -82,6 +89,16 @@ export async function installUpdate() {
         console.error("Could not update:", err)
         status = { state: "error", error: "install" }
     }
+}
+
+// This covers the checksum, which the download is compared with before it's opened.
+// The checksum alone comes from GitHub, so it would also match files that someone else had put there.
+async function hasOurSignature(newVersion: Update) {
+    if (!newVersion.signatureUrl) return false
+
+    const response = await fetch(newVersion.signatureUrl, { signal: AbortSignal.timeout(CHECK_TIMEOUT) })
+    if (!response.ok) throw new Error(`Signature answered ${response.status}`)
+    return isSigned(newVersion, await response.text())
 }
 
 function isBusy() {

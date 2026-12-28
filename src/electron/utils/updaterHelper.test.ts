@@ -10,6 +10,7 @@ const release = (patch: number) => ({
     tag_name: `v1.0.${patch}`,
     assets: [
         { name: "Hope-UC-Studio-mac-arm64.dmg", browser_download_url: "dmg", digest },
+        { name: "Hope-UC-Studio-mac-arm64.zip.sig", browser_download_url: "arm signature", digest },
         { name: "Hope-UC-Studio-mac-arm64.zip", browser_download_url: "arm", digest },
         { name: "Hope-UC-Studio-mac-x64.zip", browser_download_url: "intel", digest: null }
     ]
@@ -27,7 +28,7 @@ describe("updaterHelper", () => {
     })
 
     it("only offers a newer release", () => {
-        expect(pickUpdate(release(10), "1.0.9", "arm64")).toEqual({ version: "1.0.10", url: "arm", sha256: "a".repeat(64) })
+        expect(pickUpdate(release(10), "1.0.9", "arm64")).toEqual({ version: "1.0.10", name: "Hope-UC-Studio-mac-arm64.zip", url: "arm", sha256: "a".repeat(64), signatureUrl: "arm signature" })
         expect(pickUpdate(release(9), "1.0.9", "arm64")).toBeNull()
         expect(pickUpdate(release(9), "1.0.10", "arm64")).toBeNull()
     })

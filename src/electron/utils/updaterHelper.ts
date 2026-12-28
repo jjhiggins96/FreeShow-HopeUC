@@ -7,8 +7,11 @@ export interface Release {
 
 export interface Update {
     version: string
+    name: string
     url: string
     sha256: string
+    /** missing when the release was not signed */
+    signatureUrl?: string
 }
 
 function parseVersion(version: string) {
@@ -36,7 +39,9 @@ export function pickUpdate(release: Release, currentVersion: string, arch: strin
     const sha256 = /^sha256:([0-9a-f]{64})$/.exec(asset.digest || "")?.[1]
     if (!sha256) throw new Error(`Release ${release.tag_name} has no checksum`)
 
-    return { version: release.tag_name.replace(/^v/, ""), url: asset.browser_download_url, sha256 }
+    const signatureUrl = release.assets.find((a) => a.name === `${asset.name}.sig`)?.browser_download_url
+
+    return { version: release.tag_name.replace(/^v/, ""), name: asset.name, url: asset.browser_download_url, sha256, signatureUrl }
 }
 
 /** /Applications/Name.app/Contents/MacOS/Name -> /Applications/Name.app */

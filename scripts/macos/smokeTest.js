@@ -3,12 +3,13 @@
 // Usage: node scripts/macos/smokeTest.js <path to installed .app> <screenshot.png>
 const { _electron: electron } = require("playwright")
 const { execFileSync } = require("child_process")
-const { createHash } = require("crypto")
+const { createHash, generateKeyPairSync, sign } = require("crypto")
 const { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } = require("fs")
 const { createServer } = require("http")
 const { tmpdir } = require("os")
 const { join } = require("path")
 const { getRequirement } = require("./stableIdentity")
+const { getSignedText } = require("../signing/signUpdate")
 
 const [appPath, screenshotPath] = process.argv.slice(2)
 const TIMEOUT = 90_000
@@ -49,18 +50,28 @@ function createNextVersion() {
 }
 
 async function serveRelease(zip) {
-    const server = createServer((_req, res) => {
-        res.setHeader("content-length", zip.length)
-        res.end(zip)
+    const name = `Hope-UC-Studio-mac-${process.arch}.zip`
+    const sha256 = createHash("sha256").update(zip).digest("hex")
+    const { publicKey, privateKey } = generateKeyPairSync("ed25519")
+    const stranger = generateKeyPairSync("ed25519").privateKey
+    const signature = (key) => sign(null, Buffer.from(getSignedText("999.0.0", name, sha256)), key).toString("base64")
+
+    const files = { "/next.zip": zip, "/next.zip.sig": Buffer.from(signature(privateKey)), "/stranger.sig": Buffer.from(signature(stranger)) }
+    const server = createServer((req, res) => {
+        res.setHeader("content-length", files[req.url].length)
+        res.end(files[req.url])
     })
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve))
 
-    const asset = {
-        name: `Hope-UC-Studio-mac-${process.arch}.zip`,
-        browser_download_url: `http://127.0.0.1:${server.address().port}/next.zip`,
-        digest: `sha256:${createHash("sha256").update(zip).digest("hex")}`
-    }
-    return { tag_name: "v999.0.0", assets: [asset] }
+    const url = `http://127.0.0.1:${server.address().port}`
+    const release = (signatureFile) => ({
+        tag_name: "v999.0.0",
+        assets: [
+            { name, browser_download_url: `${url}/next.zip`, digest: `sha256:${sha256}` },
+            { name: `${name}.sig`, browser_download_url: `${url}/${signatureFile}` }
+        ]
+    })
+    return { publicKey: publicKey.export({ format: "der", type: "spki" }).toString("base64"), signed: release("next.zip.sig"), fake: release("stranger.sig") }
 }
 
 function isRunning(executablePath) {
@@ -72,7 +83,7 @@ function isRunning(executablePath) {
 }
 
 async function run() {
-    const release = await serveRelease(createNextVersion())
+    const { publicKey, signed, fake } = await serveRelease(createNextVersion())
 
     const binFolder = join(appPath, "Contents", "MacOS")
     const executablePath = join(binFolder, readdirSync(binFolder)[0])
@@ -95,17 +106,32 @@ async function run() {
     await window.screenshot({ path: screenshotPath })
     console.log("Main window loaded:", await window.title())
 
-    // answer the release check with the next version
-    await app.evaluate((_electron, nextRelease) => {
-        const realFetch = globalThis.fetch
-        globalThis.fetch = async (url, options) => (String(url).includes("/releases/latest") ? Response.json(nextRelease) : realFetch(url, options))
-    }, release)
-
     const oldProcess = app.process()
     const send = (channel) => window.evaluate((id) => window.api.send("MAIN", { channel: id }), channel)
-    await send("UPDATE_CHECK")
-    await wait(2000)
-    await send("UPDATE_INSTALL")
+    // answer the release check with this version
+    async function offer(release) {
+        await app.evaluate((_electron, nextRelease) => {
+            globalThis.realFetch ??= globalThis.fetch
+            globalThis.fetch = async (url, options) => (String(url).includes("/releases/latest") ? Response.json(nextRelease) : globalThis.realFetch(url, options))
+        }, release)
+        await send("UPDATE_CHECK")
+        await wait(2000)
+        await send("UPDATE_INSTALL")
+    }
+
+    // the real private key is not available here, so the app has to take the test one for its own
+    await app.evaluate((_electron, key) => {
+        const crypto = process.getBuiltinModule("crypto")
+        const realCreatePublicKey = crypto.createPublicKey
+        crypto.createPublicKey = (options) => realCreatePublicKey({ ...options, key: Buffer.from(key, "base64") })
+    }, publicKey)
+
+    await offer(fake)
+    await wait(8000)
+    if (oldProcess.exitCode !== null || oldProcess.signalCode !== null || existsSync(join(appPath, MARKER))) throw new Error("Installed an update signed by someone else")
+    console.log("Refused an update signed by someone else")
+
+    await offer(signed)
 
     await until("the app closes", () => oldProcess.exitCode !== null || oldProcess.signalCode !== null)
     console.log("Closed for the update")
