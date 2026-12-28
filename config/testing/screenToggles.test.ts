@@ -38,9 +38,14 @@ test.beforeAll(async () => {
         args: [".", "--no-sandbox", `--user-data-dir=${folders[0].name}`],
         env: { ...process.env, NODE_ENV: "production", FS_MOCK_STORE_PATH: folders[1].name }
     })
-    await app.evaluate(async ({ dialog }, folder) => {
+    await app.evaluate(async ({ dialog, screen }, folder) => {
         dialog.showOpenDialog = async (): Promise<any> => ({ canceled: false, filePaths: [folder] })
         dialog.showOpenDialogSync = (): any => [folder]
+        // pretend displays, the app is on the first one
+        const display = screen.getPrimaryDisplay()
+        const make = (id: number, label: string, x: number, width = 1280, height = 720) => ({ ...display, id, label, internal: id === 1, scaleFactor: 1, bounds: { x, y: 0, width, height }, workArea: { x, y: 0, width, height }, size: { width, height }, workAreaSize: { width, height } })
+        const displays = [make(1, "Built-in Display", 0, 1400, 900), make(2, "Projector", 3000), make(3, "Stage TV", 5000)]
+        screen.getAllDisplays = () => displays
     }, folders[2].name)
 
     await expect.poll(() => app.windows().some((w) => w.url().includes("index.html")), { timeout: 30_000 }).toBe(true)
@@ -73,15 +78,15 @@ test("Stage opens Screen Configuration when there is no stage screen", async () 
     await button("stage").click()
     await expect(settingsWindow()).toBeVisible()
 
-    // a screen that mostly covers the app is not shown
-    const width = settingsWindow().locator(".textfield", { hasText: "Width" }).locator("input")
-    await width.fill("4800")
-    await width.blur()
-    await list("stage").locator(".header button").first().click()
-    await settingsWindow().locator("[role=switch]", { hasText: "Use this screen" }).click()
+    // move the audience screen away from the app, as a screen that covers it is not shown
+    const output = settingsWindow().locator(".textfield", { hasText: "Output" }).first()
+    await output.click()
+    await output.locator("li", { hasText: "Projector" }).first().click()
+
+    await list("stage").locator(".header button").last().click()
+    await main.getByTestId("screen_menu").getByRole("menuitem", { name: "Stage TV" }).click()
+    await expect(list("stage").locator(".row")).toHaveCount(1)
     await expect(button("stage")).toHaveAttribute("data-title", "Enable Stage Screens")
-    await width.fill("4800")
-    await width.blur()
 })
 
 test("The buttons turn the screens on and off, together with Screen Configuration", async () => {
