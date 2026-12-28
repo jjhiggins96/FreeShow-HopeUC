@@ -65,7 +65,7 @@
         "error_copy": "Could not make a safety copy of your shows and settings, so the version was not changed. Check that there is enough space on this Mac.",
         "go_back": "Switch back to version",
         "go_back_sure": "Are you sure?",
-        "go_back_tip": "The app saves, makes a safety copy of your shows and settings, then closes and reopens in the other version. The screens go off for a moment, then your slide comes back. Music, timers and videos start over or need starting again.",
+        "go_back_tip": "The app saves, makes a safety copy of your shows and settings, then closes and reopens in the other version. The screens go off for a moment, then your slide comes back. Music and timers need starting again.",
         "go_back_yes": "Yes, switch now",
         "go_back_no": "Cancel"
     },
