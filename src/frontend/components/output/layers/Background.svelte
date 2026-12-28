@@ -157,6 +157,15 @@
     let transition1 = transition
     let transition2 = transition
 
+    // use a new type/speed the next time the shown background is changed, not the time after that
+    $: if (transition) updateActiveTransition()
+    function updateActiveTransition() {
+        const active = firstActive ? background1 : background2
+        if (loading || !active || (active.path || active.id) !== (data?.path || data?.id)) return
+        if (firstActive) transition1 = clone(transition)
+        else transition2 = clone(transition)
+    }
+
     // don't "refresh" animation when chaning slide
     let animation1 = ""
     let animation2 = ""

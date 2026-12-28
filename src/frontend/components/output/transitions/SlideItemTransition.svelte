@@ -7,6 +7,8 @@
     // import { onMount } from "svelte"
 
     export let globalTransition: Transition
+    // what the shown item should use when it's replaced, as the transition can be changed after it was shown
+    export let outgoingTransition: Transition | null = null
     export let transitionEnabled = false
     export let transitioningBetween = false
     export let isClearing = false
@@ -139,8 +141,19 @@
         currentlyTransitioning = { [stateId]: state }
     }
 
-    function getOutTransition(transitioning: any, incomingNeedsAutoSize: boolean, transitioningBetween: boolean): Transition {
-        const transition = transitioningBetween ? transitioning.transitionBetween : transitioning.outTransition
+    function getOutTransition(transitioning: any, incomingNeedsAutoSize: boolean, transitioningBetween: boolean, outgoing: Transition | null): Transition {
+        const transition = getLatest(transitioningBetween ? transitioning.transitionBetween : transitioning.outTransition)
+
+        function getLatest(stored: Transition): Transition {
+            if (!outgoing?.type || transitioning.item?.actions?.transition) return stored
+
+            const latest = clone((transitioningBetween ? outgoing.between : outgoing.out) || outgoing) as Transition
+            if (latest.type === "none") latest.duration = 0
+            // delay won't work if no transition
+            if (stored.delay && !latest.duration) return { ...latest, type: "fade", duration: 1, delay: stored.delay }
+            return { ...latest, delay: stored.delay }
+        }
+
         if (!incomingNeedsAutoSize && transitioning.autoSizeDelay) {
             return { ...transition, delay: Math.max(0, (transition.delay || 0) - transitioning.autoSizeDelay) }
         }
@@ -158,7 +171,7 @@
 </script>
 
 {#each Object.entries(currentOut) as [id, transitioning] (id)}
-    {@const outTransition = !transitionEnabled ? null : isClearing ? clearingOutTransition : getOutTransition(transitioning, incomingNeedsAutoSize, transitioningBetween)}
+    {@const outTransition = !transitionEnabled ? null : isClearing ? clearingOutTransition : getOutTransition(transitioning, incomingNeedsAutoSize, transitioningBetween, outgoingTransition)}
     <OutputTransition
         inTransition={transitionEnabled ? transitioning.inTransition : null}
         {outTransition}
