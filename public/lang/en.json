@@ -554,6 +554,7 @@
     "groups": {
         "current": "Current",
         "global": "Global",
+        "text_tip": "Click in the text, then click a group to put it above that section",
         "new_arrangement_tip": "New arrangement: click a group to add it",
         "toggle_global_group": "Toggle global groups",
         "merge_duplicated_groups": "Merge identical groups",
