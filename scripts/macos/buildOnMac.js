@@ -9,7 +9,7 @@
 // The signing key is never on this Mac.
 const { execFileSync, spawnSync } = require("child_process")
 const { createHash } = require("crypto")
-const { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } = require("fs")
+const { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statfsSync } = require("fs")
 const { homedir, tmpdir } = require("os")
 const { join } = require("path")
 const { createInterface } = require("readline/promises")
@@ -18,6 +18,7 @@ const { nextVersion } = require("./nextVersion")
 const REPO = "jjhiggins96/FreeShow-HopeUC"
 const RELEASE_BRANCH = "hope-uc-test"
 const APP = "Hope UC Studio.app"
+const NEEDED_GB = 15
 
 const args = process.argv.slice(2)
 // for automatic tests: build one version and stop there
@@ -48,6 +49,11 @@ function checkMac() {
     if (major < 22 || (major === 22 && minor < 12)) throw new Error(`Node 22.12 or newer is needed, this is ${process.version}. Get it from https://nodejs.org`)
     if (major > 22) console.log(`Note: this is made for Node 22, and you have ${process.version}. If the build stops, install Node 22 and try again.`)
     if (!works("xcode-select", ["-p"])) throw new Error("Apple's command line tools are missing. Run this, then try again:  xcode-select --install")
+
+    // a full disk makes some parts fail without saying why
+    const { bavail, bsize } = statfsSync(tmpdir())
+    const freeGB = (bavail * bsize) / 1e9
+    if (freeGB < NEEDED_GB) throw new Error(`This Mac has ${freeGB.toFixed(1)} GB free, and building needs about ${NEEDED_GB} GB. Make some space in System Settings > General > Storage, then try again.`)
 }
 
 // Every release has a tag, and drafts don't. Asking GitHub's website instead fails after a few tries without a sign-in.
