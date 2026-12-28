@@ -4,7 +4,7 @@ import { createPublicKey, verify } from "crypto"
  * Updates must be signed with the private half of one of these keys, which is only stored in the GitHub environment "release".
  * To replace a key: release a version that lists both the old and the new one, then sign later versions with the new one.
  */
-export const UPDATE_KEYS: string[] = []
+export const UPDATE_KEYS: string[] = ["MCowBQYDK2VwAyEA5xJpgAONviljTQKm248TItTapjKsOq+LsJBYOQRQJrQ="]
 
 /** The version and file name are included, so an older signed update can't be passed off as a new one */
 export function getSignedText(version: string, name: string, sha256: string) {
