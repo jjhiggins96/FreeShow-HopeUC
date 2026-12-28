@@ -292,7 +292,9 @@ test("Opens the screen configuration", async () => {
 
 test("Only presenting works in service mode", async () => {
     await main.locator(".top button[data-title*='Lock Hope UC S' i]").click()
-    await expect(main.locator(".top").first().getByRole("button", { name: "Stage", exact: true })).toHaveCount(0)
+    // no "Stage" page, only the button that turns the stage screens on/off
+    await expect(main.locator(".top").first().getByRole("button", { name: "Stage", exact: true })).toHaveAttribute("id", "stage_screens_button")
+    await expect(main.locator(".top").first().getByRole("button", { name: "More" })).toHaveCount(0)
 
     for (const id of ["settings", "edit", "stage", "configure_screens", "new_event", "update", "edit_looks"]) await clickMenu(id)
     await delay(500)

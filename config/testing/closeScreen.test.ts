@@ -35,7 +35,7 @@ async function moveMouse(x: number, y: number) {
 }
 
 const turnOn = async () => {
-    await main.locator("#output_window_button").evaluate((button: HTMLElement) => button.click())
+    await main.locator("#audience_screens_button").evaluate((button: HTMLElement) => button.click())
     await expect.poll(screenVisible).toBe(true)
 }
 
@@ -97,7 +97,7 @@ test("The X closes a screen on the computer", async () => {
     await expect.poll(screenVisible).toBe(false)
     await expect.poll(buttonVisible).toBe(false)
     // the app knows it's off
-    await expect(main.locator("#output_window_button")).toHaveClass(/\boff\b/)
+    await expect(main.locator("#audience_screens_button")).toHaveClass(/\boff\b/)
 })
 
 test("It works again the next time", async () => {
