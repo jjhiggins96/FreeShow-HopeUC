@@ -392,11 +392,16 @@ function checkAudio(type: string, data: any, allOutputIds: string[], outs: strin
             }
         })
 
-        // start new video items
-        newItems.forEach((item: any) => {
-            VideoPlayer.start(item.src, { loop: item.loop !== false, muted: item.muted, startAt: item.startAt || item.fromTime || 0, fromTime: item.fromTime, toTime: item.toTime, volume: item.volume, speed: item.speed, type: "item" }, allOutputIds)
-        })
+        startVideoItems(newItems, allOutputIds)
     }
+}
+function startVideoItems(items: any[], outputIds: string[]) {
+    items.forEach((item: any) => {
+        VideoPlayer.start(item.src, { loop: item.loop !== false, muted: item.muted, startAt: item.startAt || item.fromTime || 0, fromTime: item.fromTime, toTime: item.toTime, volume: item.volume, speed: item.speed, type: "item" }, outputIds)
+    })
+}
+export function startSlideVideos(slideData: any, outputId: string) {
+    startVideoItems(getSlideVideoItems(slideData), [outputId])
 }
 function getSlideVideoItems(slideData: any) {
     if (!slideData || !slideData.id) return []

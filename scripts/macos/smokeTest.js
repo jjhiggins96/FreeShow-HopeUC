@@ -1,4 +1,5 @@
 // Opens a packaged Mac app with empty settings, then updates it the way "Get the latest update" does.
+// Then switches back to the version before that.
 // Fails if the main window does not load, or if the app is not replaced and reopened.
 // Usage: node scripts/macos/smokeTest.js <path to installed .app> <screenshot.png>
 const { _electron: electron } = require("playwright")
@@ -116,6 +117,37 @@ async function run() {
     if (!isRunning(executablePath)) throw new Error("The new version closed again")
     execFileSync("codesign", ["--verify", "--deep", "--strict", appPath])
     console.log("New version is running")
+
+    await switchBack(executablePath, info.userData)
+}
+
+// the version that was just replaced is still on the computer
+async function switchBack(executablePath, userData) {
+    const previousApp = join(userData, "previous-version", "Hope UC Studio.app")
+    const processId = isRunning(executablePath).split("\n")[0]
+    execFileSync("kill", [processId])
+    await until("the new version closes", () => !isRunning(executablePath))
+    if (!existsSync(previousApp) || existsSync(join(previousApp, MARKER))) throw new Error("The replaced version was not kept")
+
+    const dataFolder = tempFolder()
+    const storeFolder = tempFolder()
+    writeFileSync(join(storeFolder, "config.json"), JSON.stringify({ dataPath: dataFolder }))
+    const app = await electron.launch({ executablePath, env: { ...process.env, FS_MOCK_STORE_PATH: storeFolder }, timeout: TIMEOUT })
+    const window = await until("main window opens again", () => app.windows().find((a) => a.url().includes("index.html")))
+    await window.locator(".top, .popup").first().waitFor({ state: "visible", timeout: TIMEOUT })
+    await wait(3000)
+
+    const oldProcess = app.process()
+    await window.evaluate(() => window.api.send("MAIN", { channel: "UPDATE_GO_BACK" }))
+    await until("the app closes to switch back", () => oldProcess.exitCode !== null || oldProcess.signalCode !== null)
+    await until("the previous version is back", () => existsSync(appPath) && !existsSync(join(appPath, MARKER)))
+    await until("the previous version opens", () => isRunning(executablePath))
+    await until("the other version is kept", () => existsSync(join(previousApp, MARKER)))
+    execFileSync("codesign", ["--verify", "--deep", "--strict", appPath])
+
+    const copies = readdirSync(dataFolder, { recursive: true }).filter((name) => String(name).includes("_before-"))
+    if (copies.length !== 1) throw new Error(`Expected one safety copy, found: ${copies.join(", ") || "none"}`)
+    console.log("Switched back, with a safety copy:", copies[0])
 }
 
 run()

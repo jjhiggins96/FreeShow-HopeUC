@@ -20,7 +20,10 @@ export function callClose(e: Electron.Event) {
     sendMain(Main.CLOSE, false)
 }
 
-export function saveAndClose() {
+let beforeClose: (() => Promise<boolean>) | null = null
+/** "before" runs after everything is saved, while the screens are still on. The app stays open if it returns false. */
+export function saveAndClose(before: (() => Promise<boolean>) | null = null) {
+    beforeClose = before
     sendMain(Main.CLOSE, true)
 }
 
@@ -77,7 +80,18 @@ export async function exitApp() {
     }
 }
 
-export function closeMain() {
+export async function closeMain() {
+    if (beforeClose) {
+        const before = beforeClose
+        beforeClose = null
+
+        const shouldClose = await before().catch((err) => {
+            console.error("Could not get ready to close:", err)
+            return false
+        })
+        if (!shouldClose) return sendToMain(ToMain.ALERT, "app_update.error_copy")
+    }
+
     dialogClose = true
     mainWindow?.close()
 }

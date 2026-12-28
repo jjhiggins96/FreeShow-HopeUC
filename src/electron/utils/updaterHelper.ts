@@ -47,7 +47,8 @@ export function getMacBundlePath(execPath: string) {
     return bundle
 }
 
-// arguments: process id, current app, new app, work folder
+// arguments: process id, current app, new app, work folder, folder to keep the replaced app in
+// The replaced app is kept, so "Switch back" works without internet. The new app can come from that same folder.
 // If the swap fails, the old app is put back, and the new one is shown in Finder to move by hand.
 export const MAC_SWAP_SCRIPT = `
 tries=0
@@ -59,6 +60,8 @@ done
 if mv "$2" "$4/old.app"; then
     if mv "$3" "$2"; then
         open "$2"
+        rm -rf "$5"
+        mkdir -p "$5" && mv "$4/old.app" "$5/$(basename "$2")"
         rm -rf "$4"
         exit 0
     fi

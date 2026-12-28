@@ -119,6 +119,7 @@ import type { SaveActions, SaveData, SaveList, SaveListSettings, SaveListSyncedS
 import { isSyncing, socketDisconnect, syncWithCloud } from "./cloudSync"
 import { newToast, setStatus, startAutosave } from "./common"
 import { syncDrive } from "./drive"
+import { saveForResume } from "./resume"
 import { autoDisableRemoteController, stopRemoteController } from "./remoteController"
 
 let savePromise: Promise<void> | null = null
@@ -367,11 +368,18 @@ export function initializeClosing(skipPopup = false) {
     // don't save automatically if an error has happened in case it breaks something
     if (!skipPopup && (get(special).showClosePopup || get(errorHasOccurred))) activePopup.set("unsaved")
     // "saved" does not count for all minor changes, but should be fine
-    else if (get(saved) && get(statusIndicator) !== "saving") saveComplete({ closeWhenFinished: true })
+    // before switching to another version, everything is saved to be sure
+    else if (!skipPopup && get(saved) && get(statusIndicator) !== "saving") saveComplete({ closeWhenFinished: true })
     else save(true)
 }
 
 export async function closeApp() {
+    try {
+        saveForResume()
+    } catch (e) {
+        console.error("Could not save what is on the screens:", e)
+    }
+
     try {
         const timeout = <T>(promise: Promise<T>, ms: number): Promise<T | void> => {
             return Promise.race([promise, new Promise<void>((resolve) => setTimeout(resolve, ms))])

@@ -1,0 +1,137 @@
+name: Publish Mac build
+
+# Publishes an app that was built on a Mac with "npm run build:mac", for when GitHub has no free Mac.
+# That command uploads the files as a draft release, then adds the tag that starts this.
+# Nothing here needs a Mac, and nothing from the uploaded app is run.
+on:
+    push:
+        tags: ["mac-build-*"]
+
+permissions:
+    contents: read
+
+concurrency:
+    group: publish-mac-build
+    cancel-in-progress: false
+
+jobs:
+    # The scan can't look inside the uploaded app, only at the code it says it was built from.
+    # So the codes shown here have to be compared with the ones in Terminal before approving.
+    check:
+        name: Check the build
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        permissions:
+            # drafts can only be seen with write access
+            contents: write
+        outputs:
+            version: ${{ steps.version.outputs.version }}
+        steps:
+            - name: Check out Git repository
+              uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+              with:
+                  path: project
+                  fetch-depth: 0
+                  persist-credentials: false
+
+            - name: Check version and commit
+              id: version
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  VERSION="${GITHUB_REF_NAME#mac-build-}"
+                  [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Not a version: $VERSION"; exit 1; }
+                  git -C project merge-base --is-ancestor "$GITHUB_SHA" origin/hope-uc-test || { echo "::error::This was not built from hope-uc-test"; exit 1; }
+                  LATEST=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 100 --json tagName --jq '.[].tagName' | sed -n 's/^v\([0-9]*\.[0-9]*\.[0-9]*\)$/\1/p' | sort -V | tail -1)
+                  if [ "$LATEST" = "$VERSION" ] || [ "$(printf '%s\n' "$VERSION" "$LATEST" | sort -V | tail -1)" != "$VERSION" ]; then
+                      echo "::error::$LATEST is already published. Run the build again to get a newer version."
+                      exit 1
+                  fi
+                  echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+            - name: Check out scanner
+              uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+              with:
+                  repository: ChurchApps/.github
+                  ref: 622ac8a1a1293dded8a6aa75a7b704c015c372c1
+                  path: scanner
+                  persist-credentials: false
+
+            - name: Scan for malware
+              run: |
+                  python3 -I scanner/scripts/polinrider_scan.py --self-test
+                  python3 -I scanner/scripts/polinrider_scan.py project
+
+            - name: Get the uploaded files
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir files
+                  EXPECTED=$'Hope-UC-Studio-mac-arm64.dmg\nHope-UC-Studio-mac-arm64.zip\nHope-UC-Studio-mac-x64.dmg\nHope-UC-Studio-mac-x64.zip'
+                  [ "$(ls files | LC_ALL=C sort)" = "$EXPECTED" ] || { echo "::error::Unexpected files:"; ls files; exit 1; }
+
+            - name: Show what is waiting for approval
+              env:
+                  VERSION: ${{ steps.version.outputs.version }}
+              run: |
+                  {
+                      echo "## Version $VERSION, for every campus"
+                      echo "Only approve this if these codes are the same as the ones in Terminal."
+                      echo '```'
+                      echo "Commit $GITHUB_SHA"
+                      (cd files && LC_ALL=C sha256sum *)
+                      echo '```'
+                  } | tee -a "$GITHUB_STEP_SUMMARY"
+
+            # the approved files are these ones, even if the draft is changed while waiting
+            - name: Keep the files
+              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+              with:
+                  name: mac-build
+                  path: files
+                  compression-level: 0
+                  if-no-files-found: error
+
+    publish:
+        name: Publish
+        needs: check
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        # Waits for approval, once a required reviewer is set under Settings > Environments > release.
+        # Without one, this publishes straight away.
+        environment: release
+        permissions:
+            contents: write
+        steps:
+            - name: Check out Git repository
+              uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+              with:
+                  persist-credentials: false
+
+            - name: Get the approved files
+              uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+              with:
+                  name: mac-build
+                  path: files
+
+            # Signed updates are not in the app yet. Once this script is, a build that can't be signed is not published.
+            - name: Sign updates
+              if: hashFiles('scripts/signing/signUpdate.js') != ''
+              env:
+                  UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+                  VERSION: ${{ needs.check.outputs.version }}
+              run: node scripts/signing/signUpdate.js "$VERSION" files/*.zip
+
+            - name: Publish release
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  VERSION: ${{ needs.check.outputs.version }}
+              run: |
+                  gh release create "v$VERSION" files/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+                      --title "Hope UC Studio $VERSION" \
+                      --notes "Mac with an Apple chip (M1 or newer): **Hope-UC-Studio-mac-arm64.dmg**. Mac with an Intel chip: **Hope-UC-Studio-mac-x64.dmg**. The zip files are for the update button in the app."
+
+            - name: Remove the draft
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: gh release delete "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes

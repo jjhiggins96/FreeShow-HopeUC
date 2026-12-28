@@ -43,7 +43,7 @@ import { getMachineId } from "../utils/helpers"
 import { LyricSearch } from "../utils/LyricSearch"
 import { deleteShows, deleteShowsNotIndexed, getAllShows, getEmptyShows, refreshAllShows } from "../utils/shows"
 import { correctSpelling } from "../utils/spellcheck"
-import { checkForUpdate, getUpdateStatus, installUpdate } from "../utils/updater"
+import { checkForUpdate, getPreviousVersion, getUpdateStatus, goBack, installUpdate } from "../utils/updater"
 import { sendToMain } from "./main"
 
 const lazy = {
@@ -84,7 +84,7 @@ export const mainResponses: MainResponses = {
     [Main.USAGE]: () => getStore("USAGE"),
     [Main.CACHE]: () => getStore("CACHE"),
     // WINDOW
-    [Main.CLOSE]: () => closeMain(),
+    [Main.CLOSE]: () => void closeMain(),
     [Main.MAXIMIZE]: () => maximizeMain(),
     [Main.MAXIMIZED]: () => !!getMainWindow()?.isMaximized(),
     [Main.MINIMIZE]: () => getMainWindow()?.minimize(),
@@ -104,6 +104,8 @@ export const mainResponses: MainResponses = {
     [Main.UPDATE_STATUS]: () => getUpdateStatus(),
     [Main.UPDATE_CHECK]: () => checkForUpdate(),
     [Main.UPDATE_INSTALL]: () => void installUpdate(),
+    [Main.UPDATE_PREVIOUS]: () => getPreviousVersion(),
+    [Main.UPDATE_GO_BACK]: () => void goBack(),
     [Main.URL]: (data) => openURL(data),
     [Main.LANGUAGE]: (data) => setGlobalMenu(data.strings),
     [Main.MENU_BAR]: (data) => setMenuBarState(data),

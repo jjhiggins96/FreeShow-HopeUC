@@ -1,5 +1,6 @@
 import type { Stats } from "fs"
 import type { dataFolderNames } from "../electron/utils/files"
+import type { OutData } from "./Output"
 import type { Cropping } from "./Settings"
 
 export interface Config {
@@ -13,6 +14,8 @@ export interface Config {
     gpuHealthNotice?: string
     autoErrorReporting?: boolean
     mediaFolderPath?: string
+    /** what was on the screens when the app closed, see src/frontend/utils/resume.ts */
+    resume?: ResumeData | null
 
     // ChurchApps API URLs and credentials
     churchAppsApiUrl?: string
@@ -21,6 +24,17 @@ export interface Config {
     churchAppsLessonsUrl?: string
     churchAppsClientId?: string
     churchAppsClientSecret?: string
+}
+
+export interface ResumeData {
+    version: string
+    closedAt: number
+    project: string | null
+    /** the open item in the event */
+    item: { id: string; index: number } | null
+    /** ids of the screens that were on */
+    screensOn: string[]
+    live: { [outputId: string]: Pick<OutData, "background" | "slide" | "overlays" | "effects"> }
 }
 
 export interface OS {
@@ -532,7 +546,7 @@ export interface UpdateStatus {
     state: "idle" | "checking" | "latest" | "available" | "downloading" | "installing" | "unsupported" | "error"
     version?: string // the new version
     percent?: number
-    error?: "check" | "location" | "install"
+    error?: "check" | "location" | "install" | "go_back" | "copy"
 }
 
 /** what the macOS menu bar needs to know about the app */
