@@ -32,6 +32,7 @@ import { getPlainEditorText } from "../show/getTextEditor"
 import { getSlideGroups } from "../show/tools/groups"
 import type { API_add_to_project, API_create_project, API_create_show, API_disable_slide, API_draw_zoom, API_edit_timer, API_group, API_id_index, API_id_value, API_layout, API_media, API_output_lock, API_rearrange, API_scripture, API_seek, API_slide_index, API_toggle_id, API_toggle_specific, API_variable, API_volume } from "./api"
 import { convertText } from "../../converters/txt"
+import { calculate } from "../../utils/math"
 
 export function selectShowById(id: string) {
     if (typeof id !== "string" || !id) return
@@ -456,8 +457,7 @@ export function changeVariable(data: API_variable) {
         const replacedValues = stringValue.includes("{") ? getDynamicValue(stringValue) : stringValue
         let calculated: unknown
         try {
-            // eslint-disable-next-line
-            calculated = new Function(`return ${replacedValues}`)()
+            calculated = calculate(replacedValues)
         } catch (error) {
             console.error("Invalid variable expression:", replacedValues, error)
             newToast("Invalid variable expression: " + replacedValues)

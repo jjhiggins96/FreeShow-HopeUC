@@ -6,6 +6,7 @@
     import InputRow from "../../input/InputRow.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
     import MaterialTextInput from "../../inputs/MaterialTextInput.svelte"
+    import { sanitizeHtml } from "../../../utils/sanitize"
 
     registerPopupSubmit(confirm)
 
@@ -31,7 +32,7 @@
 
 {#if inputType}
     {#if message}
-        <p class="message">{@html message}</p>
+        <p class="message">{@html sanitizeHtml(message)}</p>
     {/if}
 
     <MaterialTextInput label={prompt} type={inputType} value="" on:input={(e) => (textValue = e.detail)} autofocus />
@@ -41,7 +42,7 @@
     </MaterialButton>
 {:else}
     {#if prompt}
-        <p style="margin-bottom: 20px;">{@html prompt}</p>
+        <p style="margin-bottom: 20px;">{@html sanitizeHtml(prompt)}</p>
     {/if}
 
     <InputRow style="display: flex;justify-content: center;gap: 5px;">

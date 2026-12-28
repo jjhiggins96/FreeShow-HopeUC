@@ -8,6 +8,7 @@
     import Link from "../../inputs/Link.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
     import Loader from "../Loader.svelte"
+    import { sanitizeHtml } from "../../../utils/sanitize"
 
     registerPopupSubmit(() => (msg !== "actions.closing" ? close() : null))
 
@@ -46,7 +47,7 @@
             {:else if !msg.includes("<") && msg?.length - msg?.replaceAll(".", "").length === 1}
                 {translateText(msg)}
             {:else}
-                {@html msg}
+                {@html sanitizeHtml(msg)}
             {/if}
         {/key}
     </p>

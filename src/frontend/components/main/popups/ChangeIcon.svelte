@@ -5,6 +5,7 @@
     import Icon from "../../helpers/Icon.svelte"
     import HRule from "../../input/HRule.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
+    import { sanitizeSvg } from "../../../utils/sanitize"
 
     const names = {
         category_shows: (icon: string) => categories.update((a) => changeIcon(a, icon)),
@@ -58,7 +59,7 @@
     <div class="custom grid">
         {#each $customizedIcons.svg as icon}
             <MaterialButton style="padding: 12px;" on:click={() => click(icon.id, icon.path)}>
-                {@html icon.path}
+                {@html sanitizeSvg(icon.path)}
             </MaterialButton>
         {/each}
     </div>

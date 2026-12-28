@@ -66,7 +66,7 @@ export function createData(paths: MainFilePaths) {
         return a
     })
 
-    const remotePassword = randomNumber(1000, 9999).toString()
+    const remotePassword = randomNumber(100000, 999999).toString()
     serverData.update((s) => ({ ...s, remote: { ...(s.remote || {}), password: remotePassword } }))
 
     // translate names set in defaults.ts

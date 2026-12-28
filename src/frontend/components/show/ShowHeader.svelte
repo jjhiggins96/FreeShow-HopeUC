@@ -16,6 +16,7 @@
     import T from "../helpers/T.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import MaterialDropdown from "../inputs/MaterialDropdown.svelte"
+    import { sanitizeHtml } from "../../utils/sanitize"
 
     export let showId: string
     export let hideOptions = false
@@ -200,7 +201,7 @@
         {#if notes}
             <span class="notes" role="none" data-title={translateText(notes.title)} on:click={(e) => openTab(e, notes?.tab || "")}>
                 <Icon id={notes.icon} size={0.8} right white />
-                <p>{@html notes.text}</p>
+                <p>{@html sanitizeHtml(notes.text)}</p>
             </span>
         {/if}
     </div>

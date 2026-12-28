@@ -3,7 +3,7 @@
 // https://www.npmjs.com/package/electron-store
 
 import Store from "electron-store"
-import { mkdirSync, statSync } from "fs"
+import { chmodSync, mkdirSync, statSync } from "fs"
 import { readdir, unlink } from "fs/promises"
 import path from "path"
 import type { Event } from "../../types/Calendar"
@@ -55,6 +55,19 @@ export const storeFilesData = {
 
 export const appDataPath = path.dirname(config.path)
 
+// passwords and keys, which other users of the computer should not be able to read
+// They are not encrypted: safeStorage uses the Mac keychain, which would ask for the Mac password after every update until the app has an Apple Developer ID.
+const PRIVATE_STORES = ["ACCESS", "DRIVE_API_KEY"]
+
+// files made by earlier versions could be read by everyone
+function makePrivate(filePath: string) {
+    try {
+        if (doesPathExist(filePath)) chmodSync(filePath, 0o600)
+    } catch (err) {
+        console.error("Could not make file private:", err)
+    }
+}
+
 export async function setupStores() {
     const oldLocation = await migrateConfig()
 
@@ -93,7 +106,7 @@ async function cleanupStaleTempFiles(dataPath: string) {
     }
 }
 
-function safeCreateStore(storeConfig: { name: string; defaults: any; cwd?: string; serialize?: (v: any) => string; accessPropertiesByDotNotation: boolean }): Store<any> {
+function safeCreateStore(storeConfig: { name: string; defaults: any; cwd?: string; serialize?: (v: any) => string; accessPropertiesByDotNotation: boolean; configFileMode?: number }): Store<any> {
     try {
         return new Store(storeConfig)
     } catch (err) {
@@ -121,11 +134,13 @@ export function createStores(previousLocation?: string | null, setup = false) {
             defaults: data.defaults,
             cwd: mockStorePath ?? (useCwd && data.portable ? configFolderPath : undefined),
             serialize: (data as any).minify ? (v: any) => JSON.stringify(v) : undefined,
-            accessPropertiesByDotNotation: key === "MEDIA" ? false : true
+            accessPropertiesByDotNotation: key === "MEDIA" ? false : true,
+            configFileMode: PRIVATE_STORES.includes(key) ? 0o600 : undefined
         })
 
         try {
             _store[key as keyof typeof storeFilesData] = safeCreateStore(createStoreConfig(true))
+            if (PRIVATE_STORES.includes(key)) makePrivate(_store[key as keyof typeof storeFilesData]!.path)
 
             // move user data files to data/Config folder if not already
             if (previousLocation && data.portable) moveStore(key as keyof typeof storeFilesData, previousLocation, setup)

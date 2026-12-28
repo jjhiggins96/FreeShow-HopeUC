@@ -14,6 +14,7 @@
     import MaterialTextInput from "../../inputs/MaterialTextInput.svelte"
     import Center from "../../system/Center.svelte"
     import { registerPopupSubmit } from "../../../utils/popup"
+    import { sanitizeHtml } from "../../../utils/sanitize"
 
     registerPopupSubmit(() => applyValue())
 
@@ -257,7 +258,7 @@
                         {@const preview = replaceDynamicValues(`{${value.id}}`, ref, updateDynamic, true)}
                         <div class="value" class:active={searchValue.length > 1 && i === 0 ? "border: 2px solid var(--secondary-opacity);" : ""} role="button" tabindex="0" on:click={(e) => applyValue(e, value.id)} on:keydown={triggerClickOnEnterSpace}>
                             <p class="preview">
-                                {#if preview}{@html preview}{:else}—{/if}
+                                {#if preview}{@html sanitizeHtml(preview)}{:else}—{/if}
                             </p>
 
                             <p style="display: inline-flex;" data-title={value.id}>

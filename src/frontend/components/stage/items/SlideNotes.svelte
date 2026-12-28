@@ -3,6 +3,7 @@
     import { showsCache } from "../../../stores"
     import { getLayoutRef } from "../../helpers/show"
     import { getStageTextLayoutOffset } from "../stage"
+    import { sanitizeHtml } from "../../../utils/sanitize"
 
     export let currentSlide: OutSlide
     export let slideOffset = 0
@@ -20,7 +21,7 @@
 
 {#if slide}
     <div class="autoFontSize" style="font-size: {autoSize}px;">
-        {@html notes}
+        {@html sanitizeHtml(notes)}
     </div>
 {/if}
 

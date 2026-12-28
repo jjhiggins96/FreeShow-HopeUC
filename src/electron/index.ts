@@ -20,6 +20,7 @@ import { isDraggableAreaVisible, isWithinDisplayBounds, mainWindowInitialize, op
 import { template } from "./utils/menuTemplate"
 import { spellcheck } from "./utils/spellcheck"
 import { loadingOptions, mainOptions } from "./utils/windowOptions"
+import { initWebContentSecurity } from "./utils/webContentSecurity"
 
 // ----- STARTUP -----
 
@@ -149,6 +150,7 @@ async function startApp() {
 
     await setupStores()
 
+    initWebContentSecurity()
     registerProtectedProtocol()
     cleanupProtectedCache().catch((err) => console.error("Protected cache cleanup failed:", err))
 
@@ -411,13 +413,6 @@ app.on("window-all-closed", () => {
 app.on("will-quit", () => {
     cleanupBeforeQuit()
     if (isMac) app.exit()
-})
-
-app.on("web-contents-created", (_e, contents) => {
-    contents.on("will-attach-webview", (_event, webPreferences) => {
-        // remove unused preload scripts
-        delete webPreferences.preload
-    })
 })
 
 // handle graceful shutdown on SIGINT (e.g. Ctrl+C)

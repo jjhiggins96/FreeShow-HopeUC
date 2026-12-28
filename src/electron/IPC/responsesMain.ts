@@ -119,8 +119,8 @@ export const mainResponses: MainResponses = {
     [Main.OPEN_APPDATA]: () => openInSystem(appDataPath, true),
     [Main.OPEN_FOLDER_PATH]: (folderPath) => openInSystem(folderPath, true),
     [Main.OPEN_NOW_PLAYING]: () => openNowPlaying(),
-    [Main.GET_STORE_VALUE]: (data) => getStoreValue(data),
-    [Main.SET_STORE_VALUE]: (data) => setStoreValue(data),
+    [Main.GET_STORE_VALUE]: (data) => (data.file === "config" ? getStoreValue(data) : null),
+    [Main.SET_STORE_VALUE]: (data) => (data.file === "config" ? setStoreValue(data) : undefined),
     // SHOWS
     [Main.DELETE_SHOWS]: (data) => deleteShows(data),
     [Main.DELETE_SHOWS_NI]: (data) => deleteShowsNotIndexed(data),

@@ -1,6 +1,7 @@
 <script lang="ts">
     import { fade } from "svelte/transition"
     import { isOptimizedMode } from "../../stores"
+    import { sanitizeHtml } from "../../utils/sanitize"
 
     export let x = 0
     export let y = 0
@@ -14,7 +15,7 @@
 {#if visible}
     <div class="tooltip" class:isOptimized style="top: {y}px; left: {x}px; {style}" transition:fade={{ duration: 150 }}>
         {#each parsed as part}
-            <span class={part.isShortcut ? "shortcut" : ""}>{@html part.text.replaceAll("\n", "<br>")}</span>
+            <span class={part.isShortcut ? "shortcut" : ""}>{@html sanitizeHtml(part.text.replaceAll("\n", "<br>"))}</span>
         {/each}
     </div>
 {/if}

@@ -7,6 +7,7 @@
     import T from "../../helpers/T.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
     import Tip from "../Tip.svelte"
+    import { sanitizeSvg } from "../../../utils/sanitize"
 
     let colors = true
 
@@ -78,7 +79,7 @@
         <div class="custom grid">
             {#each $customizedIcons.svg as icon}
                 <MaterialButton style="padding: 12px;" on:click={() => deleteCustom(icon.id)} title="actions.delete">
-                    {@html icon.path}
+                    {@html sanitizeSvg(icon.path)}
                 </MaterialButton>
             {/each}
         </div>

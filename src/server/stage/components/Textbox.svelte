@@ -13,6 +13,7 @@
     import { send } from "../util/socket"
     import { dictionary, media, updateTransposed, variables } from "../util/stores"
     import MediaOutput from "./MediaOutput.svelte"
+    import { sanitizeHtml, sanitizeSvg } from "../../../frontend/utils/sanitize"
 
     export let showId: string
     export let item: Item
@@ -547,7 +548,7 @@
                     {#if !maxLines || i < maxLines}
                         {#if chordLines[i]}
                             <div class:first={i === 0} class="break chords" class:chordOnly style="--font-size: {fontSize}px;--offsetY: {stageItem?.chords?.offsetY || 0}px;">
-                                {@html chordLines[i]}
+                                {@html sanitizeHtml(chordLines[i])}
                             </div>
                         {/if}
                         {#if !chordOnly}
@@ -559,9 +560,9 @@
 
                                     {#key updateDynamic}
                                         {#await resolveDynamic(value)}
-                                            <span style="{style ? textStyle + (fontSize ? 'font-size: ' + fontSize + 'px;' : '') : 'font-size: ' + fontSize + 'px;'}{customStyle}">{@html getDynamicValue(value)}</span>
+                                            <span style="{style ? textStyle + (fontSize ? 'font-size: ' + fontSize + 'px;' : '') : 'font-size: ' + fontSize + 'px;'}{customStyle}">{@html sanitizeHtml(getDynamicValue(value))}</span>
                                         {:then newValue}
-                                            <span style="{style ? textStyle + (fontSize ? 'font-size: ' + fontSize + 'px;' : '') : 'font-size: ' + fontSize + 'px;'}{customStyle}">{@html newValue}</span>
+                                            <span style="{style ? textStyle + (fontSize ? 'font-size: ' + fontSize + 'px;' : '') : 'font-size: ' + fontSize + 'px;'}{customStyle}">{@html sanitizeHtml(newValue)}</span>
                                         {/await}
                                     {/key}
                                 {/each}
@@ -585,7 +586,7 @@
     {:else if item?.type === "icon"}
         {#if item.customSvg}
             <div class="customIcon">
-                {@html item.customSvg}
+                {@html sanitizeSvg(item.customSvg)}
             </div>
         {:else}
             <Icon style="zoom: {1 / ratio};" id={item.id || ""} fill white custom />
