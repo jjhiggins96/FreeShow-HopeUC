@@ -1,6 +1,9 @@
 import { derived, get } from "svelte/store"
-import { activePage, activePopup, activeProfile, profiles, settingsFocused, settingsTab, settingsWindow } from "../../stores"
+import { activePage, activePopup, activeProfile, profiles, settingsFocused, settingsTab, settingsWindow, special } from "../../stores"
 import type { SettingsTabs } from "../../../types/Tabs"
+import { newToast } from "../../utils/common"
+import { translateText } from "../../utils/language"
+import { promptCustom } from "../../utils/popup"
 import { settingsTabs } from "../../values/tabs"
 import { setDrawerTabData } from "../helpers/historyHelpers"
 import { serviceMode } from "../main/serviceMode"
@@ -39,7 +42,33 @@ export function openScreenConfiguration() {
     openWindow("screens")
 }
 
-function openWindow(id: "settings" | "calendar" | "screens") {
+/** set up what each screen shows */
+export function openLooks() {
+    if (get(serviceMode) || get(activePopup)) return
+    if (get(profiles)[get(activeProfile) || ""]?.access.settings?.looks === "none") return
+
+    openWindow("looks")
+}
+
+/** rarely needed, and includes a full reset: asks for the service mode PIN (if set), and is not listed in the settings */
+export async function openAdvancedSettings() {
+    if (get(activePopup)) return
+    if (get(profiles)[get(activeProfile) || ""]?.access.settings?.other === "none") return
+
+    const pin = get(special).serviceModePin
+    if (pin) {
+        const value = await promptCustom(translateText("service_mode.enter_pin"), "password")
+        if (!value) return
+        if (value !== pin) {
+            newToast("service_mode.wrong_pin")
+            return
+        }
+    }
+
+    openWindow("advanced")
+}
+
+function openWindow(id: "settings" | "calendar" | "screens" | "looks" | "advanced") {
     settingsWindow.set(id)
     settingsFocused.set(true)
 }

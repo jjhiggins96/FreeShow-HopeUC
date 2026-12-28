@@ -51,7 +51,7 @@ describe("macOS menu bar", () => {
         expect(labels(getMenu("Hope UC Studio")).slice(0, 3)).toEqual(["About", "Settings…", "Get the Latest Update…"])
 
         const pages = getItem("Hope UC Studio", "Settings…").submenu
-        expect(pages.map((a: any) => a.label).slice(0, 3)).toEqual(["General", "Screens", "Looks"])
+        expect(pages.map((a: any) => a.label).slice(0, 3)).toEqual(["General", "Screens", "Audio"])
         expect(pages).toHaveLength(settingsTabs.length)
         pages.find((a: any) => a.label === "Storage").click()
         expect(sendToMain).toHaveBeenCalledWith("MENU", "settings:files")
@@ -61,7 +61,7 @@ describe("macOS menu bar", () => {
     })
 
     it("lists looks and stage layouts under Screens", () => {
-        expect(labels(getMenu("Screens"))).toEqual(["Audience", "Disable Audience Screens", "Live: Sermon", "Edit Looks…", "Stage", "Enable Stage Screens", "Band && choir: Lyrics", "Edit Layouts…", "Configure Screens…"])
+        expect(labels(getMenu("Screens"))).toEqual(["Audience", "Disable Audience Screens", "Live: Sermon", "Edit Looks…", "Stage", "Enable Stage Screens", "Band && choir: Lyrics", "Edit Layouts…", "Screen Configuration…"])
 
         const layouts = getItem("Screens", "Band && choir: Lyrics").submenu
         expect(layouts.map((a: any) => [a.label, a.checked])).toEqual([

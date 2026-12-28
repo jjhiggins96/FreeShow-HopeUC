@@ -1,12 +1,15 @@
 <script lang="ts">
     import { Main } from "../../../types/IPC/Main"
     import type { Popups } from "../../../types/Main"
+    import type { SettingsTabs } from "../../../types/Tabs"
     import { sendMain } from "../../IPC/main"
-    import { activePopup, ai, dataPath, outputs, popupData, settingsTab } from "../../stores"
+    import { activePopup, ai, dataPath, os, outputs, popupData, settingsTab } from "../../stores"
     import T from "../helpers/T.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
+    import { openLooks } from "./openSettings"
 
-    $: openedTab = $settingsTab
+    export let tab: SettingsTabs | null = null
+    $: openedTab = tab || $settingsTab
 
     // OPEN
 
@@ -52,6 +55,12 @@
         {#if Object.values($outputs).filter((o) => !o.invisible).length > 1}
             <MaterialButton variant="outlined" icon="screen" on:click={() => open("output_selector")} small>
                 <T id="popup.output_selector" />
+            </MaterialButton>
+        {/if}
+        <!-- in the menu bar on macOS -->
+        {#if $os.platform !== "darwin"}
+            <MaterialButton variant="outlined" icon="looks" on:click={openLooks} small>
+                <T id="looks.edit" />
             </MaterialButton>
         {/if}
     </div>

@@ -98,7 +98,7 @@ test("Each screen shows what the look says", async () => {
     await main.locator("[role=switch]", { hasText: "Enabled" }).click()
     await expect.poll(() => screens().length, { timeout: 20_000 }).toBe(2)
 
-    await settingsPage("Looks").click()
+    await settingsWindow().getByText("Edit looks").click()
     await expect(tick("Primary", "Slides")).toBeDisabled()
     const names = await main.locator("thead th").allInnerTexts()
     expect(names).toHaveLength(2)

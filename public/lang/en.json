@@ -2062,7 +2062,13 @@
         "all_screens": "Show all screens",
         "one_screen": "Show one large screen, and choose which"
     },
+    "advanced_settings": {
+        "title": "Advanced",
+        "volunteer_mode": "Volunteer mode (service mode)",
+        "locked": "Turn volunteer mode off to change anything else here."
+    },
     "menu_bar": {
+        "advanced": "Advanced Settings…",
         "themes": "Themes",
         "live_look": "Live",
         "edit_looks": "Edit Looks…",
@@ -2094,7 +2100,7 @@
         "enable_stage": "Enable Stage Screens",
         "disable_stage": "Disable Stage Screens",
         "edit_layouts": "Edit Layouts…",
-        "configure_screens": "Configure Screens…",
+        "configure_screens": "Screen Configuration…",
         "live": "Live",
         "next_slide": "Next Slide (Right Arrow)",
         "previous_slide": "Previous Slide (Left Arrow)",
@@ -2104,7 +2110,6 @@
         "window": "Window",
         "minimize": "Minimize",
         "zoom": "Zoom",
-        "screen_setup": "Screen Setup",
         "bring_all_to_front": "Bring All to Front",
         "update": "Get the Latest Update…",
         "not_in_service_mode": "Not available in service mode",

@@ -66,7 +66,6 @@
 <div class="main settingsTabs">
     {#each results as { tab, found }}
         <Button id="button" on:click={() => settingsTab.set(tab)} active={$settingsTab === tab} bold={false}>
-            {#if tab === "looks" && !searchValue}<span class="sub" />{/if}
             <Icon id={tab} right white={$settingsTab === tab} />
             <div class="name">
                 <p><T id="settings.{tab}" /></p>
@@ -133,12 +132,6 @@
     .main :global(#button) {
         padding: 0.3em 0.8em;
         width: 100%;
-    }
-
-    /* placed under Screens */
-    .sub {
-        width: 18px;
-        flex-shrink: 0;
     }
 
     .main :global(button:nth-child(even)) {
