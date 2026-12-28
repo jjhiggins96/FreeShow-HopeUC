@@ -203,7 +203,7 @@
         text: { id: "text", name: translateText("transition.text") + slideLabel, icon: "text" },
         media: { id: "media", name: translateText("transition.media") + slideLabel, icon: "image" }
     }
-    let selectedType: TransitionTypes = "text"
+    let selectedType: TransitionTypes = $popupData.tab === "media" ? "media" : "text"
 
     $: currentTransitionFull = selectedType === "text" ? currentTextTransition : currentMediaTransition
     let currentTransition = currentTransitionFull
@@ -327,7 +327,7 @@
             <svg viewBox="0 0 100 100" width="{iconSize}pt" height="{iconSize}pt">
                 {@html icons[type.id]}
             </svg>
-            <T id={type.name} />
+            <T id={type.id === "fade" && (selectedType === "media" || currentTransition.fadeInOffset === 0) ? "transition_bar.dissolve" : type.name} />
         </MaterialButton>
     {/each}
 </div>

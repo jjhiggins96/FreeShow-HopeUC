@@ -17,6 +17,7 @@
     import { isOpenedOnStartup } from "./components/show/lastEvent"
     import Projects from "./components/show/Projects.svelte"
     import Show from "./components/show/Show.svelte"
+    import TransitionBar from "./components/show/TransitionBar.svelte"
     import ShowTools from "./components/show/ShowTools.svelte"
     import StageLayouts from "./components/stage/StageLayouts.svelte"
     import Resizeable from "./components/system/Resizeable.svelte"
@@ -81,21 +82,27 @@
                     </div>
                 </Resizeable>
 
-                <div class="center">
-                    {#if page === "show"}
-                        {#if $focusMode}
-                            <LazyLoad component={() => import("./components/show/focus/FocusMode.svelte")} show={$focusMode} />
-                        {:else}
-                            <Show />
+                <div class="centerColumn">
+                    <div class="center">
+                        {#if page === "show"}
+                            {#if $focusMode}
+                                <LazyLoad component={() => import("./components/show/focus/FocusMode.svelte")} show={$focusMode} />
+                            {:else}
+                                <Show />
+                            {/if}
+                        {:else if page === "edit"}
+                            <LazyLoad component={() => import("./components/edit/Editor.svelte")} show={page === "edit"} />
+                        {:else if page === "scripture"}
+                            <LazyLoad component={() => import("./components/drawer/bible/BiblesPage.svelte")} show={page === "scripture"} />
+                        {:else if page === "themes"}
+                            <LazyLoad component={() => import("./components/themes/ThemesPage.svelte")} show={page === "themes"} />
+                        {:else if page === "stage"}
+                            <LazyLoad component={() => import("./components/stage/StageLayout.svelte")} show={page === "stage"} />
                         {/if}
-                    {:else if page === "edit"}
-                        <LazyLoad component={() => import("./components/edit/Editor.svelte")} show={page === "edit"} />
-                    {:else if page === "scripture"}
-                        <LazyLoad component={() => import("./components/drawer/bible/BiblesPage.svelte")} show={page === "scripture"} />
-                    {:else if page === "themes"}
-                        <LazyLoad component={() => import("./components/themes/ThemesPage.svelte")} show={page === "themes"} />
-                    {:else if page === "stage"}
-                        <LazyLoad component={() => import("./components/stage/StageLayout.svelte")} show={page === "stage"} />
+                    </div>
+
+                    {#if page === "show" || page === "scripture"}
+                        <TransitionBar />
                     {/if}
                 </div>
             </div>
@@ -204,8 +211,16 @@
         min-width: 0;
     }
 
+    .centerColumn {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-width: 0;
+    }
+
     .center {
         position: relative;
+        min-height: 0;
 
         flex: 1;
         background-color: var(--primary-darker);
