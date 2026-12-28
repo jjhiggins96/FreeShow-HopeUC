@@ -1,0 +1,22 @@
+name: Mac probe
+
+# Temporary: tries "npm run build:mac" on a real Mac. Removed before merging.
+on:
+    push:
+        branches: [claude/project-thread-68yotv]
+
+permissions:
+    contents: read
+
+jobs:
+    build:
+        name: Build with npm run build:mac
+        runs-on: macos-26-intel
+        timeout-minutes: 45
+        steps:
+            - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+            - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+              with:
+                  node-version: 22
+            - run: npm run build:mac -- claude/project-thread-68yotv
+            - run: ls -la "$HOME/Downloads"/*
