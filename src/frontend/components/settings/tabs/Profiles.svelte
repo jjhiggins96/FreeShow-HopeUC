@@ -158,7 +158,7 @@
     $: groupsAccess = currentProfile.access.groups || {}
 
     // "display_settings" (can change position still), "connection" (can use still)
-    $: settingsList = settingsTabs.map((id) => ({ id, name: `settings.${id}`, icon: id }))
+    $: settingsList = [...settingsTabs, "looks", "other"].map((id) => ({ id, name: `settings.${id}`, icon: id }))
     $: settingsAccess = currentProfile.access.settings || {}
 
     ///

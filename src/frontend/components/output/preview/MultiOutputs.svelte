@@ -15,7 +15,7 @@
     import { bindSlidesToOutput, getLayoutRef } from "../../helpers/show"
     import { _show } from "../../helpers/shows"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
-    import { openSettings } from "../../settings/openSettings"
+    import { openLooks } from "../../settings/openSettings"
     import OutputPreviewLabel from "./OutputPreviewLabel.svelte"
     import PreviewOutput from "./PreviewOutput.svelte"
 
@@ -74,7 +74,7 @@
             const output = $outputs[outputId]
             // the layers are set by the live look
             if (output?.lookLayers) {
-                openSettings("looks")
+                openLooks()
                 return
             }
 

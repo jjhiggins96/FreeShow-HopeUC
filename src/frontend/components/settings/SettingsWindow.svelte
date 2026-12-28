@@ -13,15 +13,19 @@
     import { translateText } from "../../utils/language"
     import Icon from "../helpers/Icon.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
+    import Tip from "../main/Tip.svelte"
+    import AdvancedSettings from "./AdvancedSettings.svelte"
     import ScreenConfiguration from "./ScreenConfiguration.svelte"
     import Settings from "./Settings.svelte"
     import SettingsCalendar from "./SettingsCalendar.svelte"
     import SettingsTabs from "./SettingsTabs.svelte"
+    import Looks from "./tabs/Looks.svelte"
     import { DEFAULT_SIZE, fitArea, type Area } from "./settingsWindow"
 
     // Floats over the current page, so the slides & previews can be seen and used at the same time
 
-    const titles = { settings: "menu.settings", calendar: "menu.settings", screens: "popup.screen_configuration" }
+    const titles = { settings: "menu.settings", calendar: "menu.settings", screens: "popup.screen_configuration", looks: "settings.looks", advanced: "advanced_settings.title" }
+    const icons = { settings: "settings", calendar: "settings", screens: "display_settings", looks: "looks", advanced: "options" }
 
     let layerWidth = 0
     let layerHeight = 0
@@ -89,14 +93,21 @@
     {#if area && $settingsWindow}
         <div class="window" class:focused={$settingsFocused} data-testid="settings_window" bind:this={windowElem} style="left: {area.x}px;top: {area.y}px;width: {area.width}px;height: {area.height}px;">
             <div class="bar" role="none" on:pointerdown={(e) => startDrag(e, "move")} on:pointermove={moveDrag} on:pointerup={stopDrag} on:pointercancel={stopDrag}>
-                <Icon id={$settingsWindow === "screens" ? "display_settings" : "settings"} white />
+                <Icon id={icons[$settingsWindow]} white />
                 <p>{translateText(titles[$settingsWindow], $dictionary)}</p>
+                {#if $settingsWindow === "looks"}
+                    <Tip type="info" value="looks.hint" style="opacity: 0.7;" hiddenText white />
+                {/if}
                 <MaterialButton class="window-close" icon="close" iconSize={1.1} title="actions.close [esc]" on:click={() => settingsWindow.set(null)} />
             </div>
 
             <div class="content">
                 {#if $settingsWindow === "screens"}
-                    <div class="screens"><ScreenConfiguration /></div>
+                    <div class="single"><ScreenConfiguration /></div>
+                {:else if $settingsWindow === "looks"}
+                    <div class="single"><Looks /></div>
+                {:else if $settingsWindow === "advanced"}
+                    <div class="single"><AdvancedSettings /></div>
                 {:else if $settingsWindow === "calendar"}
                     <SettingsCalendar />
                 {:else}
@@ -182,7 +193,8 @@
         min-width: 0;
         background-color: var(--primary-darker);
     }
-    .screens {
+    /* without a list of pages */
+    .single {
         flex: 1;
         padding: 15px;
         overflow-y: auto;

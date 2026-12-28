@@ -145,10 +145,57 @@ test("Settings, the update and the calendar", async () => {
     }
 
     await clickMenu("edit_looks")
-    await expect(main.locator("h2", { hasText: "Looks" })).toBeVisible()
+    await expect(settingsWindow().locator(".bar")).toHaveText("Looks")
+    await expect(settingsWindow().getByRole("button", { name: "New look" })).toBeVisible()
+    await expect(settingsWindow().getByPlaceholder("Search")).toHaveCount(0)
     await screenshot("mac-looks")
     await settingsWindow().locator(".window-close").click()
     await expect(settingsWindow()).toHaveCount(0)
+})
+
+test("The advanced settings are not listed, and ask for the PIN", async () => {
+    const volunteerMode = settingsWindow().locator("[role=switch]", { hasText: "Volunteer mode" })
+    const enterPin = async (pin: string) => {
+        await popup().locator("input").fill(pin)
+        await popup().locator("input").press("Enter")
+        await expect(popup()).toHaveCount(0)
+    }
+
+    await clickMenu("advanced")
+    await expect(settingsWindow()).toContainText("Reset")
+    await screenshot("mac-advanced")
+
+    // set a PIN
+    await clickMenu("settings:general")
+    const pinInput = settingsWindow().locator(".textfield", { hasText: "exit PIN" }).locator("input")
+    await pinInput.fill("1234")
+    await pinInput.blur()
+    await settingsWindow().locator(".window-close").click()
+
+    await clickMenu("advanced")
+    await enterPin("1111")
+    await expect(settingsWindow()).toHaveCount(0)
+    await clickMenu("advanced")
+    await enterPin("1234")
+    await volunteerMode.click()
+    await expect(settingsWindow()).toHaveCount(0)
+    await expect(main.getByText("Exit service mode")).toBeVisible()
+
+    // nothing else can be changed in service mode
+    await clickMenu("advanced")
+    await enterPin("1234")
+    await expect(volunteerMode).toHaveAttribute("aria-checked", "true")
+    await expect(settingsWindow()).not.toContainText("Reset")
+    await screenshot("mac-advanced-locked")
+    await volunteerMode.click()
+    await expect(main.getByText("Exit service mode")).toHaveCount(0)
+    await expect(settingsWindow()).toContainText("Reset")
+
+    await clickMenu("settings:general")
+    await pinInput.fill("")
+    await pinInput.blur()
+    await settingsWindow().locator(".window-close").click()
+    await clickMenu("show")
 })
 
 test("Presenting works while the settings are open", async () => {

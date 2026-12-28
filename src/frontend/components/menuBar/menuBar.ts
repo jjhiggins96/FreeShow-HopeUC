@@ -21,7 +21,7 @@ import { selectProjectShow } from "../helpers/showActions"
 import { serviceMode } from "../main/serviceMode"
 import { clearAll } from "../output/clear"
 import { togglePreviewMode } from "../output/preview/slidePreview"
-import { openScreenConfiguration, openSettings } from "../settings/openSettings"
+import { openAdvancedSettings, openLooks, openScreenConfiguration, openSettings } from "../settings/openSettings"
 import { toggleThemesMenu } from "../themes/openThemes"
 import { findMenuShortcut } from "./menuBarShortcuts"
 
@@ -98,7 +98,7 @@ const actions: { [id: string]: MenuBarAction } = {
 
     // screens
     look: { run: (id) => setLook(id), service: true },
-    edit_looks: { run: () => openSettings("looks") },
+    edit_looks: { run: () => openLooks() },
     toggle_audience: { run: () => toggleScreens("audience"), service: true },
     toggle_stage: { run: () => toggleScreens("stage"), service: true },
     stage_layout: { run: (outputId, stageLayoutId) => changeStageOutputLayout({ outputId, stageLayoutId }) },
@@ -120,6 +120,7 @@ const actions: { [id: string]: MenuBarAction } = {
 
     // help
     quick_search: { run: () => menuClick("quick_search") },
+    advanced: { run: () => openAdvancedSettings(), service: true },
     shortcuts: { run: () => menuClick("shortcuts"), service: true },
     quick_start_guide: { run: () => menuClick("quick_start_guide") },
     about: { run: () => menuClick("about"), service: true }

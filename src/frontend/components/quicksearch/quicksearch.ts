@@ -647,7 +647,7 @@ const popups = [
     { id: "effect", name: "new.effect", icon: "add", data: { drawerTab: "effects" } },
     { id: "template", name: "new.template", icon: "add", data: { drawerTab: "templates" } },
     // logs
-    { id: "error_log", name: "actions.open_error_log", icon: "document", data: { settingsTab: "other" }, aliases: ["-Freeze"] }
+    { id: "error_log", name: "actions.open_error_log", icon: "document", aliases: ["-Freeze"] }
 ]
 
 function getPopups() {

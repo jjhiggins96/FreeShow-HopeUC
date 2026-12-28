@@ -70,7 +70,7 @@ test.afterAll(async () => {
 })
 
 test("Lists the settings pages", async () => {
-    await expect(main.locator(".main > button#button")).toHaveText(["General", "Screens", "Looks", "Audio", "Connection", "Storage", "Profiles", "Other"])
+    await expect(main.locator(".main > button#button")).toHaveText(["General", "Screens", "Audio", "Connection", "Storage", "Profiles"])
 
     await tab("Screens").click()
     await expect(main.locator("h2", { hasText: "Screens" })).toBeVisible()
@@ -87,7 +87,7 @@ test("Finds a page by what is on it", async () => {
     await expect(main.locator("h2", { hasText: "Storage" })).toBeVisible()
     await screenshot("search")
     await search.fill("")
-    await expect(main.locator(".settingsTabs > button#button")).toHaveCount(8)
+    await expect(main.locator(".settingsTabs > button#button")).toHaveCount(6)
 })
 
 test("The window can be moved, resized, and closed", async () => {
@@ -128,9 +128,9 @@ test("The window can be moved, resized, and closed", async () => {
 })
 
 test("The update button is in General only", async () => {
-    await tab("Other").click()
+    await tab("Storage").click()
     await expect(main.getByText("Get the latest update")).toHaveCount(0)
-    await screenshot("other")
+    await screenshot("storage")
 
     await tab("General").click()
     await expect(main.getByText("Get the latest update")).toBeVisible()

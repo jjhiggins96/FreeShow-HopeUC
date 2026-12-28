@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount } from "svelte"
-    import { activeEdit, activePage, activePopup, outputs, popupData, settingsTab, settingsWindow, styles, templates } from "../../../stores"
+    import { activeEdit, activePage, activePopup, outputs, popupData, settingsWindow, styles, templates } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import { confirmCustom } from "../../../utils/popup"
     import { keysToID, sortByName } from "../../helpers/array"
@@ -11,6 +11,7 @@
     import TemplateSlide from "../../drawer/pages/TemplateSlide.svelte"
     import { openScreenTheme } from "../../themes/openThemes"
     import ScreenThemePreview from "../../themes/ScreenThemePreview.svelte"
+    import { openSettings } from "../openSettings"
     import Icon from "../../helpers/Icon.svelte"
     import T from "../../helpers/T.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
@@ -174,7 +175,7 @@
         {/if}
         {#if screens.length < 2}
             <p class="tip"><T id="looks.one_screen_tip" /></p>
-            <MaterialButton variant="outlined" icon="add" on:click={() => settingsTab.set("display_settings")}><T id="looks.add_screen" /></MaterialButton>
+            <MaterialButton variant="outlined" icon="add" on:click={() => openSettings("display_settings")}><T id="looks.add_screen" /></MaterialButton>
         {/if}
     </div>
 </div>
