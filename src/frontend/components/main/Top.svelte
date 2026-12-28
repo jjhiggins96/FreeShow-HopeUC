@@ -1,21 +1,18 @@
 <script lang="ts">
-    import { slide } from "svelte/transition"
-    import { activeEdit, activePage, activeProfile, activeProject, activeShow, cloudUsers, dictionary, drawer, os, outputDisplay, outputs, profiles, saved, settingsTab, shows } from "../../stores"
+    import { activeEdit, activePage, activeProfile, activeProject, activeShow, cloudUsers, drawer, os, profiles, saved, shows } from "../../stores"
     import { getCloudUsers } from "../../utils/cloudSync"
     import { translateText } from "../../utils/language"
     import { getAccess } from "../../utils/profile"
     import { DEFAULT_DISPLAY_NAME } from "../../utils/SocketHelper"
     import { CLOSED_DRAWER_HEIGHT, toggleMediaBin } from "../drawer/toggleDrawer"
     import Icon from "../helpers/Icon.svelte"
-    import { toggleOutputs } from "../helpers/output"
     import { dateToString } from "../helpers/time"
-    import T from "../helpers/T.svelte"
-    import Button from "../inputs/Button.svelte"
     import TopButton from "../inputs/TopButton.svelte"
     import { settingsDisabled } from "../settings/openSettings"
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import Clock from "../system/Clock.svelte"
     import MoreMenu from "./MoreMenu.svelte"
+    import ScreenToggles from "./ScreenToggles.svelte"
     import ServiceModeBar from "./ServiceModeBar.svelte"
     import { screenThemesHidden, themesMenuOpen } from "../themes/openThemes"
     import ThemesMenu from "../themes/ThemesMenu.svelte"
@@ -29,42 +26,8 @@
 
     // && !$editHistory.length
     $: editDisabled = $activeEdit.id && ($activeEdit.type || "show") !== "show" ? false : $activeShow && ($activeShow?.type || "show") === "show" ? isLocked : $activeShow?.type === "pdf" || !$activeShow?.id
-    $: physicalOutputWindows = Object.values($outputs).filter((a) => a.enabled && !a.invisible)
 
     let moreMenuOpen = false
-
-    let confirm = false
-    let disableClick = false
-    let cancelConfirmTimeout: NodeJS.Timeout | null = null
-    function toggleOutput(e: any) {
-        if (cancelConfirmTimeout) clearTimeout(cancelConfirmTimeout)
-
-        const forceKey = e.ctrlKey || e.metaKey
-
-        if (!$outputDisplay || confirm) {
-            if (confirm) {
-                // prevent displaying just after close
-                disableClick = true
-                setTimeout(() => (disableClick = false), 800)
-            }
-
-            confirm = false
-            toggleOutputs(null, { force: forceKey })
-            return
-        }
-
-        if (forceKey) return
-
-        confirm = true
-        cancelConfirmTimeout = setTimeout(() => {
-            confirm = false
-        }, 1800)
-    }
-
-    function openOutputSettings() {
-        settingsTab.set("display_settings")
-        activePage.set("settings")
-    }
 
     $: mediaBinOpen = ($activePage === "show" || $activePage === "edit") && $drawer.height > CLOSED_DRAWER_HEIGHT
 
@@ -74,8 +37,6 @@
     // disabled tabs
 
     $: profile = $profiles[$activeProfile || ""]
-
-    $: noPhysicalOutputWindows = (!$outputDisplay && !physicalOutputWindows.length) || disableClick
 
     $: users = getCloudUsers($cloudUsers)
     function goToUser(user: { [key: string]: any }) {
@@ -153,45 +114,7 @@
             {/if}
         {/if}
 
-        <!-- <MaterialButton id="output_window_button" class="context #output display {$outputDisplay ? 'on' : 'off'}" title="menu.{$outputDisplay ? (confirm ? 'again_confirm' : '_title_display_stop') : '_title_display'} [Ctrl+O]" style={$outputDisplay || disableClick ? "" : "border-bottom: 2px solid var(--secondary);"} on:click={toggleOutput} disabled={(!$outputDisplay && !physicalOutputWindows.length) || disableClick} red={$outputDisplay}>
-            {#if $outputDisplay}
-                {#if confirm}
-                    <Icon id="close" size={1.6} white />
-                {:else}
-                    <Icon id="cancelDisplay" size={1.6} white />
-                {/if}
-            {:else}
-                <Icon id="outputs" size={1.6} white />
-            {/if}
-
-            {#if $outputDisplay && confirm}
-                <div class="click_again" transition:slide>
-                    <T id="menu.again_confirm" />
-                </div>
-            {/if}
-        </MaterialButton> -->
-        <div class="outputButton">
-            <Button id="output_window_button" title={translateText(`menu.${$outputDisplay ? (confirm ? "again_confirm" : "_title_display_stop") : "_title_display"} [Ctrl+O]`, $dictionary)} style={$outputDisplay || disableClick ? "" : "border-bottom: 2px solid var(--secondary);"} on:click={toggleOutput} class="context #output display {$outputDisplay ? 'on' : 'off'}" red={$outputDisplay} disabled={noPhysicalOutputWindows}>
-                {#if $outputDisplay}
-                    {#if confirm}
-                        <Icon id="close" size={1.6} white />
-                    {:else}
-                        <Icon id="cancelDisplay" size={1.6} white />
-                    {/if}
-                {:else}
-                    <Icon id="outputs" size={1.6} white />
-                {/if}
-
-                {#if $outputDisplay && confirm}
-                    <div class="click_again" transition:slide>
-                        <T id="menu.again_confirm" />
-                    </div>
-                {/if}
-            </Button>
-            {#if !$outputDisplay && !physicalOutputWindows.length}
-                <div data-title={translateText("No 'physical' outputs available!")} style="position: absolute;top: 0;inset-inline-end: 0;height: 100%;width: 60px;" role="none" on:click={openOutputSettings} />
-            {/if}
-        </div>
+        <ScreenToggles />
         <div class="clock" data-testid="top_clock" data-title={dateToString(now)} role="none" on:mouseenter={() => (now = new Date())}>
             <Clock style={false} />
         </div>
@@ -228,11 +151,6 @@
         -webkit-app-region: no-drag;
     }
 
-    .outputButton {
-        position: relative;
-        display: flex;
-    }
-
     .clock {
         display: flex;
         align-items: center;
@@ -258,12 +176,6 @@
         -webkit-app-region: drag;
     } */
 
-    div :global(button.display) {
-        display: flex;
-        justify-content: center;
-        min-width: 60px;
-    }
-
     .unsaved {
         position: absolute;
         left: 0;
@@ -285,23 +197,6 @@
         .top span:first-child {
             display: none;
         }
-    }
-
-    .click_again {
-        position: absolute;
-        bottom: 0;
-        inset-inline-end: 0;
-        transform: translateY(100%);
-
-        font-size: 1.1em;
-        padding: 4px 10px;
-        font-weight: normal;
-        background-color: var(--primary-darker);
-        color: var(--text);
-
-        border: 2px solid var(--secondary);
-        border-top: none;
-        border-inline-end: none;
     }
 
     /* USERS */

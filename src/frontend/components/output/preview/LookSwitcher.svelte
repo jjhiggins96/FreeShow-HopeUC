@@ -6,7 +6,7 @@
     import T from "../../helpers/T.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
     import { serviceMode } from "../../main/serviceMode"
-    import { openSettings } from "../../settings/openSettings"
+    import { openLooks } from "../../settings/openSettings"
 
     /** the screens are shown above */
     export let screens = true
@@ -28,7 +28,7 @@
                     <button class:active={$activeLook === look.id} aria-pressed={$activeLook === look.id} on:click={() => setLook(look.id)}>{look.name}</button>
                 {/each}
             {:else if !$serviceMode}
-                <button on:click={() => openSettings("looks")}>+ <T id="looks.new" /></button>
+                <button on:click={() => openLooks()}>+ <T id="looks.new" /></button>
             {/if}
         </div>
 
@@ -37,7 +37,7 @@
             <MaterialButton icon="display_settings" style="padding: 6px;" title="looks.one_screen" isActive={single} on:click={() => setSingle(true)} />
         {/if}
         {#if !$serviceMode}
-            <MaterialButton icon="edit" style="padding: 6px;" title="looks.edit" on:click={() => openSettings("looks")} />
+            <MaterialButton icon="edit" style="padding: 6px;" title="looks.edit" on:click={() => openLooks()} />
         {/if}
     </div>
 {/if}

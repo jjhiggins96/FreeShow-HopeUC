@@ -1,4 +1,5 @@
 import { get } from "svelte/store"
+import type { OutputPart } from "../../types/ScreenLayout"
 import { CLOUD, CONTROLLER, NDI, OMT, OUTPUT, OUTPUT_STREAM, REMOTE, STAGE } from "../../types/Channels"
 import type { ClientMessage } from "../../types/Socket"
 import { AudioMicrophone } from "../audio/audioMicrophone"
@@ -40,6 +41,7 @@ import {
     ndiData,
     omtData,
     outputDisplay,
+    outputPart,
     outputs,
     outputSlideCache,
     outputState,
@@ -199,6 +201,8 @@ export const receiveOUTPUTasOUTPUT: any = {
     },
     // this window draws a capture's frames instead of rendering the content
     PRESENT: ({ active }: { id: string; active: boolean }) => presenting.set(!!active),
+    // the part of the screen that this window shows
+    PART: (a: OutputPart) => outputPart.set(a),
     CLOSE_AD: () => closeAd.set(true),
     LANGUAGE: (a: any) => setLanguage(a),
     STYLES: (a: any) => styles.set(a),

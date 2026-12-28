@@ -3,12 +3,15 @@
     import { translateText } from "../../../utils/language"
     import { groups } from "../../../stores"
     import { getGlobalGroup } from "../../helpers/show"
+    import { getGroupReplacement, markSlideGaps } from "../textSections"
 
     export let value: string
     export let placeholder = ""
     export let disabled = false
     export let lines = 4
     export let autofocus = false
+    /** true while the text cursor is in the text */
+    export let focused = false
 
     const dispatch = createEventDispatcher()
     let timeout: NodeJS.Timeout | null = null
@@ -38,6 +41,24 @@
         setTimeout(() => dispatch("change", value))
     }
 
+    /** place a group above the section with the text cursor */
+    export function addGroup(name: string) {
+        if (!textareaEl || disabled) return
+
+        const scrollTop = textareaEl.scrollTop
+        const replacement = getGroupReplacement(value || "", textareaEl.selectionStart, name)
+        const addedAtEnd = replacement.caret === (value || "").length + replacement.insert.length
+
+        textareaEl.focus()
+        textareaEl.setSelectionRange(replacement.start, replacement.end)
+        // the same as typing it, so undo and the change event keep working
+        document.execCommand("insertText", false, replacement.insert)
+        textareaEl.setSelectionRange(replacement.caret, replacement.caret)
+
+        if (!addedAtEnd) textareaEl.scrollTop = scrollTop
+        syncScroll()
+    }
+
     $: highlightedText = getHighlighted(value, $groups)
 
     function getHighlighted(val: string, currentGroups: any) {
@@ -54,6 +75,8 @@
             return `<span class="bracket-symbol">${openSymbol}</span><span class="bracket-content">${innerText}</span><span class="bracket-symbol">${closeSymbol}</span>`
         })
 
+        escaped = markSlideGaps(escaped, '<span class="slide-gap"></span>')
+
         if (escaped.endsWith("\n")) {
             escaped += "\n"
         }
@@ -67,7 +90,7 @@
             {@html highlightedText}
         </div>
     </div>
-    <textarea bind:this={textareaEl} placeholder={placeholder || translateText("empty.text...")} class="edit {$$props.class}" rows={lines} style={$$props.style || ""} bind:value on:input={input} on:change={change} on:paste={() => requestAnimationFrame(syncScroll)} on:keydown on:keyup={syncScroll} on:click={syncScroll} on:scroll={syncScroll} {disabled} {autofocus} />
+    <textarea bind:this={textareaEl} placeholder={placeholder || translateText("empty.text...")} class="edit {$$props.class}" rows={lines} style={$$props.style || ""} bind:value on:input={input} on:change={change} on:paste={() => requestAnimationFrame(syncScroll)} on:keydown on:focus={() => (focused = true)} on:blur={() => (focused = false)} on:keyup={syncScroll} on:click={syncScroll} on:scroll={syncScroll} {disabled} {autofocus} />
 </div>
 
 <style>
@@ -99,6 +122,7 @@
     }
 
     .highlight-overlay {
+        position: relative;
         min-height: 100%;
         width: 100%;
         box-sizing: border-box;
@@ -155,6 +179,17 @@
 
     textarea:disabled {
         opacity: 0.5;
+    }
+
+    /* takes no space, so the text stays aligned with the textarea */
+    .highlight-overlay :global(.slide-gap) {
+        position: absolute;
+        left: 30px;
+        right: 30px;
+        height: 1px;
+        margin-top: 0.67em;
+        background-color: var(--text, white);
+        opacity: 0.3;
     }
 
     :global(.bracket-symbol) {

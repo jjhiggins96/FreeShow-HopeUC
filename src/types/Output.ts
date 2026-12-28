@@ -1,3 +1,4 @@
+import type { Arrangement, CornerPin, OutputColor } from "./ScreenLayout"
 import type { Cropping, Resolution } from "./Settings"
 import type { OutBackground, OutScene, OutSlide, OutTransition } from "./Show"
 
@@ -18,6 +19,16 @@ export interface Output {
     cropping?: Cropping
     blending?: { left: number; right: number; rotate: number; opacity: number; centered: boolean; offset: number }
     screen: string | null
+    /** the screen is spread over more outputs than this one */
+    arrangement?: Arrangement
+    /** not connected yet, so it is only shown in the app */
+    placeholder?: boolean
+    /** name of the (first) output, when it is not a display */
+    outputName?: string
+    colorAdjust?: OutputColor
+    cornerPin?: CornerPin
+    /** shown behind everything instead of the background of the theme */
+    screenColor?: { enabled: boolean; color: string }
     alwaysOnTop?: boolean
     transparent?: boolean
     ndi?: boolean

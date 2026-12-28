@@ -13,6 +13,7 @@
     import { formatText } from "./formatTextEditor"
     import { getPlainEditorText } from "./getTextEditor"
     import HighlightedNotes from "./tools/HighlightedNotes.svelte"
+    import TextGroups from "./tools/TextGroups.svelte"
 
     export let currentShow: Show | undefined
 
@@ -22,6 +23,9 @@
     $: hasLockedSlide = Object.values(currentShow?.slides || {}).some((a) => a?.locked)
     $: isLocked = currentShow?.locked || hasLockedSlide
     $: if (isLocked) newToast("output.state_locked")
+
+    let editor: HighlightedNotes
+    let focused = false
 
     // item index
     let itemIndex = 0
@@ -60,7 +64,11 @@
     $: showHasChords = Object.values(currentShow?.slides || {}).some((a) => a?.items?.some((a) => a.lines?.some((a) => a.chords)))
 </script>
 
-<HighlightedNotes class="context #editbox_text" disabled={isLocked} style="padding: 30px;padding-bottom: 60px;scroll-padding-bottom: 60px;font-size: {$textEditZoom / 8}em;" placeholder={getQuickExample()} value={text} on:change={(e) => formatText(e.detail, "", itemIndex)} on:keydown={keydown} />
+{#if !isLocked}
+    <TextGroups disabled={!focused && !!text} on:add={(e) => editor.addGroup(e.detail)} />
+{/if}
+
+<HighlightedNotes bind:this={editor} bind:focused class="context #editbox_text" disabled={isLocked} style="padding: 30px;padding-bottom: 60px;scroll-padding-bottom: 60px;font-size: {$textEditZoom / 8}em;" placeholder={getQuickExample()} value={text} on:change={(e) => formatText(e.detail, "", itemIndex)} on:keydown={keydown} />
 
 <FloatingInputs side="left">
     {#if showHasChords && itemIndex === 0}

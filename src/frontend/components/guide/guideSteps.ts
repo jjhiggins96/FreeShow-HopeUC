@@ -147,7 +147,7 @@ export const guideSteps = [
     {
         title: "guide_title.output",
         description: "guide_description.output_window",
-        query: "#output_window_button"
+        query: "#screen_toggles"
     },
     {
         title: "guide_title.output",

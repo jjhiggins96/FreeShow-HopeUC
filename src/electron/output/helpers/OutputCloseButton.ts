@@ -4,6 +4,7 @@ import { OUTPUT } from "../../../types/Channels"
 import { closeScreenOptions } from "../../utils/windowOptions"
 import { OutputHelper } from "../OutputHelper"
 import { setOutputAlwaysOnTop, useOutputPanel } from "./OutputAlwaysOnTop"
+import { OutputParts } from "./OutputParts"
 import { contains, findCloseButton, type ScreenWindow } from "./closeButtonPlacement"
 
 // An X for screens that open on the computer itself, where they cover the app and have no title bar.
@@ -57,7 +58,8 @@ export class OutputCloseButton {
 
     private static getVisibleScreens(): ScreenWindow[] {
         return OutputHelper.getAllOutputs()
-            .filter((a) => !a.invisible && a.window && !a.window.isDestroyed() && a.window.isVisible())
+            .flatMap((a) => (a.invisible ? [] : [a.window, ...OutputParts.getWindows(a.id)].map((window) => ({ id: a.id, window }))))
+            .filter((a) => a.window && !a.window.isDestroyed() && a.window.isVisible())
             .map(({ id, window }) => ({ id, bounds: window.getBounds(), alwaysOnTop: window.isAlwaysOnTop(), focused: window.isFocused(), order: this.order.get(id) || 0 }))
     }
 
@@ -118,6 +120,7 @@ export class OutputCloseButton {
         if (!window || window.isDestroyed()) return
 
         OutputHelper.Visibility.hideWindow(window)
+        OutputParts.hide(id)
         toApp(OUTPUT, { channel: "OUTPUT_STATE", data: [{ id, active: false }] })
         getMainWindow()?.focus()
     }

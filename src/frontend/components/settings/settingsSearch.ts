@@ -4,11 +4,9 @@ import type { SettingsTabs } from "../../../types/Tabs"
 const pageContent: { [key in SettingsTabs]?: string[] } = {
     general: ["settings.language", "settings.theme", "app_update.get_latest", "settings.calendar", "service_mode.pin", "settings.disable_labels", "settings.full_colors", "settings.next_item_on_last_slide", "settings.slide_number_keys", "settings.auto_shortcut_first_letter", "popup.manage_metadata", "popup.manage_dynamic_values", "popup.manage_emitters", "popup.manage_fonts", "popup.manage_icons", "popup.manage_colors"],
     display_settings: ["settings.output_screen", "settings.always_on_top", "settings.display_mode", "theming.theme", "stage.stage_layout", "NDI®", "Blackmagic", "RTMP"],
-    looks: ["looks.default", "looks.new", "theming.theme"],
     connection: ["Planning Center", "RemoteShow", "StageShow", "ControlShow", "OutputShow", "settings.port", "popup.sync_folders"],
     files: ["settings.autosave", "settings.auto_backup", "settings.backup_all", "settings.restore", "settings.data_location", "settings.cloud", "media.media_sync_folder"],
-    profiles: ["profile.auto_open_last_used"],
-    other: ["popup.performance", "settings.disable_hardware_acceleration", "settings.auto_error_reporting", "settings.popup_before_close", "actions.open_error_log"]
+    profiles: ["profile.auto_open_last_used"]
 }
 
 export type SettingsMatch = { tab: SettingsTabs; found: string[] }

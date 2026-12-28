@@ -44,6 +44,11 @@ const topTab = (name: string) => main.locator(".top").getByText(name, { exact: t
 const settingsPage = (name: string) => main.locator(".main > button#button", { hasText: name })
 const openSettings = () => main.locator(".top button[data-title*=Settings i]").click()
 const settingsWindow = () => main.getByTestId("settings_window")
+async function openLooks() {
+    await openSettings()
+    await settingsPage("Screens").click()
+    await settingsWindow().getByText("Edit looks").click()
+}
 const closeSettings = () => settingsWindow().locator(".window-close").click()
 
 /** the actual output windows, not the previews in the main window */
@@ -275,8 +280,7 @@ test("Themes are sorted in folders inside folders", async () => {
 })
 
 test("A screen gets its own theme in Looks", async () => {
-    await openSettings()
-    await settingsPage("Looks").click()
+    await openLooks()
     const box = settingsWindow().locator(".themeBox").first()
     const popup = main.locator(".popup")
     await screenshot("looks")
@@ -298,7 +302,7 @@ test("A screen gets its own theme in Looks", async () => {
     const themed = await outputHTML()
 
     // removed: back to the theme it had
-    await openSettings()
+    await openLooks()
     await box.locator("button.theme").click()
     await popup.getByText("Remove theme").click()
     await expect(box).toContainText("Screen theme")
@@ -324,7 +328,7 @@ test("A screen gets its own theme in Looks", async () => {
     await expect(main.locator(".editArea")).toBeVisible()
 
     // deleting the look goes back to the screen's own
-    await openSettings()
+    await openLooks()
     await settingsWindow().locator(".header button[data-title*='Delete']").click()
     await popup.getByText("Yes", { exact: true }).click()
     await expect.poll(async () => fontSizes(await outputHTML())).toBe(fontSizes(own))

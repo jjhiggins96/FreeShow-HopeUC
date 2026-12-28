@@ -1,36 +1,38 @@
 <script lang="ts">
     import type { Display } from "electron"
-    import { onMount, tick } from "svelte"
-    import { uid } from "uid"
-    import { OUTPUT } from "../../../types/Channels"
+    import { onDestroy, onMount, tick } from "svelte"
     import { Main } from "../../../types/IPC/Main"
     import type { Output } from "../../../types/Output"
+    import { ARRANGEMENT_LIMITS, getScreenOutputs, getScreenSize, type ArrangementType } from "../../../types/ScreenLayout"
     import { requestMain } from "../../IPC/main"
-    import { currentOutputSettings, outputs, outputState, stageShows, toggleOutputEnabled } from "../../stores"
+    import { currentOutputSettings, outputs, outputState, stageShows } from "../../stores"
+    import { newToast } from "../../utils/common"
     import { translateText } from "../../utils/language"
-    import { send } from "../../utils/request"
     import { keysToID, sortByName } from "../helpers/array"
     import { deleteAction } from "../helpers/clipboard"
-    import Icon from "../helpers/Icon.svelte"
-    import { addOutput, toggleOutputs } from "../helpers/output"
     import T from "../helpers/T.svelte"
-    import InputRow from "../input/InputRow.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
+    import MaterialCheckbox from "../inputs/MaterialCheckbox.svelte"
+    import MaterialColorInput from "../inputs/MaterialColorInput.svelte"
     import MaterialDropdown from "../inputs/MaterialDropdown.svelte"
     import MaterialNumberInput from "../inputs/MaterialNumberInput.svelte"
-    import MaterialTextInput from "../inputs/MaterialTextInput.svelte"
     import MaterialToggleSwitch from "../inputs/MaterialToggleSwitch.svelte"
-    import { areScreensOn, getScreens, toggleScreens, type ScreenGroup } from "../menuBar/menuBar"
-    import PreviewOutput from "../output/preview/PreviewOutput.svelte"
-    import { openSettings } from "./openSettings"
     import Tip from "../main/Tip.svelte"
+    import { areScreensOn, getScreens, toggleScreens, type ScreenGroup } from "../menuBar/menuBar"
+    import { openSettings } from "./openSettings"
+    import OutputDetails from "./screens/OutputDetails.svelte"
+    import ScreenCanvas from "./screens/ScreenCanvas.svelte"
+    import ScreenMenu, { type ScreenMenuItem } from "./screens/ScreenMenu.svelte"
+    import { addScreen, getDisplayName, identify, isArrangement, setArrangement, setScreenEnabled, updateScreen, type ScreenKind } from "./screens/screenConfiguration"
 
     type Screen = Output & { id: string }
 
     let displays: Display[] = []
-    onMount(async () => {
-        displays = (await requestMain(Main.GET_DISPLAYS)) || []
-    })
+    const getDisplays = async () => (displays = (await requestMain(Main.GET_DISPLAYS)) || [])
+    onMount(getDisplays)
+    // displays can be connected while this is open
+    const displayInterval = setInterval(getDisplays, 3000)
+    onDestroy(() => clearInterval(displayInterval))
 
     // LIST
 
@@ -43,218 +45,248 @@
 
     $: if (screens.length && !$outputs[$currentOutputSettings || ""]) currentOutputSettings.set((screens.find((a) => a.enabled && !a.stageOutput) || screens[0]).id)
 
+    const getSize = (screen: Output) => {
+        const { width, height } = getScreenSize(screen)
+        return `${width} x ${height}`
+    }
+
     // SELECTED
 
     $: selectedId = $currentOutputSettings || ""
     $: screen = $outputs[selectedId] as Output | undefined
     $: isStage = !!screen?.stageOutput
-    $: audienceInUse = groups[0].list.filter((a) => a.enabled)
-    $: isLastAudience = !isStage && !!screen?.enabled && audienceInUse.length < 2
-    $: positionLocked = !!screen?.boundsLocked || !!screen?.forcedResolution?.width
-
-    const isSameBounds = (a: any, b: any) => ["x", "y", "width", "height"].every((key) => a?.[key] === b?.[key])
-    const CUSTOM = "custom"
-    // the display can be stored, while the screen has been moved since
-    $: currentDisplay = displays.find((a) => isSameBounds(a.bounds, screen?.bounds))?.id.toString() || CUSTOM
-
-    $: displayOptions = [...displays.map((a, i) => ({ value: a.id.toString(), label: a.label || `${translateText("screen_configuration.display")} ${i + 1}`, data: `${a.bounds.width} x ${a.bounds.height}${a.internal ? ` (${translateText("screen_configuration.built_in")})` : ""}` })), ...(currentDisplay !== CUSTOM ? [] : [{ value: CUSTOM, label: translateText("screen_configuration.no_output") }])]
     $: layoutOptions = sortByName(keysToID($stageShows)).map((a) => ({ value: a.id, label: a.name }))
 
-    function update(values: Partial<Output>, id = selectedId) {
-        outputs.update((a) => {
-            if (a[id]) a[id] = { ...a[id], ...values }
-            return a
-        })
-    }
-
-    function setBounds(bounds: Partial<Output["bounds"]>, display: string | null = null) {
-        if (!screen) return
-        update({ bounds: { ...screen.bounds, ...bounds }, screen: display })
-        send(OUTPUT, ["UPDATE_BOUNDS"], { ...$outputs[selectedId], id: selectedId })
-    }
-
-    function setDisplay(displayId: string) {
-        const display = displays.find((a) => a.id.toString() === displayId)
-        if (!display) return
-
-        const { x, y, width, height } = display.bounds
-        setBounds({ x, y, width, height }, displayId)
-    }
-
-    function setEnabled(enabled: boolean) {
-        const id = selectedId
-        const showNow = enabled && isOn[isStage ? "stage" : "audience"]
-        toggleOutputEnabled.set(true) // disable preview output transitions (to prevent visual svelte bug)
-
-        setTimeout(() => {
-            if (!$outputs[id]) return
-            outputs.update((a) => {
-                a[id].enabled = enabled
-                if (!enabled) a[id].hideFromPreview = false
-                return a
-            })
-
-            if (enabled) {
-                send(OUTPUT, ["CREATE"], { ...$outputs[id], id })
-                if (showNow) toggleOutputs([id], { state: true })
-            } else {
-                send(OUTPUT, ["REMOVE"], { id })
-            }
-        }, 100)
-    }
-
-    // ADD / REMOVE
-
-    /** a display that is not used by the app window or another screen */
-    function getFreeDisplay() {
-        const used = Object.values($outputs).filter((a) => a.enabled && !a.invisible)
-        const isAppDisplay = (a: Display) => window.screenX >= a.bounds.x && window.screenX < a.bounds.x + a.bounds.width && window.screenY >= a.bounds.y && window.screenY < a.bounds.y + a.bounds.height
-        return displays.find((a) => !isAppDisplay(a) && !used.some((output) => isSameBounds(output.bounds, a.bounds)))
-    }
-
+    let selected = 0
+    let selectedBlend: number | null = null
     let message = ""
-    $: if (selectedId) message = ""
+    $: if (selectedId) reset()
+    function reset() {
+        selected = 0
+        selectedBlend = null
+        message = ""
+    }
 
-    function add(group: ScreenGroup) {
-        const layouts = sortByName(keysToID($stageShows))
-        if (group === "stage" && !layouts.length) {
+    // ARRANGEMENT
+
+    const types = ["single", "mirror", "grouped", "edge_blend"] as const
+    $: type = screen?.arrangement?.type || "single"
+    $: typeOptions = types.map((value) => ({ value, label: translateText(`screen_configuration.${value}`) }))
+    function arrange(newType: string, size: { columns?: number; rows?: number } = {}) {
+        setArrangement(selectedId, newType as "single" | ArrangementType, displays, size)
+        const count = screen ? getScreenOutputs($outputs[selectedId]).length : 1
+        if (selected >= count || newType !== type || selectedBlend !== null) reset()
+    }
+
+    // MENUS
+
+    let menu: { type: "add" | "screen"; id: string; x: number; y: number; items: ScreenMenuItem[] } | null = null
+
+    function openAddMenu(group: ScreenGroup, e: CustomEvent) {
+        const rect = (e.detail.target as HTMLElement).closest("button")!.getBoundingClientRect()
+        const text = (id: string) => translateText(`screen_configuration.${id}`)
+        const items: ScreenMenuItem[] = [
+            ...displays.map((a) => ({ id: `display:${a.id}`, label: getDisplayName(a, displays), detail: `${a.bounds.width} x ${a.bounds.height}`, icon: "hdmi" })),
+            { id: "ndi", label: text("ndi"), icon: "ndi" },
+            { id: "placeholder", label: text("placeholder"), icon: "screen" },
+            { id: "mirror", label: text("mirror"), icon: "copy", separated: true },
+            { id: "grouped", label: text("grouped"), icon: "grid" },
+            { id: "edge_blend", label: text("edge_blend"), icon: "gradient" }
+        ]
+        menu = { type: "add", id: group, x: rect.left, y: rect.bottom + 4, items }
+    }
+
+    function openScreenMenu(item: Screen, x: number, y: number) {
+        currentOutputSettings.set(item.id)
+        const isLast = !item.stageOutput && item.enabled && groups[0].list.filter((a) => a.enabled).length < 2
+        const title = isLast ? translateText("screen_configuration.last_audience") : ""
+        const items = [
+            { id: "rename", label: translateText("actions.rename"), icon: "rename" },
+            { id: "toggle", label: translateText(item.enabled ? "screen_configuration.turn_off" : "screen_configuration.turn_on"), icon: item.enabled ? "hide" : "eye", disabled: isLast, title },
+            { id: "delete", label: translateText("actions.delete"), icon: "delete", disabled: isLast, title, separated: true, red: true }
+        ]
+        menu = { type: "screen", id: item.id, x, y, items }
+    }
+
+    function selectItem(action: string) {
+        if (!menu) return
+        const { type: menuType, id } = menu
+        menu = null
+
+        if (menuType === "add") return add(id as ScreenGroup, action)
+        if (action === "rename") rename(id)
+        else if (action === "toggle") setScreenEnabled(id, !$outputs[id]?.enabled)
+        else if (action === "delete") deleteAction({ id: "output", data: [{ id }] })
+    }
+
+    function add(group: ScreenGroup, action: string) {
+        const [kind, displayId] = action.split(":")
+        if (kind === "ndi") newToast("toast.output_capture_enabled")
+        const id = addScreen(group, kind as ScreenKind, displays, displayId)
+        if (!id) {
             message = "screen_configuration.no_layouts"
             return
         }
-
-        const display = getFreeDisplay()
-        const { x, y, width, height } = display?.bounds || { x: 0, y: 0, width: 1920, height: 1080 }
-        const position = { bounds: { x, y, width, height }, screen: display?.id.toString() || null }
-        const showNow = !!display && isOn[group]
-        toggleOutputEnabled.set(true)
-
-        let id = ""
-        if (group === "stage") {
-            id = uid()
-            outputs.update((a) => ({ ...a, [id]: { enabled: false, active: true, name: layouts[0].name || translateText("screen_configuration.stage"), color: "#555555", stageOutput: layouts[0].id, ...position } }))
-        } else {
-            const style = groups[0].list[0]?.style
-            id = addOutput(false, style, false, translateText("screen_configuration.audience"))
-        }
-
-        currentOutputSettings.set(id)
-        // it would cover the app if there is nowhere else to show it
-        update({ ...position, enabled: !!display }, id)
-        if (!display) {
-            // after the selected screen has changed
-            tick().then(() => (message = "screen_configuration.no_free_display"))
-            return
-        }
-
-        send(OUTPUT, ["CREATE"], { ...$outputs[id], id })
-        if (showNow) toggleOutputs([id], { state: true })
+        if (isArrangement(kind) && getScreenOutputs($outputs[id]).some((a) => a.placeholder)) tick().then(() => (message = "screen_configuration.missing_displays"))
     }
 
-    function remove() {
-        deleteAction({ id: "output", data: [{ id: selectedId }] })
+    // RENAME
+
+    let renaming = ""
+    async function rename(id: string) {
+        renaming = id
+        await tick()
+        nameInput?.focus()
+        nameInput?.select()
+    }
+    let nameInput: HTMLInputElement | undefined
+    function finishRename(save: boolean) {
+        const name = nameInput?.value.trim()
+        if (save && name && renaming) updateScreen(renaming, { name })
+        renaming = ""
+    }
+    function renameKeydown(e: KeyboardEvent) {
+        e.stopPropagation()
+        if (e.key === "Enter") finishRename(true)
+        else if (e.key === "Escape") finishRename(false)
+    }
+
+    function startIdentify(kind: "screens" | "outputs") {
+        if (!identify(kind, displays)) message = "screen_configuration.nothing_connected"
     }
 </script>
 
 <div class="config">
-    <div class="list">
+    <div class="side">
         {#each groups as group}
             <div class="group" data-testid="screens_{group.id}">
                 <div class="header">
-                    <p><T id="screen_configuration.{group.id}" /></p>
-                    <MaterialButton icon="add" title="screen_configuration.add_{group.id}" on:click={() => add(group.id)} />
                     <MaterialToggleSwitch label="" title="menu_bar.{isOn[group.id] ? 'disable' : 'enable'}_{group.id}" small checked={isOn[group.id]} disabled={!getScreens(group.id, $outputs).length} on:change={(e) => toggleScreens(group.id, e.detail)} />
+                    <p><T id="screen_configuration.{group.id}" /></p>
+                    <MaterialButton icon="add" title="screen_configuration.add_{group.id}" on:click={(e) => openAddMenu(group.id, e)} />
                 </div>
 
-                {#each group.list as item}
-                    <button class="screen" class:selected={selectedId === item.id} class:unused={!item.enabled} on:click={() => currentOutputSettings.set(item.id)}>
-                        <Icon id={item.stageOutput ? "stage" : "display_settings"} size={1.1} white />
-                        <span class="name">{item.name || "—"}</span>
-                        <span class="size">
-                            {#if item.enabled}{item.bounds?.width} x {item.bounds?.height}{:else}<T id="screen_configuration.off" />{/if}
-                        </span>
-                    </button>
-                {:else}
-                    <p class="empty"><T id="screen_configuration.no_stage" /></p>
-                {/each}
+                <div class="list">
+                    {#each group.list as item (item.id)}
+                        <div class="row" class:selected={selectedId === item.id} class:unused={!item.enabled} role="none" on:contextmenu|preventDefault|stopPropagation={(e) => openScreenMenu(item, e.clientX, e.clientY)}>
+                            {#if renaming === item.id}
+                                <input bind:this={nameInput} value={item.name} on:keydown={renameKeydown} on:blur={() => finishRename(true)} />
+                            {:else}
+                                <button class="screen" on:click={() => currentOutputSettings.set(item.id)} on:dblclick={() => rename(item.id)}>
+                                    <span class="name">{item.name || "—"}</span>
+                                    <span class="size">
+                                        {getSize(item)}{#if !item.enabled}&nbsp;- <T id="screen_configuration.off" />{/if}
+                                    </span>
+                                </button>
+                                <MaterialButton class="more" icon="more" title="screen_configuration.options" on:click={(e) => openScreenMenu(item, e.detail.target.getBoundingClientRect().left, e.detail.target.getBoundingClientRect().bottom + 4)} />
+                            {/if}
+                        </div>
+                    {:else}
+                        <p class="empty"><T id="screen_configuration.no_stage" /></p>
+                    {/each}
+                </div>
             </div>
         {/each}
+
+        <p class="identifyLabel"><T id="screen_configuration.identify" /></p>
+        <div class="identify">
+            <MaterialButton variant="outlined" title="screen_configuration.identify_screens" on:click={() => startIdentify("screens")} small><T id="screen_configuration.screens" /></MaterialButton>
+            <MaterialButton variant="outlined" title="screen_configuration.identify_outputs" on:click={() => startIdentify("outputs")} small><T id="screen_configuration.outputs" /></MaterialButton>
+        </div>
     </div>
 
     {#if screen}
-        <div class="details">
-            <h3>{screen.name || "—"} <span>{screen.bounds?.width} x {screen.bounds?.height}</span></h3>
+        <div class="main">
+            <div class="title">
+                <div class="name">
+                    <h3>{screen.name || "—"}</h3>
+                    <p>{getSize(screen)}</p>
+                </div>
 
-            <div class="preview">
                 {#key selectedId}
-                    {#if screen.enabled}
-                        <PreviewOutput outputId={selectedId} disableTransitions />
+                    {#if isStage}
+                        <div style="width: 220px;">
+                            <MaterialDropdown label="screen_configuration.layout" value={screen.stageOutput || ""} options={layoutOptions} on:change={(e) => updateScreen(selectedId, { stageOutput: e.detail })} />
+                        </div>
                     {:else}
-                        <p><T id="screen_configuration.off" /></p>
+                        <div class="color">
+                            <MaterialCheckbox label="screen_configuration.screen_color" title="screen_configuration.screen_color_tip" checked={!!screen.screenColor?.enabled} small on:change={(e) => updateScreen(selectedId, { screenColor: { color: "#000000", ...screen?.screenColor, enabled: e.detail } })} />
+                        </div>
+                        <div class="swatch">
+                            <MaterialColorInput label="screen_configuration.screen_color" noLabel value={screen.screenColor?.color || "#000000"} height={30} width={52} on:input={(e) => updateScreen(selectedId, { screenColor: { enabled: !!screen?.screenColor?.enabled, color: e.detail } })} />
+                        </div>
                     {/if}
                 {/key}
+                <MaterialButton icon="settings" title="screen_configuration.more" on:click={() => openSettings("display_settings")} />
             </div>
+
+            <div class="arrangement">
+                <div style="width: 190px;">
+                    <MaterialDropdown label="screen_configuration.arrangement" value={type} options={typeOptions} disabled={!!screen.invisible} on:change={(e) => arrange(e.detail)} />
+                </div>
+                <div class="count">
+                    {#if screen.arrangement?.type === "grouped"}
+                        <MaterialNumberInput label="screen_configuration.columns" value={screen.arrangement.columns} {...ARRANGEMENT_LIMITS.grouped} on:change={(e) => arrange(type, { columns: e.detail })} />
+                        <MaterialNumberInput label="screen_configuration.rows" value={screen.arrangement.rows} {...ARRANGEMENT_LIMITS.grouped} on:change={(e) => arrange(type, { rows: e.detail })} />
+                    {:else if screen.arrangement}
+                        <MaterialNumberInput label="screen_configuration.outputs" value={screen.arrangement.columns} {...ARRANGEMENT_LIMITS[screen.arrangement.type]} on:change={(e) => arrange(type, { columns: e.detail })} />
+                    {/if}
+                </div>
+            </div>
+
+            <ScreenCanvas {screen} {displays} bind:selected bind:selectedBlend />
 
             {#if message}
-                <Tip value={message} bottom={10} />
-            {/if}
-            {#if positionLocked}
-                <Tip value="screen_configuration.locked" bottom={10} />
+                <Tip value={message} />
             {/if}
 
-            {#key selectedId}
-                <MaterialTextInput label="screen_configuration.name" value={screen.name} on:change={(e) => e.detail && update({ name: e.detail })} />
-                {#if isStage}
-                    <MaterialDropdown label="screen_configuration.layout" value={screen.stageOutput || ""} options={layoutOptions} on:change={(e) => update({ stageOutput: e.detail })} />
-                {/if}
-                {#if !screen.invisible}
-                    <MaterialDropdown label="screen_configuration.output" value={currentDisplay} options={displayOptions} disabled={positionLocked || !displays.length} on:change={(e) => setDisplay(e.detail)} />
-                {/if}
-                <InputRow>
-                    <MaterialNumberInput label="screen_configuration.width" value={screen.bounds?.width || 0} min={40} max={16000} disabled={positionLocked} on:change={(e) => setBounds({ width: e.detail })} />
-                    <MaterialNumberInput label="screen_configuration.height" value={screen.bounds?.height || 0} min={40} max={16000} disabled={positionLocked} on:change={(e) => setBounds({ height: e.detail })} />
-                </InputRow>
-                <MaterialToggleSwitch label="screen_configuration.use_screen" title={isLastAudience ? "screen_configuration.last_audience" : ""} checked={screen.enabled} disabled={isLastAudience} on:change={(e) => setEnabled(e.detail)} />
-            {/key}
-
-            <div class="buttons">
-                <MaterialButton variant="outlined" icon="settings" style="flex: 1;" on:click={() => openSettings("display_settings")}>
-                    <T id="screen_configuration.more" />
-                </MaterialButton>
-                <MaterialButton variant="outlined" icon="delete" style="flex: 1;" title={isLastAudience ? "screen_configuration.last_audience" : ""} disabled={isLastAudience} on:click={remove}>
-                    <T id="screen_configuration.remove" />
-                </MaterialButton>
-            </div>
+            <OutputDetails id={selectedId} {screen} {displays} {selected} {selectedBlend} />
         </div>
     {/if}
 </div>
 
+{#if menu}
+    {#key menu}
+        <ScreenMenu items={menu.items} x={menu.x} y={menu.y} on:select={(e) => selectItem(e.detail)} on:close={() => (menu = null)} />
+    {/key}
+{/if}
+
 <style>
     .config {
         display: flex;
-        gap: 20px;
+        flex: 1;
+        min-width: 0;
     }
 
-    .list {
+    /* list */
+
+    .side {
         display: flex;
         flex-direction: column;
-        gap: 20px;
-        width: 270px;
         flex-shrink: 0;
+        width: 230px;
+        background-color: var(--primary-darker);
+        border-inline-end: 1px solid var(--primary-lighter);
     }
 
     .group {
-        background-color: var(--primary-darker);
-        border: 1px solid var(--primary-lighter);
-        border-radius: 8px;
-        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-height: 0;
     }
 
     .header {
         display: flex;
         align-items: center;
-        min-height: 44px;
-        padding-inline-start: 12px;
+        flex-shrink: 0;
+        height: 38px;
+        padding-inline-start: 8px;
+        background-color: var(--primary-darkest);
         border-bottom: 1px solid var(--primary-lighter);
+    }
+    .group:not(:first-child) .header {
+        border-top: 1px solid var(--primary-lighter);
     }
     .header p {
         flex: 1;
@@ -266,83 +298,153 @@
         border: none;
         background-color: transparent;
     }
+    .header :global(button) {
+        height: 100%;
+        border-radius: 0;
+    }
+
+    .list {
+        flex: 1;
+        padding: 6px;
+        overflow-y: auto;
+    }
+
+    .row {
+        display: flex;
+        align-items: center;
+        border-radius: 6px;
+    }
+    .row:hover {
+        background-color: var(--hover);
+    }
+    .row.selected {
+        background-color: var(--focus);
+        box-shadow: inset 3px 0 0 var(--secondary);
+    }
+    .row.unused .screen {
+        opacity: 0.5;
+    }
+    .row :global(.more) {
+        padding: 6px !important;
+        visibility: hidden;
+    }
+    .row:hover :global(.more),
+    .row.selected :global(.more) {
+        visibility: visible;
+    }
+    .row input {
+        width: 100%;
+        margin: 6px;
+        padding: 6px;
+        background-color: var(--primary-darkest);
+        color: var(--text);
+        font: inherit;
+        border: 1px solid var(--secondary);
+        border-radius: 4px;
+        outline: none;
+    }
 
     .screen {
         display: flex;
-        align-items: center;
-        gap: 10px;
-        width: 100%;
-        padding: 10px 12px;
+        flex-direction: column;
+        flex: 1;
+        min-width: 0;
+        padding: 7px 10px;
 
         background-color: transparent;
         color: var(--text);
         font: inherit;
         border: none;
-        border-inline-start: 3px solid transparent;
         cursor: pointer;
         text-align: start;
     }
-    .screen:hover {
-        background-color: var(--hover);
-    }
-    .screen.selected {
-        background-color: var(--focus);
-        border-inline-start-color: var(--secondary);
-    }
-    .screen.unused {
-        opacity: 0.5;
-    }
     .screen .name {
-        flex: 1;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+        font-weight: bold;
     }
     .screen .size {
-        font-size: 0.85em;
-        opacity: 0.6;
-        white-space: nowrap;
+        font-size: 0.8em;
+        opacity: 0.7;
     }
 
     .empty {
-        padding: 12px;
+        padding: 8px;
+        font-size: 0.9em;
         opacity: 0.6;
     }
 
-    .details {
+    .identifyLabel {
+        padding: 6px 10px 0;
+        border-top: 1px solid var(--primary-lighter);
+        font-size: 0.8em;
+        opacity: 0.7;
+    }
+    .identify {
+        display: flex;
+        gap: 6px;
+        padding: 4px 8px 8px;
+    }
+    .identify :global(button) {
+        flex: 1;
+    }
+
+    /* selected */
+
+    .main {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-width: 0;
+        overflow-y: auto;
+    }
+
+    .title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+        padding: 8px 8px 8px 14px;
+        border-bottom: 1px solid var(--primary-lighter);
+    }
+    .title .name {
         flex: 1;
         min-width: 0;
     }
     h3 {
-        margin-bottom: 10px;
         color: var(--text);
-    }
-    h3 span {
-        margin-inline-start: 8px;
-        font-size: 0.8em;
-        font-weight: normal;
-        opacity: 0.6;
-    }
-
-    .preview {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        aspect-ratio: 16 / 9;
-        max-height: 170px;
-        width: 100%;
-        margin-bottom: 12px;
-
-        background-color: black;
-        color: white;
-        border: 1px solid var(--primary-lighter);
-        border-radius: 4px;
         overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .title .name p {
+        font-size: 0.8em;
+        opacity: 0.7;
     }
 
-    .buttons {
+    .title .color {
+        width: 150px;
+        flex-shrink: 0;
+    }
+    .title .swatch {
+        width: 56px;
+        flex-shrink: 0;
+    }
+
+    .arrangement {
+        display: flex;
+        justify-content: space-between;
+        flex-shrink: 0;
+        gap: 10px;
+        padding: 8px 8px 0 8px;
+        background-color: black;
+    }
+    .count {
         display: flex;
         gap: 5px;
-        margin-top: 12px;
+    }
+    .count :global(.textfield) {
+        width: 110px;
     }
 </style>

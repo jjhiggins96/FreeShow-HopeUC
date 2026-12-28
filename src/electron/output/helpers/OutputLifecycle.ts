@@ -21,6 +21,7 @@ import { outputOptions } from "../../utils/windowOptions"
 import { OutputHelper } from "../OutputHelper"
 import { MediaLayers } from "./MediaLayers"
 import { setOutputAlwaysOnTop, useOutputPanel } from "./OutputAlwaysOnTop"
+import { OutputParts } from "./OutputParts"
 import { OutputPresenter } from "./OutputPresenter"
 import { OutputVisibility } from "./OutputVisibility"
 import { OutputCloseButton } from "./OutputCloseButton"
@@ -70,6 +71,7 @@ export class OutputLifecycle {
         OutputHelper.getKeys().forEach((id) => {
             const output = OutputHelper.getOutput(id)
             if (!output || !output.window || output.window.isDestroyed()) return
+            OutputParts.restoreBounds(id)
             if (!output.intendedBounds) return
 
             // invisible/capture outputs: re-apply so the DPI-corrected render size follows scale changes
@@ -124,6 +126,7 @@ export class OutputLifecycle {
         // OutputHelper.setOutput(id, { window: outputWindow, previewWindow: previewWindow })
         OutputHelper.Bounds.updateBounds({ id: output.id!, bounds: resolvedBounds })
         this.updateWindowConstraints(id)
+        OutputParts.update({ ...output, id })
         if (shareable) {
             if (this.isOsrOutput(output)) RenderGroups.setRenderable(id, true)
             this.fitClass(id)
@@ -284,6 +287,7 @@ export class OutputLifecycle {
         })
 
         loadWindowContent(window, "output")
+        OutputParts.sendWhenReady(window, id, 0)
         this.setWindowListeners(window, { id, name })
 
         if (OUTPUT_CONSOLE) window.webContents.openDevTools({ mode: "detach" })
@@ -374,7 +378,7 @@ export class OutputLifecycle {
 
         const classSize = RenderGroups.isRegistered(id) ? RenderGroups.renderSize(id) : null
         // at the origin: a hidden window's pixel size follows the display it sits on
-        const size = classSize || output.intendedBounds
+        const size = classSize || OutputParts.getFullSize(id) || output.intendedBounds
         const bounds = size ? { x: 0, y: 0, width: size.width, height: size.height } : null
         if (!bounds) return null
 
@@ -394,7 +398,8 @@ export class OutputLifecycle {
         output.captureWindow = window
         output.osr = true
         // wait for the capture surface to load and paint before switching the on-screen window over
-        if (this.presenterCanDraw()) {
+        // (a screen with several outputs is captured whole, while its windows show a part each)
+        if (this.presenterCanDraw() && !OutputParts.getFullSize(id)) {
             window.webContents.once("did-finish-load", () => {
                 if (window.isDestroyed()) return
                 window.webContents.once("paint", () => {
@@ -1554,6 +1559,7 @@ export class OutputLifecycle {
         if (classmates.length && !this.closingAllOutputs) this.fitClass(classmates[0])
 
         OutputPresenter.stop(id)
+        OutputParts.remove(id)
         MediaLayers.removeOutput(id)
         CaptureHelper.Lifecycle.stopCapture(id)
         NdiSender.stopSenderNDI(id)

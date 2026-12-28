@@ -1,13 +1,13 @@
 <script lang="ts">
     import { onDestroy, onMount } from "svelte"
     import type { Item, OutSlide, SlideData, TimelineAction } from "../../../../types/Show"
-    import { scriptureSettings, showsCache, slideTimelineSpeedMultiplier, templates } from "../../../stores"
+    import { scriptureSettings, showsCache, slideTimelineSpeedMultiplier, templates, transitionData } from "../../../stores"
     import { waitUntilValueIsDefined } from "../../../utils/common"
     import { shouldItemBeShown } from "../../edit/scripts/itemHelpers"
     import { getItemText } from "../../edit/scripts/textStyle"
     import { clone } from "../../helpers/array"
     import { loadCustomFonts } from "../../helpers/fonts"
-    import { getStyleTemplate, itemNeedsAutoSize, slideHasAutoSizeItem } from "../../helpers/output"
+    import { getOutputTransitions, getStyleTemplate, itemNeedsAutoSize, slideHasAutoSizeItem } from "../../helpers/output"
     import Textbox from "../../slide/Textbox.svelte"
     import { SlideTimeline } from "../../timeline/SlideTimeline"
     import SlideItemTransition from "../transitions/SlideItemTransition.svelte"
@@ -50,6 +50,9 @@
 
     let currentItems: Item[] = []
     let current: any = {}
+
+    // "transition" is only updated together with the slide, so without this a new type/speed would not be used by the shown slide
+    $: outgoingTransition = getOutputTransitions(current.slideData || null, current.currentStyle?.transition, $transitionData, !transitionEnabled).text
     let show = false
     let renderVersion = 0
 
@@ -532,7 +535,7 @@
             {@const boxChanged = !itemBoxesAreEqual(currentItems[index], currentSlide?.items?.[index])}
             {#key `${boxChanged ? show : true}-${renderVersion}-${index}-${JSON.stringify(itemBox)}`}
                 {#if !boxChanged || show}
-                    <SlideItemTransition {preview} {transitionEnabled} {transitioningBetween} {isClearing} {incomingNeedsAutoSize} globalTransition={transition} item={itemBox} let:transition={boxTransition}>
+                    <SlideItemTransition {preview} {transitionEnabled} {transitioningBetween} {isClearing} {incomingNeedsAutoSize} globalTransition={transition} {outgoingTransition} item={itemBox} let:transition={boxTransition}>
                         <Textbox
                             backdropFilter={current.slideData?.["backdrop-filter"] || ""}
                             chords={item.chords?.enabled}
@@ -548,6 +551,7 @@
                                       isClearing,
                                       incomingNeedsAutoSize,
                                       globalTransition: transition,
+                                      outgoingTransition,
                                       lines: { [current.outSlide?.id || currentLineId || ""]: getLineState(current.lines, current.outSlide, currentLineId) },
                                       currentLineId: current.outSlide?.id || currentLineId
                                   }

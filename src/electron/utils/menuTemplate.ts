@@ -22,7 +22,9 @@ function getHelpItems(strings: Dictionary) {
         { label: strings.popup?.shortcuts || "Shortcuts", click: () => mc("shortcuts") },
         { label: strings.main?.docs || "Docs", click: () => openURL("https://freeshow.app/docs") },
         { label: strings.guide?.start || "Quick start guide", click: () => mc("quick_start_guide") },
-        { label: strings.main?.about || "About", click: () => mc("about") }
+        { label: strings.main?.about || "About", click: () => mc("about") },
+        { type: "separator" },
+        { label: strings.menu_bar?.advanced || "Advanced Settings…", click: () => mc("advanced") }
     ]
 }
 
@@ -142,7 +144,7 @@ function macTemplate(strings: Dictionary, state: MenuBarState) {
             ...stageItems,
             item("edit_layouts", text("edit_layouts", "Edit Layouts…"), "Cmd+4"),
             separator,
-            item("configure_screens", text("configure_screens", "Configure Screens…"), "Alt+Cmd+1")
+            item("configure_screens", text("configure_screens", "Screen Configuration…"), "Alt+Cmd+1")
         ]
     }
 
@@ -154,7 +156,7 @@ function macTemplate(strings: Dictionary, state: MenuBarState) {
     // the minimize & close roles would add Cmd + M (mute) & Cmd + W (quits the app)
     const windowMenu = {
         label: text("window", "Window"),
-        submenu: [{ label: text("minimize", "Minimize"), click: () => getMainWindow()?.minimize() }, { label: text("zoom", "Zoom"), role: "zoom" }, separator, { label: app.name, click: () => showMainWindow() }, item("configure_screens", text("screen_setup", "Screen Setup")), separator, { label: text("bring_all_to_front", "Bring All to Front"), role: "front" }]
+        submenu: [{ label: text("minimize", "Minimize"), click: () => getMainWindow()?.minimize() }, { label: text("zoom", "Zoom"), role: "zoom" }, separator, { label: app.name, click: () => showMainWindow() }, item("configure_screens", text("configure_screens", "Screen Configuration…")), separator, { label: text("bring_all_to_front", "Bring All to Front"), role: "front" }]
     }
 
     const helpMenu = { label: strings.titlebar?.help || "Help", role: "help", submenu: getHelpItems(strings) }

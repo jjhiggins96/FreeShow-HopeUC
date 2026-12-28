@@ -4,6 +4,7 @@ import { OUTPUT } from "../../../types/Channels"
 import { Main } from "../../../types/IPC/Main"
 import type { Output, Outputs, RtmpDestination } from "../../../types/Output"
 import type { Resolution, Styles } from "../../../types/Settings"
+import { getScreenOutputs, getScreenSize } from "../../../types/ScreenLayout"
 import type { Item, Layout, LayoutRef, Media, OutSlide, Show, Slide, SlideData, Template, TemplateSettings, Transition } from "../../../types/Show"
 import { AudioAnalyser } from "../../audio/audioAnalyser"
 import { requestMain, sendMain } from "../../IPC/main"
@@ -127,7 +128,7 @@ export function toggleOutputs(outputIds: string[] | null = null, options: { forc
     // sort so display order can be changed! (needs app restart)
     const sortedOutputList = sortObject(sortByName(outputsList), "stageOutput")
 
-    const visibleOutputs = sortedOutputList.filter((a) => !a.invisible)
+    const visibleOutputs = sortedOutputList.filter((a) => isOnDisplay(a))
     const primaryVisibleId = visibleOutputs[0]?.id || outputIds[0]
     const currentOutputState = !!get(outputState).find((a) => a.id === primaryVisibleId)?.active
     const state = typeof options.state === "boolean" ? options.state : options.force || !(visibleOutputs.length === 1 ? currentOutputState : get(outputDisplay))
@@ -824,6 +825,18 @@ export function outputSlideHasContent(output) {
     return !!getSlideText(currentSlide)?.length
 }
 
+/** has a window that is shown on a display */
+export function isOnDisplay(output: Output | undefined) {
+    if (!output || output.invisible) return false
+    return getScreenOutputs(output).some((a) => !a.placeholder)
+}
+
+/** the size of everything a screen shows, which can be spread over several displays */
+function getPictureSize(output: Output | undefined): Resolution {
+    if (!output?.bounds?.width) return DEFAULT_BOUNDS
+    return output.arrangement ? getScreenSize(output) : output.bounds
+}
+
 // this actually gets aspect ratio
 export function getResolution(initial: Resolution | undefined | null = null, _updater: any = null, _getSlideRes = false, outputId = "", styleIdOverride = ""): Resolution {
     if (initial?.width) return initial
@@ -831,7 +844,10 @@ export function getResolution(initial: Resolution | undefined | null = null, _up
     if (!outputId) outputId = getFirstActiveOutput()?.id || ""
     const currentOutput = get(outputs)[outputId]
 
-    if (currentOutput?.stageOutput) return currentOutput.bounds ?? DEFAULT_BOUNDS
+    if (currentOutput?.stageOutput) return getPictureSize(currentOutput)
+
+    // one picture over several displays fills all of them
+    if (currentOutput?.arrangement && currentOutput.arrangement.type !== "mirror") return getScreenSize(currentOutput)
 
     const styleId = styleIdOverride || currentOutput?.style || ""
     const style = styleId ? get(styles)[styleId] || null : null
@@ -839,7 +855,7 @@ export function getResolution(initial: Resolution | undefined | null = null, _up
 
     // cropping affects aspect ratio if "outputResolutionAsRatio"
     if (styleRatio?.outputResolutionAsRatio) {
-        const bounds = currentOutput?.bounds ?? DEFAULT_BOUNDS
+        const bounds = getPictureSize(currentOutput)
         const cropping = currentOutput?.cropping || style?.cropping
         const cropWidth = (Number(cropping?.left) || 0) + (Number(cropping?.right) || 0)
         const cropHeight = (Number(cropping?.top) || 0) + (Number(cropping?.bottom) || 0)
@@ -874,11 +890,12 @@ export function getOutputResolution(outputId: string, _updater = get(outputs), s
     const cropping = currentOutput?.cropping || currentStyle?.cropping
     const cropKey = cropping ? `${cropping.top || 0}_${cropping.right || 0}_${cropping.bottom || 0}_${cropping.left || 0}` : ""
     const styleRatioKey = styleRatioVal ? `${styleRatioVal.width}x${styleRatioVal.height}_${styleRatioVal.outputResolutionAsRatio ? 1 : 0}_${cropKey}` : ""
-    const cacheKey = `${outputId}_${scaled}_${effectiveStyleId}_${styleRatioKey}_${currentOutput?.bounds?.width || 0}_${currentOutput?.bounds?.height || 0}`
+    const pictureSize = getPictureSize(currentOutput)
+    const cacheKey = `${outputId}_${scaled}_${effectiveStyleId}_${styleRatioKey}_${pictureSize.width}_${pictureSize.height}`
     const cached = outputResolutionCache.get(cacheKey)
     if (cached) return { ...cached }
 
-    const outputRes = clone(currentOutput?.bounds?.width ? currentOutput.bounds : DEFAULT_BOUNDS)
+    const outputRes = { ...pictureSize }
 
     const styleRatio = getResolution(null, null, false, outputId, styleIdOverride)
     const styleAspectRatio = styleRatio.width / styleRatio.height

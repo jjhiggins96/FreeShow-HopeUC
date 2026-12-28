@@ -45,18 +45,41 @@
                 -webkit-text-stroke-width: 8px;
                 -webkit-text-stroke-color: black;
             }
+
+            /* name, type & size of a screen */
+            .details p {
+                margin: 0.2em 0;
+                font-family: sans-serif;
+                font-size: 4vw;
+                text-align: center;
+                paint-order: stroke fill;
+            }
+            .details p:first-child {
+                font-size: 7vw;
+                font-weight: bold;
+            }
         </style>
     </head>
     <body>
         <main>
             <p class="number"></p>
+            <div class="details"></div>
         </main>
 
         <script>
             const { ipcRenderer } = require("electron")
 
-            ipcRenderer.once("NUMBER", (e, number) => {
-                document.querySelector(".number").innerHTML = number
+            ipcRenderer.once("NUMBER", (e, number, lines) => {
+                if (!lines) {
+                    document.querySelector(".number").innerHTML = number
+                    return
+                }
+
+                lines.forEach((line) => {
+                    const p = document.createElement("p")
+                    p.textContent = line
+                    document.querySelector(".details").appendChild(p)
+                })
             })
         </script>
     </body>
