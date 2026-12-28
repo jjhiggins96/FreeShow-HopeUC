@@ -122,8 +122,8 @@ async function ask(question) {
 }
 
 function checkGitHubLogin() {
-    if (!works("gh", ["--version"])) throw new Error("The app is built, but GitHub's Terminal tool is needed to send it. Install it from https://cli.github.com, run  gh auth login  once, then run this again.")
-    if (!works("gh", ["auth", "status", "--hostname", "github.com"])) throw new Error("The app is built, but this Mac is not signed in to GitHub. Run  gh auth login  once, then run this again.")
+    if (!works("gh", ["--version"])) throw new Error("GitHub's Terminal tool is needed to send the app. Install it from https://cli.github.com, run  gh auth login  once, then run this again.")
+    if (!works("gh", ["auth", "status", "--hostname", "github.com"])) throw new Error("This Mac is not signed in to GitHub. Run  gh auth login  once, then run this again.")
 }
 
 function send(folder, version, commit) {
@@ -151,6 +151,8 @@ async function main() {
     execFileSync("git", ["clone", "--quiet", "--branch", branch, `https://github.com/${REPO}.git`, project], { stdio: "inherit" })
     const commit = read("git", ["rev-parse", "HEAD"], { cwd: project })
     const canSend = branch === RELEASE_BRANCH && !onlyArch
+    // find out now, not after the build
+    if (canSend) checkGitHubLogin()
 
     const next = nextVersion(JSON.parse(readFileSync(join(project, "package.json"), "utf8")).version, await getReleases())
     // a test version comes before the release with the same number, so that one is still offered as an update
@@ -179,7 +181,6 @@ async function main() {
     console.log(`\nSending makes version ${version} an update for EVERY campus, once you approve it on GitHub.`)
     if ((await ask(`Are you sure? Type "send" to go ahead, or press Return to stop: `)) !== "send") return console.log("Nothing was sent.")
 
-    checkGitHubLogin()
     step("Sending")
     send(folder, version, commit)
     console.log(`\nSent. Compare the codes above with the ones on this page, then approve it there:\nhttps://github.com/${REPO}/actions/workflows/publish-mac-build.yml`)
