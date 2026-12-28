@@ -45,14 +45,16 @@ function checkMac() {
     if (process.platform !== "darwin") throw new Error("This only works on a Mac.")
     if (!["arm64", "x64"].includes(onlyArch || "arm64")) throw new Error("--only has to be arm64 or x64")
     const [major, minor] = process.versions.node.split(".").map(Number)
-    if (major !== 22 || minor < 12) throw new Error(`Node 22.12 or a later 22 is needed, this is ${process.version}. Get it from https://nodejs.org`)
+    if (major < 22 || (major === 22 && minor < 12)) throw new Error(`Node 22.12 or newer is needed, this is ${process.version}. Get it from https://nodejs.org`)
+    if (major > 22) console.log(`Note: this is made for Node 22, and you have ${process.version}. If the build stops, install Node 22 and try again.`)
     if (!works("xcode-select", ["-p"])) throw new Error("Apple's command line tools are missing. Run this, then try again:  xcode-select --install")
 }
 
-async function getReleases() {
-    const response = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=100`, { signal: AbortSignal.timeout(20_000) })
-    if (!response.ok) throw new Error(`Could not look up the latest version, GitHub answered ${response.status}`)
-    return (await response.json()).filter((a) => !a.draft).map((a) => a.tag_name)
+// Every release has a tag, and drafts don't. Asking GitHub's website instead fails after a few tries without a sign-in.
+function getReleases() {
+    return read("git", ["ls-remote", "--tags", "--refs", "origin", "v*"], { cwd: project })
+        .split("\n")
+        .map((line) => line.split("refs/tags/")[1] || "")
 }
 
 function build(arch, version, isFirst) {
@@ -154,7 +156,7 @@ async function main() {
     // find out now, not after the build
     if (canSend) checkGitHubLogin()
 
-    const next = nextVersion(JSON.parse(readFileSync(join(project, "package.json"), "utf8")).version, await getReleases())
+    const next = nextVersion(JSON.parse(readFileSync(join(project, "package.json"), "utf8")).version, getReleases())
     // a test version comes before the release with the same number, so that one is still offered as an update
     const version = canSend ? next : `${next}-test.${Math.floor(Date.now() / 60_000)}`
     console.log(`Version ${version}, from: ${read("git", ["log", "-1", "--format=%h %s"], { cwd: project })}`)
