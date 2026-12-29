@@ -25,7 +25,7 @@
     import TimerControls from "../tools/TimerControls.svelte"
     import ClearButtons from "./ClearButtons.svelte"
     import IcecastStatus from "./IcecastStatus.svelte"
-    import LookSwitcher from "./LookSwitcher.svelte"
+    import ScreenSelect from "./ScreenSelect.svelte"
     import MultiOutputs from "./MultiOutputs.svelte"
     import { serviceMode } from "../../main/serviceMode"
     import SideTools from "../tools/SideTools.svelte"
@@ -307,8 +307,8 @@
         </Button>
     {/if}
 
-    {#if isPresenting}
-        <LookSwitcher screens={enablePreview} />
+    {#if isPresenting && enablePreview}
+        <ScreenSelect />
     {/if}
 
     {#if enablePreview}

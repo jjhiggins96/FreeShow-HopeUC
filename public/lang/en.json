@@ -2089,8 +2089,8 @@
         "standalone_tip": "Always shown when backgrounds are shown",
         "background": "Backgrounds",
         "edit": "Edit looks",
-        "all_screens": "Show all screens",
-        "one_screen": "Show one large screen, and choose which"
+        "all_screens": "All screens",
+        "choose_screen": "Choose which screen to show here"
     },
     "advanced_settings": {
         "title": "Advanced",
