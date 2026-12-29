@@ -2049,10 +2049,12 @@
         "exit_tip": "Go back to the full editor (asks for the PIN if one is set)",
         "enter_pin": "Enter PIN",
         "wrong_pin": "Wrong PIN, try again",
-        "pin": "Service mode exit PIN",
-        "pin_tip": "Volunteers need this PIN to leave service mode. Leave empty for no PIN.",
+        "volunteer_mode": "Volunteer mode",
+        "turn_on": "Turn on volunteer mode",
+        "pin": "Exit PIN",
+        "pin_tip": "Volunteers need this PIN to leave volunteer mode, and to open the advanced settings. Leave empty for no PIN.",
         "show_button": "Show the volunteer mode padlock in the top bar",
-        "show_button_tip": "When hidden, volunteer mode can still be turned on from Help > Advanced Settings. The exit button always shows while it is on.",
+        "show_button_tip": "When hidden, volunteer mode can still be turned on here. The exit button always shows while it is on.",
         "clear_all": "CLEAR ALL"
     },
     "slide_preview": {
@@ -2095,9 +2097,7 @@
         "choose_screen": "Choose which screen to show here"
     },
     "advanced_settings": {
-        "title": "Advanced",
-        "volunteer_mode": "Volunteer mode (service mode)",
-        "locked": "Turn volunteer mode off to change anything else here."
+        "title": "Advanced"
     },
     "menu_bar": {
         "advanced": "Advanced Settings…",
