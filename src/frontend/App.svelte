@@ -1,6 +1,7 @@
 <script lang="ts">
     import MainLayout from "./MainLayout.svelte"
     import MainOutput from "./MainOutput.svelte"
+    import OutputStats from "./components/output/OutputStats.svelte"
     import OutputFrame from "./components/output/OutputFrame.svelte"
     import MediaSource from "./components/output/layers/MediaSource.svelte"
     import ContextMenu from "./components/context/ContextMenu.svelte"
@@ -20,7 +21,7 @@
     import TooltipManager from "./components/main/TooltipManager.svelte"
     import QuickSearch from "./components/quicksearch/QuickSearch.svelte"
     import Center from "./components/system/Center.svelte"
-    import { activeProfile, activeTimers, closeAd, currentWindow, disabledServers, events, language, loaded, localeDirection, os, outputDisplay, outputPart, outputs, profiles, theme, themes, timers } from "./stores"
+    import { activeProfile, activeTimers, closeAd, currentWindow, disabledServers, events, language, loaded, localeDirection, os, outputDisplay, outputPart, outputs, outputStats, profiles, theme, themes, timers } from "./stores"
     import { focusArea, logerror, mainClick, toggleRemoteStream } from "./utils/common"
     import { keydown } from "./utils/shortcuts"
     import { startup } from "./utils/startup"
@@ -82,6 +83,8 @@
 
         {#if $currentWindow === "output"}
             <OutputFrame part={$outputPart}><MainOutput /></OutputFrame>
+            <!-- outside of the output, so it's not cropped or captured as part of it -->
+            {#if $outputStats}<OutputStats />{/if}
         {:else if $currentWindow === "media"}
             <MediaSource />
         {:else if $loaded}

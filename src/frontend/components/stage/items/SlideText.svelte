@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { Item, Line, OutSlide } from "../../../../types/Show"
     import type { StageItem } from "../../../../types/Stage"
-    import { showsCache } from "../../../stores"
+    import { showsCache, special } from "../../../stores"
     import { getItemText } from "../../edit/scripts/textStyle"
     import { clone } from "../../helpers/array"
     import { getLayoutRef } from "../../helpers/show"
@@ -32,7 +32,7 @@
 
     $: slideId = (customOffset !== null || slideIndex !== null) && showRef ? showRef[(customOffset ?? slideIndex)!]?.id || null : null
     $: slide = currentSlide?.id === "temp" ? getTempSlides(slideOffset) : currentSlide && slideId ? $showsCache[currentSlide?.id]?.slides?.[slideId] : null
-    $: slideBackgroundColor = (slide as any)?.settings?.color || currentSlide?.settings?.color || "transparent"
+    $: slideBackgroundColor = $special.ignoreSlideBackground ? "transparent" : (slide as any)?.settings?.color || currentSlide?.settings?.color || "transparent"
 
     function getTempSlides(slideOffset: number) {
         if (slideOffset < 0) {

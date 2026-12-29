@@ -1,4 +1,5 @@
 import { createScreenTheme, openScreenTheme } from "../themes/openThemes"
+import { openScreenOptions } from "../settings/openSettings"
 import { get } from "svelte/store"
 import { uid } from "uid"
 import { sendMain } from "../../IPC/main"
@@ -14,7 +15,6 @@ import {
     audioFolders,
     audioPlaylists,
     categories,
-    currentOutputSettings,
     disabledServers,
     editMode,
     focusMode,
@@ -336,9 +336,7 @@ const triggerActions = {
         addStageItem(id)
     },
     settings_output: (id: string) => {
-        currentOutputSettings.set(id)
-        settingsTab.set("display_settings")
-        activePage.set("settings")
+        openScreenOptions(id)
     },
     settings_styles: (id: string) => {
         openScreenTheme(id)
@@ -418,6 +416,7 @@ const triggerActions = {
         if (data?.settingsTab) {
             settingsTab.set(data.settingsTab)
             activePage.set("settings")
+            if (id === "output") openScreenOptions()
         }
 
         if (id === "overlay" || id === "template" || id === "effect") {

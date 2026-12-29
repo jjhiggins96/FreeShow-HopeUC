@@ -74,7 +74,7 @@ test("Lists the settings pages", async () => {
 
     await tab("Screens").click()
     await expect(main.locator("h2", { hasText: "Screens" })).toBeVisible()
-    await expect(main.getByText("New screen")).toBeVisible()
+    await expect(main.getByText("Automatically enable screens at launch")).toBeVisible()
     await screenshot("screens")
 })
 

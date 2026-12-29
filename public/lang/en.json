@@ -2135,6 +2135,26 @@
         "not_in_service_mode": "Not available in service mode",
         "open_song_first": "Open a song or presentation first"
     },
+    "screen_settings": {
+        "launch": "Automatically enable screens at launch",
+        "launch_tip": "When the app is opened, automatically enable audience and stage screens. Needs a second display to be connected.",
+        "stats": "Show performance statistics on screen",
+        "stats_tip": "Shows the frames per second and graphics memory in the corner of every display.",
+        "ignore_background": "Ignore Background Colors",
+        "ignore_background_tip": "Ignores the background colors of slides and templates on every screen. The color of the screen or its theme is used instead.",
+        "keynote": "Show Keynote and PowerPoint",
+        "keynote_tip": "Lets a Keynote or PowerPoint presentation show in front of the screens, even while they are enabled. The screens can go black for a moment when this is changed.",
+        "rendering": "Rendering",
+        "restart_tip": "This change requires an app restart.",
+        "acceleration": "Hardware acceleration",
+        "acceleration_tip": "Uses the graphics chip for smooth video. Only turn it off if pictures or video look wrong. This change requires an app restart.",
+        "graphics_memory": "Graphics memory",
+        "options": "Screen Options…",
+        "options_tip": "The theme, window, NDI and Blackmagic settings of each screen",
+        "options_title": "Screen Options",
+        "back": "Back to Screens",
+        "configure": "Configure Screens…"
+    },
     "screen_configuration": {
         "audience": "Audience",
         "stage": "Stage",

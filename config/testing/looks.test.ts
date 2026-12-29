@@ -89,6 +89,7 @@ test("Each screen shows what the look says", async () => {
     // add a screen
     await openSettings()
     await settingsPage("Screens").click()
+    await settingsWindow().getByRole("button", { name: "Screen Options…" }).click()
     await main.getByText("New screen").click({ modifiers: ["Control"] })
     await main.keyboard.press("Enter") // name
     await delay(500)
@@ -98,6 +99,7 @@ test("Each screen shows what the look says", async () => {
     await main.locator("[role=switch]", { hasText: "Enabled" }).click()
     await expect.poll(() => screens().length, { timeout: 20_000 }).toBe(2)
 
+    await settingsPage("Screens").click()
     await settingsWindow().getByText("Edit looks").click()
     await expect(tick("Primary", "Slides")).toBeDisabled()
     const names = await main.locator("thead th").allInnerTexts()

@@ -1,5 +1,5 @@
 import { derived, get } from "svelte/store"
-import { activePage, activePopup, activeProfile, profiles, settingsFocused, settingsTab, settingsWindow, special } from "../../stores"
+import { activePage, activePopup, activeProfile, currentOutputSettings, profiles, screenOptions, settingsFocused, settingsTab, settingsWindow, special } from "../../stores"
 import type { SettingsTabs } from "../../../types/Tabs"
 import { newToast } from "../../utils/common"
 import { translateText } from "../../utils/language"
@@ -22,8 +22,16 @@ export function openSettings(tab: SettingsTabs | null = null) {
         if (get(profiles)[get(activeProfile) || ""]?.access.settings?.[tab] === "none") return
         settingsTab.set(tab)
     }
+    screenOptions.set(false)
 
     openWindow("settings")
+}
+
+/** theme, window, NDI, Blackmagic etc. of one screen (inside of "Screens") */
+export function openScreenOptions(outputId = "") {
+    if (outputId) currentOutputSettings.set(outputId)
+    openSettings("display_settings")
+    if (get(settingsWindow) === "settings" && get(settingsTab) === "display_settings") screenOptions.set(true)
 }
 
 /** the calendar is shown in place of the settings pages (opened from "General") */

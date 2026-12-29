@@ -19,7 +19,7 @@
     import MaterialToggleSwitch from "../inputs/MaterialToggleSwitch.svelte"
     import Tip from "../main/Tip.svelte"
     import { areScreensOn, getScreens, toggleScreens, type ScreenGroup } from "../menuBar/menuBar"
-    import { openSettings } from "./openSettings"
+    import { openScreenOptions } from "./openSettings"
     import OutputDetails from "./screens/OutputDetails.svelte"
     import ScreenCanvas from "./screens/ScreenCanvas.svelte"
     import ScreenMenu, { type ScreenMenuItem } from "./screens/ScreenMenu.svelte"
@@ -217,7 +217,7 @@
                         </div>
                     {/if}
                 {/key}
-                <MaterialButton icon="settings" title="screen_configuration.more" on:click={() => openSettings("display_settings")} />
+                <MaterialButton icon="settings" title="screen_configuration.more" on:click={() => openScreenOptions(selectedId)} />
             </div>
 
             <div class="arrangement">

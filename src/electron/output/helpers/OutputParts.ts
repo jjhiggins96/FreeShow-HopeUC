@@ -5,7 +5,7 @@ import type { Output } from "../../../types/Output"
 import { getOutputPart, getScreenOutputs, getScreenSize } from "../../../types/ScreenLayout"
 import { outputOptions } from "../../utils/windowOptions"
 import { OutputHelper } from "../OutputHelper"
-import { useOutputPanel } from "./OutputAlwaysOnTop"
+import { setOutputAlwaysOnTop, useOutputPanel } from "./OutputAlwaysOnTop"
 import { OutputCloseButton } from "./OutputCloseButton"
 import { OutputVisibility } from "./OutputVisibility"
 import { RenderGroups } from "./RenderGroups"
@@ -56,6 +56,15 @@ export class OutputParts {
         this.restoreBounds(id)
 
         if (this.visible.has(id)) this.show(screen, true)
+    }
+
+    static setAlwaysOnTop(id: string, value: boolean) {
+        const screen = this.screens.get(id)
+        if (screen) this.screens.set(id, { ...screen, alwaysOnTop: value })
+        this.getWindows(id).forEach((window) => {
+            setOutputAlwaysOnTop(window, value)
+            window.setSkipTaskbar(value)
+        })
     }
 
     static remove(id: string) {
