@@ -104,6 +104,7 @@ import { isMainWindow, startAutosave } from "./common"
 import { setLanguage } from "./language"
 import { startRemoteController } from "./remoteController"
 import { send } from "./request"
+import { resumeLiveContent, resumeScreens } from "./resume"
 
 export function updateSyncedSettings(data: any) {
     if (!data || !Object.keys(data).length) return
@@ -157,12 +158,16 @@ export function updateSettings(data: any) {
 
     // output
     if (data.outputs) {
+        resumeLiveContent()
+
         // wait until content is loaded
         setTimeout(
             () => {
                 restartOutputs()
                 const delay = 1200
                 if (get(autoOutput)) setTimeout(() => toggleOutputs(null, { autoStartup: true }), get(os).platform === "darwin" ? delay + 300 : delay)
+                // after the line above, as that toggles
+                setTimeout(resumeScreens, get(os).platform === "darwin" ? delay + 350 : delay + 50)
                 setTimeout(() => checkWindowCapture(true), get(os).platform === "darwin" ? delay + 300 + 500 : delay + 500)
             },
             get(os).platform === "darwin" ? 3500 : 2500

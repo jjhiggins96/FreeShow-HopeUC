@@ -16,6 +16,7 @@
     // a download keeps going when settings is closed, so pick it up again
     let poll: NodeJS.Timeout | undefined
     onMount(async () => {
+        requestMain(Main.UPDATE_PREVIOUS).then((v) => (previousVersion = v || ""))
         await refresh()
         if (checkNow && !busy && status.state !== "available") check()
     })
@@ -35,6 +36,15 @@
     async function check() {
         status = { state: "checking" }
         status = (await requestMain(Main.UPDATE_CHECK, undefined, undefined, 20000)) || { state: "error", error: "check" }
+    }
+
+    // the version to switch back to, kept on this computer
+    let previousVersion = ""
+    let confirmGoBack = false
+    function goBack() {
+        confirmGoBack = false
+        sendMain(Main.UPDATE_GO_BACK)
+        setTimeout(refresh, 300)
     }
 
     function install() {
@@ -73,6 +83,25 @@
             v{$version}
         {/if}
     </p>
+
+    {#if previousVersion && confirmGoBack}
+        <div class="confirm" data-testid="go_back_confirm">
+            <strong><T id="app_update.go_back" /> {previousVersion}? <T id="app_update.go_back_sure" /></strong>
+            <p><T id="app_update.go_back_tip" /></p>
+            <div class="buttons">
+                <MaterialButton variant="outlined" style="flex: 1;" on:click={() => (confirmGoBack = false)}>
+                    <T id="app_update.go_back_no" />
+                </MaterialButton>
+                <MaterialButton variant="contained" style="flex: 1;" icon="undo" disabled={busy} on:click={goBack}>
+                    <T id="app_update.go_back_yes" />
+                </MaterialButton>
+            </div>
+        </div>
+    {:else if previousVersion}
+        <MaterialButton variant="outlined" style="width: 100%;margin-top: 10px;" icon="undo" disabled={busy} on:click={() => (confirmGoBack = true)}>
+            <T id="app_update.go_back" />&nbsp;{previousVersion}
+        </MaterialButton>
+    {/if}
 </div>
 
 <style>
@@ -87,6 +116,20 @@
         font-size: 0.9em;
         opacity: 0.8;
     }
+    .confirm {
+        margin-top: 10px;
+        padding: 12px;
+        border: 2px solid var(--secondary);
+        border-radius: 8px;
+        text-align: center;
+        white-space: normal;
+    }
+    .buttons {
+        display: flex;
+        gap: 8px;
+        margin-top: 10px;
+    }
+
     p.error {
         opacity: 1;
     }

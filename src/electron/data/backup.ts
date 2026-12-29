@@ -9,11 +9,15 @@ import { deleteFile, deleteFolder, doesPathExist, getDataFolderPath, getFileStat
 import { _store, setStore, storeFilesData } from "./store"
 import { compressToZip, decompressZip } from "./zip"
 
-export async function startBackup({ customTriggers, isCloudSync }: { customTriggers?: SaveActions; isCloudSync?: boolean } = {}): Promise<{ entries?: { name: string; content?: string | Buffer; filePath?: string }[]; path?: string } | void> {
+const SAFETY_COPY = "_before-"
+const MAX_SAFETY_COPIES = 10
+
+/** safetyCopyBefore: made silently before the app switches to that version */
+export async function startBackup({ customTriggers, isCloudSync, safetyCopyBefore }: { customTriggers?: SaveActions; isCloudSync?: boolean; safetyCopyBefore?: string } = {}): Promise<{ entries?: { name: string; content?: string | Buffer; filePath?: string }[]; path?: string } | void> {
     // no need to backup shows on auto backup (as that just takes a lot of space)
     const isAutoBackup = !!customTriggers?.isAutoBackup
 
-    const folderName = getTimePointString() + (isAutoBackup ? "_auto" : "")
+    const folderName = getTimePointString() + (isAutoBackup ? "_auto" : safetyCopyBefore ? SAFETY_COPY + safetyCopyBefore : "")
     const backupFolder = path.join(getDataFolderPath("backups"), folderName)
     const entries: { name: string; content?: string | Buffer; filePath?: string }[] = []
 
@@ -47,6 +51,11 @@ export async function startBackup({ customTriggers, isCloudSync }: { customTrigg
         sendToMain(ToMain.ALERT, "Could not create the backup file!")
         sendToMain(ToMain.BACKUP, { finished: false, path: zipPath })
         return
+    }
+
+    if (safetyCopyBefore) {
+        pruneSafetyCopies()
+        return { path: zipPath }
     }
 
     sendToMain(ToMain.BACKUP, { finished: true, path: zipPath })
@@ -146,6 +155,13 @@ export function pruneAutoBackups(ignoreImplementationDate = false) {
 
     toDelete.forEach((backup) => removeBackup(backup.path))
     console.info(`Removed ${toDelete.length} old auto backups`)
+}
+
+function pruneSafetyCopies() {
+    const oldestFirst = getBackups()
+        .filter((a) => a.name.includes(SAFETY_COPY))
+        .sort((a, b) => a.date - b.date)
+    oldestFirst.slice(0, -MAX_SAFETY_COPIES).forEach((backup) => removeBackup(backup.path))
 }
 
 export function deleteBackup(data: { path: string }) {

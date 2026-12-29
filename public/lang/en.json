@@ -61,7 +61,14 @@
         "error_check": "Could not look for updates. Check the internet connection and try again.",
         "error_signature": "The new version is not signed by Hope UC, so it was not installed. Nothing was changed. Tell whoever looks after the app.",
         "error_location": "Move Hope UC Studio into the Applications folder, open it from there and try again.",
-        "error_install": "The update did not work, and nothing was changed. Try again, or download the installer."
+        "error_install": "The update did not work, and nothing was changed. Try again, or download the installer.",
+        "error_go_back": "Could not switch back, and nothing was changed. You can download an older installer instead.",
+        "error_copy": "Could not make a safety copy of your shows and settings, so the version was not changed. Check that there is enough space on this Mac.",
+        "go_back": "Switch back to version",
+        "go_back_sure": "Are you sure?",
+        "go_back_tip": "The app saves, makes a safety copy of your shows and settings, then closes and reopens in the other version. The screens go off for a moment, then your slide comes back. Music and timers need starting again.",
+        "go_back_yes": "Yes, switch now",
+        "go_back_no": "Cancel"
     },
     "about": {
         "check_updates": "Look for updates",

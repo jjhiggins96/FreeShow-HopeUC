@@ -1,5 +1,5 @@
 import { execFileSync } from "child_process"
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "fs"
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "fs"
 import { tmpdir } from "os"
 import path from "path"
 import { describe, expect, it } from "vitest"
@@ -48,7 +48,7 @@ describe("updaterHelper", () => {
 describe.skipIf(process.platform === "win32")("MAC_SWAP_SCRIPT", () => {
     function setup() {
         const root = mkdtempSync(path.join(tmpdir(), "swap test "))
-        const paths = { current: path.join(root, "Apps", "My App.app"), work: path.join(root, "update"), next: path.join(root, "update", "new", "My App.app"), opened: path.join(root, "opened") }
+        const paths = { current: path.join(root, "Apps", "My App.app"), work: path.join(root, "update"), previous: path.join(root, "previous-version"), next: path.join(root, "update", "new", "My App.app"), opened: path.join(root, "opened") }
         for (const [folder, text] of [
             [paths.current, "old"],
             [paths.next, "new"]
@@ -63,7 +63,7 @@ describe.skipIf(process.platform === "win32")("MAC_SWAP_SCRIPT", () => {
         writeFileSync(path.join(bin, "open"), `#!/bin/sh\necho "$@" >> "${paths.opened}"\n`)
         chmodSync(path.join(bin, "open"), 0o755)
 
-        const swap = () => execFileSync("/bin/sh", ["-c", MAC_SWAP_SCRIPT, "update", "99999999", paths.current, paths.next, paths.work], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}` }, stdio: "pipe" })
+        const swap = (next = paths.next) => execFileSync("/bin/sh", ["-c", MAC_SWAP_SCRIPT, "update", "99999999", paths.current, next, paths.work, paths.previous], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}` }, stdio: "pipe" })
         return { ...paths, swap }
     }
     const version = (app: string) => readFileSync(path.join(app, "version"), "utf8")
@@ -76,10 +76,28 @@ describe.skipIf(process.platform === "win32")("MAC_SWAP_SCRIPT", () => {
         expect(readFileSync(opened, "utf8").trim()).toBe(current)
     })
 
+    it("keeps the replaced app, and can switch back and forth", () => {
+        const { swap, current, work, previous } = setup()
+        const kept = path.join(previous, "My App.app")
+        swap()
+        expect(version(kept)).toBe("old")
+
+        for (const [now, before] of [
+            ["old", "new"],
+            ["new", "old"]
+        ]) {
+            mkdirSync(work, { recursive: true })
+            swap(kept)
+            expect(version(current)).toBe(now)
+            expect(version(kept)).toBe(before)
+            expect(readdirSync(previous)).toEqual(["My App.app"])
+        }
+    })
+
     it("keeps the old app when the new one is missing", () => {
         const { swap, current, next, opened } = setup()
         execFileSync("rm", ["-rf", next])
-        expect(swap).toThrow()
+        expect(() => swap()).toThrow()
         expect(version(current)).toBe("old")
         expect(readFileSync(opened, "utf8")).toContain(current)
     })

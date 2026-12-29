@@ -3,6 +3,7 @@ import { activePage, activePopup, activeProfile, activeProject, activeShow, load
 import type { ProjectShowRef } from "../../../types/Projects"
 import { waitForStore } from "../../utils/common"
 import { getAccess } from "../../utils/profile"
+import { getResumeData } from "../../utils/resume"
 import { sortByTimeNew, keysToID } from "../helpers/array"
 import { loadShows } from "../helpers/setShow"
 import { openProjectItem } from "./project"
@@ -32,7 +33,7 @@ export async function openLastEvent() {
 
     try {
         // other popups (like an update message) can be on top of the event
-        if (get(activePopup) !== "initialize") await openEvent(getLastEventId())
+        if (get(activePopup) !== "initialize") await openEvent((await getResumeEventId()) || getLastEventId())
     } finally {
         openingLastEvent.set(false)
         showMainWindow()
@@ -68,6 +69,12 @@ function waitUntilProfileIsChosen() {
     })
 }
 
+/** the event that was open in the version that was just closed */
+async function getResumeEventId() {
+    const id = (await getResumeData())?.project
+    return id && get(projects)[id] ? id : ""
+}
+
 function getLastEventId() {
     const access = getAccess("projects")
     const events = keysToID(get(projects)).filter((a) => !a.archived && access.global !== "none" && access[a.parent] !== "none")
@@ -94,7 +101,9 @@ async function openEvent(id: string) {
     if (items.some(isShow)) await waitForStore(shows, (a) => Object.keys(a).length > 0, 30000)
 
     // sections are skipped, because they can trigger actions
-    let index = items.findIndex((a) => isShow(a) && get(shows)[a.id])
+    const lastItem = (await getResumeData())?.item
+    let index = lastItem && items[lastItem.index]?.id === lastItem.id && (!isShow(items[lastItem.index]) || get(shows)[lastItem.id]) ? lastItem.index : -1
+    if (index < 0) index = items.findIndex((a) => isShow(a) && get(shows)[a.id])
     if (index < 0) index = items.findIndex((a) => a.type === "image" || a.type === "video" || a.type === "pdf")
     if (index < 0) return
 
