@@ -12,6 +12,7 @@
     import MaterialTextInput from "../../inputs/MaterialTextInput.svelte"
     import MaterialToggleSwitch from "../../inputs/MaterialToggleSwitch.svelte"
     import AppUpdate from "../AppUpdate.svelte"
+    import { enterServiceMode, serviceMode } from "../../main/serviceMode"
     import { openCalendar } from "../openSettings"
     import { defaultThemes } from "./defaultThemes"
 
@@ -88,6 +89,15 @@
     </MaterialButton>
 {/if}
 
+<!-- VOLUNTEER MODE -->
+
+<Title label="service_mode.volunteer_mode" icon="lock" />
+
+<!-- closes the settings, and can be turned off again with "Exit service mode" in the top bar -->
+<MaterialToggleSwitch label="service_mode.turn_on" title="service_mode.enter_tip" checked={$serviceMode} on:change={(e) => (e.detail ? enterServiceMode() : null)} />
+<MaterialTextInput label="service_mode.pin" title="service_mode.pin_tip" type="password" value={$special.serviceModePin || ""} defaultValue="" on:change={(e) => updateSpecial(e.detail, "serviceModePin")} />
+<MaterialToggleSwitch label="service_mode.show_button" title="service_mode.show_button_tip" checked={$special.serviceModeButton !== false} defaultValue={true} on:change={(e) => updateSpecial(e.detail, "serviceModeButton", true)} />
+
 <!-- SLIDES -->
 
 <!-- info.slides -->
@@ -98,8 +108,6 @@
 <!-- shortcuts: -->
 <MaterialToggleSwitch label="settings.next_item_on_last_slide" checked={$special.nextItemOnLastSlide !== false} defaultValue={true} on:change={(e) => updateSpecial(e.detail, "nextItemOnLastSlide", true)} />
 <MaterialToggleSwitch label="settings.slide_number_keys" checked={$special.numberKeys} defaultValue={false} on:change={(e) => updateSpecial(e.detail, "numberKeys")} />
-<MaterialTextInput label="service_mode.pin" title="service_mode.pin_tip" type="password" value={$special.serviceModePin || ""} defaultValue="" on:change={(e) => updateSpecial(e.detail, "serviceModePin")} />
-<MaterialToggleSwitch label="service_mode.show_button" title="service_mode.show_button_tip" checked={$special.serviceModeButton !== false} defaultValue={true} on:change={(e) => updateSpecial(e.detail, "serviceModeButton", true)} />
 <MaterialToggleSwitch label="settings.auto_shortcut_first_letter" checked={$special.autoLetterShortcut} defaultValue={false} on:change={(e) => updateSpecial(e.detail, "autoLetterShortcut")} />
 
 <!-- when disabled: no ./F2 to clear, F5 clears slide timer instead of next slide, no PageUp/PageDown/Home/End for slide navigation -->
