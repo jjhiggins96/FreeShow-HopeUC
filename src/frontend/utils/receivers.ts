@@ -5,6 +5,7 @@ import type { ClientMessage } from "../../types/Socket"
 import { AudioMicrophone } from "../audio/audioMicrophone"
 import { MIN_DB } from "../audio/dBUtils"
 import { runAction } from "../components/actions/actions"
+import { chatMessages } from "../components/chat/chat"
 import { getDynamicValue } from "../components/edit/scripts/itemHelpers"
 import { clone } from "../components/helpers/array"
 import { receiveMainGlobal } from "../IPC/main"
@@ -241,6 +242,7 @@ export const receiveOUTPUTasOUTPUT: any = {
     // POSITION: (a: any) => outputPosition.set(a),
     PLAYER_VIDEOS: (a: any) => playerVideos.set(a),
     STAGE: (a: any) => stageShows.set(a),
+    CHAT: (a: any) => chatMessages.set(a),
 
     // for dynamic values
     PROJECTS: (a: any) => projects.set(a),

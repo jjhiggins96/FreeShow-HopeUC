@@ -1964,7 +1964,9 @@
         "chat": "Chat",
         "send": "Send",
         "ask": "Ask anything...",
-        "type_message": "Type a message..."
+        "type_message": "Type a message...",
+        "open": "Stage chat",
+        "clear": "Clear the chat, also on the stage screens"
     },
     "ai": {
         "hint": "Listens to your microphone, transcribes speech to text, and suggests relevant actions based on what is heard. Can also be linked to LLM models for better understanding and context.",

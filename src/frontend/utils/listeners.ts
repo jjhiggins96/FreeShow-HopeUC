@@ -3,6 +3,7 @@ import { OUTPUT, REMOTE, STAGE } from "../../types/Channels"
 import { AudioPlayer } from "../audio/audioPlayer"
 import { midiInListen } from "../components/actions/midi"
 import { hidInListen } from "../components/actions/hid"
+import { chatMessages } from "../components/chat/chat"
 import { getAllActiveOutputIds, getAllNormalOutputs, updateSyncedOutputs } from "../components/helpers/output"
 import { initWebsiteAudio } from "../components/helpers/websiteAudio"
 import { loadShows } from "../components/helpers/setShow"
@@ -526,4 +527,6 @@ export function sendInitialOutputData() {
         // used for stage mirror data
         send(OUTPUT, ["ALL_OUTPUTS"], get(outputs))
     }, 100)
+
+    send(OUTPUT, ["CHAT"], get(chatMessages))
 }

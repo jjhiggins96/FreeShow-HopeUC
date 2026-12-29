@@ -1,6 +1,6 @@
 import { get, writable } from "svelte/store"
 import { uid } from "uid"
-import { STAGE } from "../../../types/Channels"
+import { OUTPUT, STAGE } from "../../../types/Channels"
 import type { ChatMessage, ChatPayload } from "../../../types/Chat"
 import { Main } from "../../../types/IPC/Main"
 import { sendMain } from "../../IPC/main"
@@ -12,6 +12,10 @@ export const chatOpen = writable<boolean>(false)
 export const chatToast = writable<ChatMessage | null>(null)
 
 function syncChatToStage() {
+    // stage screens on this computer
+    send(OUTPUT, ["CHAT"], get(chatMessages))
+
+    // stage pages in a browser
     if (Object.keys(get(connections).STAGE || {}).length > 0) {
         send(STAGE, ["CHAT"], get(chatMessages))
     }
@@ -130,8 +134,27 @@ export function sendOutgoingChatMessage(text: string, sender = "Hope UC Studio")
     return msg
 }
 
+export function toggleChat() {
+    const open = !get(chatOpen)
+    chatOpen.set(open)
+    if (!open) return
+
+    markAllChatRead()
+    dismissChatToast()
+}
+
+export function clearChat() {
+    dismissChatToast()
+    chatMessages.set([])
+    syncChatToStage()
+}
+
 export function markAllChatRead() {
     chatMessages.update((list) => list.map((msg) => (msg.read ? msg : { ...msg, read: true })))
+}
+
+export function getUnreadCount(messages: ChatMessage[]) {
+    return messages.filter((msg) => !msg.read && msg.direction === "incoming").length
 }
 
 export function getChatMessages() {
