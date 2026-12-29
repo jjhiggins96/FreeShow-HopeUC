@@ -139,6 +139,10 @@
         if (stageSections.font) stageSections.font.inputs[0][1].values.allowEmpty = true
     }
 
+    // chords are not used, only show the options where they're already on, so they can be turned off
+    $: chordsEnabled = typeof item?.chords === "boolean" ? item.chords : !!item?.chords?.enabled
+    $: if (stageSections?.chords && !chordsEnabled) delete stageSections.chords
+
     $: if (stageSections?.CSS) {
         setBoxInputValue(stageSections, "CSS", "CSS_text", "value", item?.style || "")
     }

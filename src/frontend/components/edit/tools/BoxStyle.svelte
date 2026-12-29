@@ -646,7 +646,10 @@
     }
 
     // hide shadow option from "empty" icon
-    $: boxSections = id === "icon" && item?.id === "empty" ? Object.fromEntries(Object.entries(box?.sections || {}).filter(([k]) => k !== "shadow")) : box?.sections || {}
+    $: hideShadow = id === "icon" && item?.id === "empty"
+    // chords are not used, only show the options where they're already on, so they can be turned off
+    $: hideChords = !item?.chords?.enabled
+    $: boxSections = Object.fromEntries(Object.entries(box?.sections || {}).filter(([k]) => !(k === "shadow" && hideShadow) && !(k === "chords" && hideChords)))
     function updateValue2(e: any) {
         const input = e.detail
         input.value = input.values.value
