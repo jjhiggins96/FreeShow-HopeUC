@@ -130,6 +130,8 @@ test("Clicking a group adds it above the section with the text cursor", async ()
 test("A group can start a new section at the end", async () => {
     await main.locator(".top").getByText("Edit", { exact: true }).click()
     await expect(editor()).toHaveValue(/\[Tag\]\nfifth line\nsixth line$/)
+    // the editor is refreshed just after it's opened
+    await delay(1_000)
 
     await placeCursor("sixth line")
     await main.keyboard.press("Enter")

@@ -43,7 +43,7 @@ async function readResumeData() {
 
     // only once
     sendMain(Main.SET_STORE_VALUE, { file: "config", key: "resume", value: null })
-    return canResume(data, currentVersion, Date.now()) ? (data as ResumeData) : null
+    return canResume(data, currentVersion || "", Date.now()) ? (data as ResumeData) : null
 }
 
 let isContentResumed = false
