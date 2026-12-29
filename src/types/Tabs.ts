@@ -70,7 +70,7 @@ export interface DrawerTabs {
 
 export type DrawerTabIds = "shows" | "media" | "overlays" | "audio" | "scripture" | "calendar" | "timers" | "templates" | "functions"
 /** tabs in the tools panel at the bottom of the right column (show page) */
-export type SideTools = "timer" | "actions" | "audio" | "variables" | "obs"
+export type SideTools = "timer" | "actions" | "audio" | "stage" | "variables" | "obs"
 export type SettingsTabs = "general" | "files" | "display_settings" | "looks" | "audio" | "styles" | "connection" | "profiles" | "theme" | "ai" | "other" // "calendar"
 
 // "theme" & "ai" are hidden: theme is a dropdown in "general", and Smart features are turned off (see updateSettings.ts)
