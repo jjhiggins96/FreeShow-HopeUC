@@ -61,9 +61,11 @@
 
     $: highlightedText = getHighlighted(value, $groups)
 
+    // private character, replaced with a line after the text is escaped
+    const GAP_MARKER = "\uE000"
     function getHighlighted(val: string, currentGroups: any) {
         if (!val) return ""
-        let escaped = val.replace(/\r\n?/g, "\n").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        let escaped = markSlideGaps(val.replace(/\r\n?/g, "\n"), GAP_MARKER).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
 
         // Highlight brackets [] and curly braces {} with faded brackets and colored inner text
         escaped = escaped.replace(/(\[|\{)([^\]\}]*)(\]|\})/g, (_match, openSymbol, innerText, closeSymbol) => {
@@ -75,7 +77,7 @@
             return `<span class="bracket-symbol">${openSymbol}</span><span class="bracket-content">${innerText}</span><span class="bracket-symbol">${closeSymbol}</span>`
         })
 
-        escaped = markSlideGaps(escaped, '<span class="slide-gap"></span>')
+        escaped = escaped.replaceAll(GAP_MARKER, '<span class="slide-gap"></span>')
 
         if (escaped.endsWith("\n")) {
             escaped += "\n"

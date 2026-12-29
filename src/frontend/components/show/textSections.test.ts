@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { getGroupReplacement, markSlideGaps } from "./textSections"
+import { getGroupReplacement, joinGroupsWithText, markSlideGaps } from "./textSections"
 
 /** "|" is the text cursor */
 function addGroup(textWithCaret: string, name = "Chorus") {
@@ -15,6 +15,24 @@ describe("markSlideGaps", () => {
         expect(markSlideGaps("[Verse]\na\nb\n\nc\n\n[Chorus]\nd", "#")).toBe("[Verse]\na\nb\n#\nc\n#\n[Chorus]\nd")
         expect(markSlideGaps("a\nb", "#")).toBe("a\nb")
         expect(markSlideGaps("a\n\n\nb", "#")).toBe("a\n#\n\nb")
+    })
+})
+
+describe("empty lines below a group", () => {
+    it("are not a new slide", () => {
+        expect(markSlideGaps("a\n\n[Chorus 1]\n\n\nb\n\nc", "#")).toBe("a\n#\n[Chorus 1]\n\n\nb\n#\nc")
+        expect(joinGroupsWithText("a\n\n[Chorus 1]\n\n\nb\n\nc")).toBe("a\n\n[Chorus 1]\nb\n\nc")
+        expect(joinGroupsWithText("[Verse]\n\na")).toBe("[Verse]\na")
+        expect(joinGroupsWithText("a\n\n\n[Chorus]\nb")).toBe("a\n\n[Chorus]\nb")
+    })
+
+    it("keep empty groups, empty slides, chords and textboxes", () => {
+        for (const text of ["[Break]\n\n[Chorus]\na", "[Verse]\n \n\na", "[Verse]\na\n[G]\n\nb", "[#1]\n\na", "a\n\n\nb"]) expect(joinGroupsWithText(text)).toBe(text)
+        expect(markSlideGaps("[Break]\n\n[Chorus]\na", "#")).toBe("[Break]\n#\n[Chorus]\na")
+    })
+
+    it("belong to the group when it is changed", () => {
+        expect(addGroup("[Verse]\n|\na")).toBe("[Chorus]\n|\na")
     })
 })
 
@@ -38,6 +56,7 @@ describe("getGroupReplacement", () => {
     it("starts a new section at the end", () => {
         expect(addGroup("|")).toBe("[Chorus]\n|")
         expect(addGroup("a\n|")).toBe("a\n\n[Chorus]\n|")
+        expect(addGroup("[Break]\n\n|")).toBe("[Break]\n\n[Chorus]\n|")
         expect(addGroup("a\n\n|")).toBe("a\n\n[Chorus]\n|")
     })
 

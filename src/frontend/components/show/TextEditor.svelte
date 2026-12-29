@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tick } from "svelte"
     import type { Show } from "../../../types/Show"
     import { getQuickExample } from "../../converters/txt"
     import { activePopup, textEditZoom } from "../../stores"
@@ -12,6 +13,7 @@
     import MaterialZoom from "../inputs/MaterialZoom.svelte"
     import { formatText } from "./formatTextEditor"
     import { getPlainEditorText } from "./getTextEditor"
+    import { joinGroupsWithText } from "./textSections"
     import HighlightedNotes from "./tools/HighlightedNotes.svelte"
     import TextGroups from "./tools/TextGroups.svelte"
 
@@ -44,6 +46,15 @@
         if (itemIndex > 0) itemIndex--
     }
 
+    async function saveText(e: CustomEvent<string>) {
+        // the text is only updated in the editor if it's different from what was last set
+        text = e.detail
+        await tick()
+
+        text = joinGroupsWithText(e.detail)
+        formatText(text, "", itemIndex)
+    }
+
     // Ctrl+F in shortcuts.ts does not get triggered when a text input is active, so we trigger from here as well
     function keydown(e: any) {
         if (e.shiftKey || e.altKey) return
@@ -68,7 +79,7 @@
     <TextGroups disabled={!focused && !!text} on:add={(e) => editor.addGroup(e.detail)} />
 {/if}
 
-<HighlightedNotes bind:this={editor} bind:focused class="context #editbox_text" disabled={isLocked} style="padding: 30px;padding-bottom: 60px;scroll-padding-bottom: 60px;font-size: {$textEditZoom / 8}em;" placeholder={getQuickExample()} value={text} on:change={(e) => formatText(e.detail, "", itemIndex)} on:keydown={keydown} />
+<HighlightedNotes bind:this={editor} bind:focused class="context #editbox_text" disabled={isLocked} style="padding: 30px;padding-bottom: 60px;scroll-padding-bottom: 60px;font-size: {$textEditZoom / 8}em;" placeholder={getQuickExample()} value={text} on:change={saveText} on:keydown={keydown} />
 
 <FloatingInputs side="left">
     {#if showHasChords && itemIndex === 0}
