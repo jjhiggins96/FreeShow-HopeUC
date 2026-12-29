@@ -166,6 +166,10 @@ async function switchBack(executablePath, userData) {
     // finish the setup when it shows, then quitting has to ask first
     const start = window.locator(".popup button.start")
     if (await start.isVisible()) {
+        // answers the folder window of the Mac, which would block everything
+        await app.evaluate(({ dialog }, folder) => {
+            dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [folder] })
+        }, dataFolder)
         await window.locator(".popup .button-trigger").first().click()
         await start.click()
         await window.locator("#guideButtons").getByText("Skip").click()
