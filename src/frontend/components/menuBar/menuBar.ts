@@ -120,7 +120,7 @@ const actions: { [id: string]: MenuBarAction } = {
 
     // help
     quick_search: { run: () => menuClick("quick_search") },
-    advanced: { run: () => openAdvancedSettings(), service: true },
+    advanced: { run: () => openAdvancedSettings() },
     shortcuts: { run: () => menuClick("shortcuts"), service: true },
     quick_start_guide: { run: () => menuClick("quick_start_guide") },
     about: { run: () => menuClick("about"), service: true }

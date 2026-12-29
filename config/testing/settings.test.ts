@@ -127,9 +127,9 @@ test("The volunteer mode padlock can be hidden, and the way out always shows", a
     await toggle.scrollIntoViewIfNeeded()
     await screenshot("padlock_hidden")
 
-    // turned on in the advanced settings: the exit button still shows
-    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.getURL().includes("index.html") && w.webContents.send("MAIN", { channel: "MENU", data: "advanced" })))
-    await settingsWindow().locator("[role=switch]", { hasText: "Volunteer mode" }).click()
+    // turned on beside it: the exit button still shows
+    await settingsWindow().locator("[role=switch]", { hasText: "Turn on volunteer mode" }).click()
+    await expect(settingsWindow()).toHaveCount(0)
     const exit = main.locator(".top button", { hasText: "Exit service mode" })
     await expect(exit).toBeVisible()
     await exit.click()

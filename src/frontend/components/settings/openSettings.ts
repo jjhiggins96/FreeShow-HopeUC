@@ -52,7 +52,7 @@ export function openLooks() {
 
 /** rarely needed, and includes a full reset: asks for the service mode PIN (if set), and is not listed in the settings */
 export async function openAdvancedSettings() {
-    if (get(activePopup)) return
+    if (get(serviceMode) || get(activePopup)) return
     if (get(profiles)[get(activeProfile) || ""]?.access.settings?.other === "none") return
 
     const pin = get(special).serviceModePin

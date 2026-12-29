@@ -154,7 +154,7 @@ test("Settings, the update and the calendar", async () => {
 })
 
 test("The advanced settings are not listed, and ask for the PIN", async () => {
-    const volunteerMode = settingsWindow().locator("[role=switch]", { hasText: "Volunteer mode" })
+    const volunteerMode = settingsWindow().locator("[role=switch]", { hasText: "Turn on volunteer mode" })
     const enterPin = async (pin: string) => {
         await popup().locator("input").fill(pin)
         await popup().locator("input").press("Enter")
@@ -167,7 +167,7 @@ test("The advanced settings are not listed, and ask for the PIN", async () => {
 
     // set a PIN
     await clickMenu("settings:general")
-    const pinInput = settingsWindow().locator(".textfield", { hasText: "exit PIN" }).locator("input")
+    const pinInput = settingsWindow().locator(".textfield", { hasText: "Exit PIN" }).locator("input")
     await pinInput.fill("1234")
     await pinInput.blur()
     await settingsWindow().locator(".window-close").click()
@@ -177,21 +177,33 @@ test("The advanced settings are not listed, and ask for the PIN", async () => {
     await expect(settingsWindow()).toHaveCount(0)
     await clickMenu("advanced")
     await enterPin("1234")
-    await volunteerMode.click()
-    await expect(settingsWindow()).toHaveCount(0)
-    await expect(main.getByText("Exit service mode")).toBeVisible()
-
-    // nothing else can be changed in service mode
-    await clickMenu("advanced")
-    await enterPin("1234")
-    await expect(volunteerMode).toHaveAttribute("aria-checked", "true")
-    await expect(settingsWindow()).not.toContainText("Reset")
-    await screenshot("mac-advanced-locked")
-    await volunteerMode.click()
-    await expect(main.getByText("Exit service mode")).toHaveCount(0)
     await expect(settingsWindow()).toContainText("Reset")
 
+    // volunteer mode is turned on in the general settings, and can't open the advanced settings
+    await expect(volunteerMode).toHaveCount(0)
     await clickMenu("settings:general")
+    await volunteerMode.click()
+    await expect(settingsWindow()).toHaveCount(0)
+    const exit = main.locator(".top button", { hasText: "Exit service mode" })
+    await expect(exit).toBeVisible()
+    await clickMenu("advanced")
+    await expect(main.locator("body")).toContainText("Not available in service mode")
+    await expect(popup()).toHaveCount(0)
+    await expect(settingsWindow()).toHaveCount(0)
+
+    // the same PIN to leave
+    const exitPin = main.locator(".top .pin input")
+    await exit.click()
+    await exitPin.fill("1111")
+    await exitPin.press("Enter")
+    await expect(exitPin).toBeVisible()
+    await exitPin.fill("1234")
+    await exitPin.press("Enter")
+    await expect(exit).toHaveCount(0)
+    await expect(exitPin).toHaveCount(0)
+
+    await clickMenu("settings:general")
+    await expect(volunteerMode).toHaveAttribute("aria-checked", "false")
     await pinInput.fill("")
     await pinInput.blur()
     await settingsWindow().locator(".window-close").click()
