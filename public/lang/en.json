@@ -59,6 +59,7 @@
         "installing": "Installing. The app is about to restart.",
         "unsupported": "Updates only work in the downloaded Mac app.",
         "error_check": "Could not look for updates. Check the internet connection and try again.",
+        "error_signature": "The new version is not signed by Hope UC, so it was not installed. Nothing was changed. Tell whoever looks after the app.",
         "error_location": "Move Hope UC Studio into the Applications folder, open it from there and try again.",
         "error_install": "The update did not work, and nothing was changed. Try again, or download the installer."
     },
