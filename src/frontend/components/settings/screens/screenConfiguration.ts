@@ -4,11 +4,11 @@ import { uid } from "uid"
 import { OUTPUT } from "../../../../types/Channels"
 import type { Output, Outputs } from "../../../../types/Output"
 import { ARRANGEMENT_LIMITS, DEFAULT_BLEND, getOutputCount, getScreenOutputs, type Arrangement, type ArrangementType, type Bounds, type EdgeBlend, type ScreenOutput } from "../../../../types/ScreenLayout"
-import { currentOutputSettings, outputs, stageShows, toggleOutputEnabled } from "../../../stores"
+import { currentOutputSettings, os, outputs, stageShows, toggleOutputEnabled } from "../../../stores"
 import { translateText } from "../../../utils/language"
 import { send } from "../../../utils/request"
 import { clone, keysToID, sortByName } from "../../helpers/array"
-import { addOutput, isOnDisplay, toggleOutputs } from "../../helpers/output"
+import { addOutput, areScreensBelowApps, isOnDisplay, toggleOutputs } from "../../helpers/output"
 import { areScreensOn, type ScreenGroup } from "../../menuBar/menuBar"
 
 export type ScreenKind = "display" | "placeholder" | "ndi" | ArrangementType
@@ -183,6 +183,18 @@ export function recreate(id: string) {
     setTimeout(() => get(outputs)[id]?.enabled && toggleOutputs([id], { state: true }), 500)
 }
 
+/** let other apps (e.g. a Keynote presentation) be shown over the screens */
+export function setScreensBelowApps(value: boolean) {
+    const ids = Object.keys(get(outputs)).filter((id) => !get(outputs)[id].invisible && (get(outputs)[id].alwaysOnTop === false) !== value)
+    ids.forEach((id) => {
+        updateScreen(id, { alwaysOnTop: !value })
+        if (!get(outputs)[id].enabled) return
+        // macOS: another type of window
+        if (get(os).platform === "darwin") recreate(id)
+        else send(OUTPUT, ["SET_VALUE"], { id, key: "alwaysOnTop", value: !value })
+    })
+}
+
 /** existing outputs are kept, and new ones are put on displays that are free */
 export function setArrangement(id: string, type: "single" | ArrangementType, displays: Display[], size: { columns?: number; rows?: number } = {}) {
     const screen = get(outputs)[id]
@@ -229,7 +241,7 @@ export function addScreen(group: ScreenGroup, kind: ScreenKind, displays: Displa
     let id = ""
     if (group === "stage") {
         id = uid()
-        outputs.update((a) => ({ ...a, [id]: { enabled: false, active: true, name: getFreeName(layouts[0].name || translateText("screen_configuration.stage")), color: "#555555", stageOutput: layouts[0].id, ...output } }))
+        outputs.update((a) => ({ ...a, [id]: { enabled: false, active: true, name: getFreeName(layouts[0].name || translateText("screen_configuration.stage")), color: "#555555", stageOutput: layouts[0].id, ...(areScreensBelowApps(a) ? { alwaysOnTop: false } : {}), ...output } }))
     } else {
         const style = Object.values(get(outputs)).find((a) => !a.stageOutput)?.style
         id = addOutput(false, style, false, translateText("screen_configuration.audience"))

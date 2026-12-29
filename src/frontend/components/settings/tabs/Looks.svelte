@@ -11,7 +11,7 @@
     import TemplateSlide from "../../drawer/pages/TemplateSlide.svelte"
     import { openScreenTheme } from "../../themes/openThemes"
     import ScreenThemePreview from "../../themes/ScreenThemePreview.svelte"
-    import { openSettings } from "../openSettings"
+    import { openScreenOptions } from "../openSettings"
     import Icon from "../../helpers/Icon.svelte"
     import T from "../../helpers/T.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
@@ -175,7 +175,7 @@
         {/if}
         {#if screens.length < 2}
             <p class="tip"><T id="looks.one_screen_tip" /></p>
-            <MaterialButton variant="outlined" icon="add" on:click={() => openSettings("display_settings")}><T id="looks.add_screen" /></MaterialButton>
+            <MaterialButton variant="outlined" icon="add" on:click={() => openScreenOptions()}><T id="looks.add_screen" /></MaterialButton>
         {/if}
     </div>
 </div>

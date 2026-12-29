@@ -1,9 +1,10 @@
 <script lang="ts">
+    import { openScreenOptions } from "../../settings/openSettings"
     import { onMount } from "svelte"
     import { OUTPUT } from "../../../../types/Channels"
     import { Main } from "../../../../types/IPC/Main"
     import { requestMain } from "../../../IPC/main"
-    import { activePage, activePopup, currentOutputSettings, outputs, settingsTab } from "../../../stores"
+    import { activePopup, outputs } from "../../../stores"
     import { triggerClickOnEnterSpace } from "../../../utils/clickable"
     import { send } from "../../../utils/request"
     import { clone, keysToID } from "../../helpers/array"
@@ -73,10 +74,8 @@
     }
 
     function openOutput(outputId: string) {
-        currentOutputSettings.set(outputId)
-        settingsTab.set("display_settings")
-        activePage.set("settings")
         activePopup.set(null)
+        openScreenOptions(outputId)
     }
 </script>
 

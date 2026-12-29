@@ -23,7 +23,7 @@ import type { ActiveStage, StageLayouts } from "../types/Stage"
 import type { BibleCategories, Categories, DrawerTabs, EditMode, PlayerVideos, SettingsTabs, SideTools, TopViews } from "../types/Tabs"
 import type { AiSuggestion } from "./../types/ai/Ai"
 import type { AiSettings } from "./../types/ai/AiSettings"
-import type { Outputs, RtmpStatus, StreamStats, SyncedOutputs } from "./../types/Output"
+import type { Outputs, OutputStatsData, RtmpStatus, StreamStats, SyncedOutputs } from "./../types/Output"
 import type { DrawerTabIds } from "./../types/Tabs"
 import type { AudioData } from "./audio/audioPlayer"
 import type { WebsiteAction } from "./components/helpers/websiteControls"
@@ -73,6 +73,7 @@ export const selectedProfile: Writable<string | null> = writable(null)
 export const activeProfile: Writable<string | null> = writable(null)
 export const settingsTab: Writable<SettingsTabs> = writable("general")
 export const settingsWindow: Writable<"settings" | "calendar" | "screens" | "looks" | "advanced" | null> = writable(null) // floats over the current page
+export const screenOptions: Writable<boolean> = writable(false) // Settings > Screens shows the options of each screen
 export const settingsFocused: Writable<boolean> = writable(false) // last clicked in the settings window
 export const projectView: Writable<boolean> = writable(false)
 export const showRecentlyUsedProjects: Writable<boolean> = writable(true)
@@ -146,6 +147,7 @@ export const paintCache: Writable<DrawLine[]> = writable([])
 
 // OUTPUTS
 export const outputDisplay: Writable<boolean> = writable(false)
+export const outputStats: Writable<OutputStatsData | null> = writable(null) // (output window)
 export const outputPart: Writable<OutputPart | null> = writable(null) // (output window)
 export const outputState: Writable<{ id: string; active: boolean | "invisible" }[]> = writable([])
 export const currentOutputSettings: Writable<string | null> = writable(null)

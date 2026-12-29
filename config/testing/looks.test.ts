@@ -110,6 +110,7 @@ test("Each screen shows what the look says", async () => {
     // add a screen
     await openSettings()
     await settingsPage("Screens").click()
+    await settingsWindow().getByRole("button", { name: "Screen Options…" }).click()
     await main.getByText("New screen").click({ modifiers: ["Control"] })
     await main.keyboard.press("Enter") // name
     await delay(500)

@@ -3,7 +3,7 @@ import type { SettingsTabs } from "../../../types/Tabs"
 /** what can be found on each page (language ids, or names that are the same in all languages) */
 const pageContent: { [key in SettingsTabs]?: string[] } = {
     general: ["settings.language", "settings.theme", "app_update.get_latest", "settings.calendar", "service_mode.pin", "service_mode.show_button", "settings.disable_labels", "settings.full_colors", "settings.next_item_on_last_slide", "settings.slide_number_keys", "settings.auto_shortcut_first_letter", "popup.manage_metadata", "popup.manage_dynamic_values", "popup.manage_emitters", "popup.manage_fonts", "popup.manage_icons", "popup.manage_colors"],
-    display_settings: ["settings.output_screen", "settings.always_on_top", "settings.display_mode", "theming.theme", "stage.stage_layout", "NDI®", "Blackmagic", "RTMP"],
+    display_settings: ["screen_settings.launch", "screen_settings.stats", "screen_settings.ignore_background", "screen_settings.keynote", "screen_settings.acceleration", "popup.screen_configuration", "settings.output_screen", "settings.always_on_top", "settings.display_mode", "theming.theme", "stage.stage_layout", "NDI®", "Blackmagic", "RTMP"],
     connection: ["RemoteShow", "StageShow", "ControlShow", "OutputShow", "settings.port"],
     files: ["settings.autosave", "settings.auto_backup", "settings.backup_all", "settings.restore", "settings.data_location", "settings.cloud", "media.media_sync_folder"],
     profiles: ["profile.auto_open_last_used"]

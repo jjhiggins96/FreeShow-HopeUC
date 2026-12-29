@@ -1166,6 +1166,12 @@ export const defaultOutput: Output = {
     screen: null
 }
 
+/** other apps (e.g. a Keynote presentation) can be shown over every screen */
+export function areScreensBelowApps(list: Outputs = get(outputs)) {
+    const windows = Object.values(list).filter((a) => !a.invisible)
+    return !!windows.length && windows.every((a) => a.alwaysOnTop === false)
+}
+
 // WIP history
 export function addOutput(onlyFirst = false, styleId = "", enabled = true, name = "") {
     if (onlyFirst && Object.keys(get(outputs)).length) return ""
@@ -1175,7 +1181,9 @@ export function addOutput(onlyFirst = false, styleId = "", enabled = true, name 
         const id = uid()
         outputId = id
         if (get(themes)[get(theme)]?.colors?.secondary) defaultOutput.color = get(themes)[get(theme)].colors.secondary!
+        const belowApps = areScreensBelowApps(output)
         output[id] = clone(defaultOutput)
+        if (belowApps) output[id].alwaysOnTop = false
         if (styleId) output[id].style = styleId
         if (name) output[id].name = name
 
@@ -1234,6 +1242,7 @@ export function enableStageOutput(options: any = {}) {
             color: "#555555",
             bounds,
             screen: null,
+            ...(areScreensBelowApps(a) ? { alwaysOnTop: false } : {}),
             ...options
         }
 
