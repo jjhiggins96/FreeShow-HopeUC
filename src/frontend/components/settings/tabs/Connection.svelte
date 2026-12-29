@@ -108,6 +108,12 @@
     // Camera
     // Answer / Guess / Poll
 
+    // No new content providers can be connected in this app, so the section is hidden.
+    // One that is already connected still shows below, so it can be disconnected.
+    // To offer one again, add it here, e.g. { id: "planningcenter", name: "Planning Center" }
+    // (the others are "churchApps", "amazinglife" (APlay) and "onstage"), and to settingsSearch.ts.
+    const offeredProviders: { id: ContentProviderId; name: string }[] = []
+
     $: cloudOnly = { churchApps: !!$special.churchAppsCloudOnly }
     function contentProviderConnect(providerId: ContentProviderId) {
         if (!$providerConnections[providerId] || cloudOnly[providerId]) {
@@ -286,31 +292,17 @@
 
 {#if !$providerConnections.planningcenter && (!$providerConnections.churchApps || cloudOnly.churchApps) && !$providerConnections.amazinglife && !$providerConnections.onstage}
     <!-- No provider connected - show connection options -->
-    <Title label="settings.content_provider" icon="list" />
+    {#if offeredProviders.length}
+        <Title label="settings.content_provider" icon="list" />
 
-    <InputRow>
-        <MaterialButton on:click={() => contentProviderConnect("planningcenter")} style="flex: 1;" icon="login">
-            <T id="settings.connect_to" replace={["Planning Center"]} />
-        </MaterialButton>
-    </InputRow>
-
-    <InputRow>
-        <MaterialButton on:click={() => contentProviderConnect("churchApps")} style="flex: 1;" icon="login">
-            <T id="settings.connect_to" replace={["ChurchApps"]} />
-        </MaterialButton>
-    </InputRow>
-
-    <InputRow>
-        <MaterialButton on:click={() => contentProviderConnect("amazinglife")} style="flex: 1;" icon="login">
-            <T id="settings.connect_to" replace={["APlay"]} />
-        </MaterialButton>
-    </InputRow>
-
-    <InputRow>
-        <MaterialButton on:click={() => contentProviderConnect("onstage")} style="flex: 1;" icon="login">
-            <T id="settings.connect_to" replace={["OnStage"]} />
-        </MaterialButton>
-    </InputRow>
+        {#each offeredProviders as provider}
+            <InputRow>
+                <MaterialButton on:click={() => contentProviderConnect(provider.id)} style="flex: 1;" icon="login">
+                    <T id="settings.connect_to" replace={[provider.name]} />
+                </MaterialButton>
+            </InputRow>
+        {/each}
+    {/if}
 {:else if $providerConnections.planningcenter}
     <!-- Planning Center connected -->
     <Title label="Content Provider: Planning Center" icon="list" />

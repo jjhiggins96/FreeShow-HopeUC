@@ -78,6 +78,70 @@ test("Lists the settings pages", async () => {
     await screenshot("screens")
 })
 
+test("Opens in the middle of the app", async () => {
+    const box = (await settingsWindow().boundingBox())!
+    // the area below the top bar
+    const layer = (await settingsWindow().locator("..").boundingBox())!
+    expect(Math.abs(box.x + box.width / 2 - (layer.x + layer.width / 2))).toBeLessThan(2)
+    expect(Math.abs(box.y + box.height / 2 - (layer.y + layer.height / 2))).toBeLessThan(2)
+})
+
+test("Each page starts at the top", async () => {
+    const scrollTop = () =>
+        settingsWindow()
+            .locator(".scroll")
+            .first()
+            .evaluate((a) => a.scrollTop)
+    await tab("General").click()
+    await settingsWindow()
+        .locator(".scroll")
+        .first()
+        .evaluate((a) => a.scrollTo(0, a.scrollHeight))
+    expect(await scrollTop()).toBeGreaterThan(50)
+    await tab("Storage").click()
+    await expect(main.locator("h2", { hasText: "Storage" })).toBeVisible()
+    expect(await scrollTop()).toBe(0)
+    await tab("General").click()
+    expect(await scrollTop()).toBe(0)
+
+    // and when opened again
+    await settingsWindow()
+        .locator(".scroll")
+        .first()
+        .evaluate((a) => a.scrollTo(0, a.scrollHeight))
+    await main.keyboard.press("Escape")
+    await expect(settingsWindow()).toHaveCount(0)
+    await openSettings()
+    expect(await scrollTop()).toBe(0)
+    await screenshot("opened")
+})
+
+test("The volunteer mode padlock can be hidden, and the way out always shows", async () => {
+    const padlock = main.locator(".top button[data-title*='simple presenting screen']")
+    const toggle = settingsWindow().locator("[role=switch]", { hasText: "Show the volunteer mode padlock" })
+    await tab("General").click()
+    await expect(padlock).toBeVisible()
+
+    await toggle.click()
+    await expect(padlock).toHaveCount(0)
+    await toggle.scrollIntoViewIfNeeded()
+    await screenshot("padlock_hidden")
+
+    // turned on in the advanced settings: the exit button still shows
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.getURL().includes("index.html") && w.webContents.send("MAIN", { channel: "MENU", data: "advanced" })))
+    await settingsWindow().locator("[role=switch]", { hasText: "Volunteer mode" }).click()
+    const exit = main.locator(".top button", { hasText: "Exit service mode" })
+    await expect(exit).toBeVisible()
+    await exit.click()
+    await expect(exit).toHaveCount(0)
+    await expect(padlock).toHaveCount(0)
+
+    await openSettings()
+    await tab("General").click()
+    await toggle.click()
+    await expect(padlock).toBeVisible()
+})
+
 test("Finds a page by what is on it", async () => {
     const search = settingsWindow().getByPlaceholder("Search")
     await search.fill("backup")
@@ -88,6 +152,14 @@ test("Finds a page by what is on it", async () => {
     await screenshot("search")
     await search.fill("")
     await expect(main.locator(".settingsTabs > button#button")).toHaveCount(6)
+})
+
+test("Has no content provider to connect", async () => {
+    await tab("Connection").click()
+    await expect(settingsWindow().getByText("OBS Studio", { exact: true })).toBeVisible()
+    await expect(main.getByText("Content provider")).toHaveCount(0)
+    for (const name of ["Planning Center", "ChurchApps", "APlay", "OnStage"]) await expect(settingsWindow().getByText(name)).toHaveCount(0)
+    await screenshot("connection")
 })
 
 test("The window can be moved, resized, and closed", async () => {
@@ -197,4 +269,39 @@ test("Keeps the theme, and turns Smart off, after a restart", async () => {
     await expect(themeDropdown()).toContainText("Blue")
     await expect(main.locator(".speech-widget")).toHaveCount(0)
     await screenshot("restarted")
+})
+
+test("A connected content provider can still be disconnected", async () => {
+    await quit()
+
+    // connected before the content providers were hidden (not synced on startup, as the account is not real)
+    const edit = (name: string, change: (data: any) => void) => {
+        const filePath = path.join(storeFolder, name + ".json")
+        const data = fs.existsSync(filePath) ? JSON.parse(fs.readFileSync(filePath, "utf8")) : {}
+        change(data)
+        fs.writeFileSync(filePath, JSON.stringify(data))
+    }
+    const access = { access_token: "test", refresh_token: "test", created_at: Math.floor(Date.now() / 1000), expires_in: 7200, scope: "services" }
+    edit("ACCESS", (a) => (a.contentProviders = { planningcenter: { services: access } }))
+    edit("settings", (a) => (a.contentProviderData = { planningcenter: { autoSync: false } }))
+
+    await launch()
+    await main.locator(".top").first().waitFor({ timeout: 30_000 })
+    await openSettings()
+    await tab("Connection").click()
+    await expect(settingsWindow().getByText("Content Provider: Planning Center")).toBeVisible()
+    await screenshot("connected_provider")
+    await settingsWindow().getByText("Disconnect from Planning Center").click()
+    await expect(settingsWindow().getByText("Planning Center")).toHaveCount(0)
+    await expect(settingsWindow().getByText("OBS Studio", { exact: true })).toBeVisible()
+
+    // still gone after a restart
+    await quit()
+    await launch()
+    await main.locator(".top").first().waitFor({ timeout: 30_000 })
+    await openSettings()
+    await tab("Connection").click()
+    await expect(settingsWindow().getByText("OBS Studio", { exact: true })).toBeVisible()
+    await delay(1_000)
+    await expect(settingsWindow().getByText("Planning Center")).toHaveCount(0)
 })

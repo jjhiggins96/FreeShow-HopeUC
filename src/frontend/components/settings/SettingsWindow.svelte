@@ -7,8 +7,7 @@
 
 <script lang="ts">
     import { onDestroy } from "svelte"
-    import { dictionary, resized, settingsFocused, settingsWindow } from "../../stores"
-    import { DEFAULT_WIDTH } from "../../utils/common"
+    import { dictionary, settingsFocused, settingsWindow } from "../../stores"
     import { startResizing, stopResizing } from "../../utils/cursor"
     import { translateText } from "../../utils/language"
     import Icon from "../helpers/Icon.svelte"
@@ -20,7 +19,7 @@
     import SettingsCalendar from "./SettingsCalendar.svelte"
     import SettingsTabs from "./SettingsTabs.svelte"
     import Looks from "./tabs/Looks.svelte"
-    import { DEFAULT_SIZE, fitArea, type Area } from "./settingsWindow"
+    import { centerArea, fitArea, type Area } from "./settingsWindow"
 
     // Floats over the current page, so the slides & previews can be seen and used at the same time
 
@@ -31,16 +30,9 @@
     let layerHeight = 0
     $: layer = { width: layerWidth, height: layerHeight }
 
-    $: if (!$settingsArea && layerWidth && layerHeight) settingsArea.set(defaultArea())
+    $: if (!$settingsArea && layerWidth && layerHeight) settingsArea.set(centerArea(layer))
     // keep it visible when the app window is made smaller
     $: area = $settingsArea ? fitArea($settingsArea, layer) : null
-
-    /** beside the previews, below the first slides */
-    function defaultArea(): Area {
-        const right = layerWidth - ($resized.rightPanel || DEFAULT_WIDTH) - 10
-        const height = Math.min(DEFAULT_SIZE.height, layerHeight * 0.68)
-        return { x: Math.max(10, right - DEFAULT_SIZE.width), y: layerHeight - height - 10, width: Math.min(DEFAULT_SIZE.width, right - 10), height }
-    }
 
     // MOVE / RESIZE
 

@@ -25,7 +25,13 @@
     $: tabId = $settingsTab
 
     let scrolled = false
-    $: if (tabId === null) scrolled = false
+    let scrollElem: HTMLElement | undefined
+    // each page starts at the top
+    $: if (tabId) scrollToTop()
+    function scrollToTop() {
+        scrolled = false
+        scrollElem?.scrollTo(0, 0)
+    }
     function scroll(e) {
         scrolled = e.target.scrollTop > 0
     }
@@ -66,7 +72,7 @@
         </div>
     </div>
 
-    <div class="scroll" style={tabId === "audio" && !showGlobalAudioOptions ? "--padding: 20px;" : ""} on:scroll={scroll}>
+    <div class="scroll" bind:this={scrollElem} style={tabId === "audio" && !showGlobalAudioOptions ? "--padding: 20px;" : ""} on:scroll={scroll}>
         {#if tabId === "general"}
             <General />
         {:else if tabId === "display_settings"}
