@@ -1326,7 +1326,8 @@
         "effect": "Effect",
         "slide_text": "Slide text",
         "slide_notes": "Slide notes",
-        "current_output": "Output window"
+        "current_output": "Output window",
+        "chat": "Stage message"
     },
     "borders": {
         "solid": "Solid",
@@ -1961,12 +1962,12 @@
         "turn_off_unused": "Turn off if unused"
     },
     "chat": {
-        "chat": "Chat",
+        "chat": "Stage message",
         "send": "Send",
         "ask": "Ask anything...",
         "type_message": "Type a message...",
-        "open": "Stage chat",
-        "clear": "Clear the chat, also on the stage screens"
+        "open": "Stage message",
+        "clear": "Clear the messages, also on the stage screens"
     },
     "ai": {
         "hint": "Listens to your microphone, transcribes speech to text, and suggests relevant actions based on what is heard. Can also be linked to LLM models for better understanding and context.",

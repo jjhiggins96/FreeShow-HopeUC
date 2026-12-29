@@ -515,7 +515,7 @@
                         <Textbox item={stageItemToItem(item)} stageItem={item} ref={{ type: "stage", id }} fontSize={hasLineFontSize ? 0 : fontSize} stageAutoSize={isAutoSized} isStage />
                     {/if}
                 {:else if item.type === "chat"}
-                    <Chat showPlaceholder={edit || disableStagePreview} />
+                    <Chat {item} {id} {fontSize} {isAutoSized} showPlaceholder={edit || disableStagePreview} />
                 {:else if item.type}
                     {#if newItem}
                         <SlideItems item={stageItemToItem(newItem)} ref={{ type: "stage", id }} fontSize={autoSize} {preview} outputId={stageOutputId} isStage />
