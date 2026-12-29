@@ -161,7 +161,7 @@ test("Themes can be made, edited, renamed and deleted", async () => {
     await expect(themeInMenu("Christmas")).toBeVisible()
 
     await themeInMenu("Christmas").hover()
-    await themeInMenu("Christmas").locator(".editButton button").click()
+    await themeInMenu("Christmas").locator(".editButton").click()
     await expect(menu()).toHaveCount(0)
     await expect(main.locator(".editArea")).toBeVisible()
 
@@ -404,7 +404,28 @@ test("A theme has several slides, made in the theme editor", async () => {
     await themeInMenu("Header").locator(".slideCount").click()
     const themeSlides = menu().getByTestId("theme_menu_slides").locator(".theme")
     await expect(themeSlides).toHaveCount(5)
+    await themeSlides.filter({ hasText: "Quote" }).hover()
     await screenshot("menu-slides")
+
+    // edit one of the slides
+    await themeSlides.filter({ hasText: "Quote" }).locator(".editButton").click()
+    await expect(menu()).toHaveCount(0)
+    await expect(slide("Quote")).toHaveAttribute("aria-current", "true")
+    await topTab("Show").click()
+    await topTab("Themes").click()
+
+    // recently used themes have the button as well
+    const recent = menu().getByTestId("recent_themes").locator(".theme").first()
+    await expect(recent.locator(".editButton")).toHaveCSS("opacity", "0")
+    await recent.hover()
+    await expect(recent.locator(".editButton")).toHaveCSS("opacity", "1")
+    await screenshot("menu-edit-button")
+    await recent.locator(".editButton").click()
+    await expect(menu()).toHaveCount(0)
+    await expect(editor.locator("option:checked")).toHaveText("Big")
+    await topTab("Show").click()
+    await topTab("Themes").click()
+    await themeInMenu("Header").locator(".slideCount").click()
     await themeSlides.filter({ hasText: "Main point" }).locator(".card").click()
     await expect(menu()).toHaveCount(0)
     await screenshot("song-main-point")
