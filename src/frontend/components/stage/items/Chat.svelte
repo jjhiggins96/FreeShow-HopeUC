@@ -1,34 +1,30 @@
 <script lang="ts">
+    import type { StageItem } from "../../../../types/Stage"
     import { currentWindow } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import { chatMessages } from "../../chat/chat"
     import Icon from "../../helpers/Icon.svelte"
+    import Textbox from "../../slide/Textbox.svelte"
+    import { stageItemToItem } from "../stage"
 
-    // The stage chat on a screen connected to this computer. It can only be read, messages are typed in the main window.
+    // The stage message on a screen connected to this computer: the last message typed in the main window, as normal text.
+    // Messages from the stage are only for the operator.
     // The browser version is in server/stage/items/Chat.svelte
 
-    /** show what this item is while there are no messages */
+    export let item: StageItem
+    export let id: string
+    export let fontSize = 100
+    export let isAutoSized = true
+    /** show what this item is while there is no message */
     export let showPlaceholder = false
 
-    // more than this will never fit
-    const MAX_MESSAGES = 20
-
-    $: messages = $chatMessages.slice(-MAX_MESSAGES)
-
-    function formatTime(timestamp: number) {
-        return new Date(timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-    }
+    $: message = $chatMessages.filter((msg) => msg.direction === "outgoing").at(-1)
+    $: textItem = { ...item, type: "text", textFit: item.textFit || "growToFit", lines: [{ align: item.alignX ? `text-align: ${item.alignX};` : "", text: [{ style: "", value: message?.text || "" }] }] } as StageItem
 </script>
 
-{#if messages.length}
-    <!-- the newest message is always at the bottom, and the oldest ones are cut off at the top -->
-    <div class="chat" data-testid="stage_chat">
-        {#each messages as msg (msg.id)}
-            <div class="message" class:fromStage={msg.direction === "incoming"}>
-                <div class="meta">{msg.sender} {formatTime(msg.timestamp)}</div>
-                <div class="text">{msg.text}</div>
-            </div>
-        {/each}
+{#if message}
+    <div class="message" data-testid="stage_chat">
+        <Textbox item={stageItemToItem(textItem)} stageItem={textItem} ref={{ type: "stage", id }} {fontSize} stageAutoSize={isAutoSized} isStage />
     </div>
 {:else if showPlaceholder && !$currentWindow}
     <div class="placeholder">
@@ -38,48 +34,9 @@
 {/if}
 
 <style>
-    .chat {
+    .message {
         width: 100%;
         height: 100%;
-        overflow: hidden;
-
-        display: flex;
-        flex-direction: column;
-        justify-content: flex-end;
-        gap: 16px;
-
-        /* pixels on the stage layout, which is normally 1920x1080 */
-        font-size: 56px;
-        line-height: 1.2;
-        text-align: start;
-        text-shadow: none;
-    }
-
-    .message {
-        flex-shrink: 0;
-        align-self: flex-start;
-        max-width: 90%;
-        box-sizing: border-box;
-        padding: 12px 24px;
-
-        color: white;
-        background-color: rgb(255 255 255 / 0.15);
-        border-radius: 20px;
-    }
-    .message.fromStage {
-        align-self: flex-end;
-        background-color: rgb(255 255 255 / 0.05);
-        border: 2px solid rgb(255 255 255 / 0.3);
-    }
-
-    .meta {
-        font-size: 0.45em;
-        opacity: 0.7;
-    }
-
-    .text {
-        white-space: pre-wrap;
-        overflow-wrap: anywhere;
     }
 
     .placeholder {

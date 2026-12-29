@@ -74,8 +74,12 @@ test("Messages typed on the Mac show in the chat item on a stage screen", async 
     await main.getByText("New layout").first().click()
     await main.locator(".addButton, .addButton button").first().click()
     await main.locator(".addMenu").getByText("More", { exact: true }).hover()
-    await main.locator(".addMenu.submenu").getByText("Chat", { exact: true }).click()
+    await main.locator(".addMenu.submenu").getByText("Stage message", { exact: true }).click()
     await expect(main.locator(".stage_item .placeholder").first()).toBeVisible()
+    // it has the same style options as other text
+    await expect(main.locator(".stageTools")).toContainText("Stage message")
+    await main.locator(".stageTools").getByText("Font", { exact: true }).click()
+    await main.locator('.stageTools button[data-title*="Bold"]').click()
     await screenshot("layout")
     await main.locator(".top").getByText("Show", { exact: true }).click()
 
@@ -101,13 +105,21 @@ test("Messages typed on the Mac show in the chat item on a stage screen", async 
         await chat().locator("input").press("Enter")
     }
 
-    // the newest message is always fully visible
-    const newest = stage.getByTestId("stage_chat").locator(".message").last()
-    await expect(newest).toContainText("Wrap it up")
-    const box = (await stage.getByTestId("stage_chat").boundingBox())!
-    const newestBox = (await newest.boundingBox())!
-    expect(newestBox.y).toBeGreaterThanOrEqual(box.y)
-    expect(newestBox.y + newestBox.height).toBeLessThanOrEqual(box.y + box.height + 1)
+    // only the newest message, as normal text that fits inside the item
+    const message = stage.getByTestId("stage_chat")
+    await expect(message).toHaveText("Wrap it up")
+    await expect(message.locator(".textContainer").first()).toHaveCSS("font-weight", "700")
+    await screenshot("stage_short", stage)
+    await chat().locator("input").fill("Skip the last chorus and go straight to the bridge, then end on the tag")
+    await chat().locator("input").press("Enter")
+    await expect(message).toContainText("end on the tag")
+    await expect
+        .poll(async () => {
+            const box = (await message.boundingBox())!
+            const text = (await message.locator(".lines").boundingBox())!
+            return text.height > box.height * 0.3 && text.y >= box.y - 1 && text.y + text.height <= box.y + box.height + 1 && text.width <= box.width + 1
+        })
+        .toBe(true)
     await screenshot("chat_open")
     await screenshot("stage_screen", stage)
 })
@@ -124,7 +136,7 @@ test("A screen that's opened later gets the messages", async () => {
                     .catch(() => ""),
             { timeout: 20_000 }
         )
-        .toContain("Wrap it up")
+        .toContain("end on the tag")
 })
 
 test("Messages from the stage are counted, and clearing removes everything from the stage screen", async () => {
@@ -139,7 +151,9 @@ test("Messages from the stage are counted, and clearing removes everything from 
     })
     await expect(main.locator("#chat_button .unread")).toHaveText("1")
     await expect(main.locator(".chat-toast")).toContainText("Need more monitor")
-    await expect(stage.getByTestId("stage_chat")).toContainText("Need more monitor")
+    // replies are only for the operator
+    await expect(stage.getByTestId("stage_chat")).toContainText("end on the tag")
+    await expect(stage.getByTestId("stage_chat")).not.toContainText("Need more monitor")
     await screenshot("incoming")
 
     // also available to volunteers
@@ -150,7 +164,7 @@ test("Messages from the stage are counted, and clearing removes everything from 
     await expect(chat()).toContainText("Need more monitor")
     await screenshot("service_mode")
 
-    await chat().locator('button[data-title*="Clear the chat"]').click()
+    await chat().locator('button[data-title*="Clear the messages"]').click()
     await expect(stage.getByTestId("stage_chat")).toHaveCount(0)
     await expect(chat()).not.toContainText("Need more monitor")
 })

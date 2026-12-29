@@ -213,25 +213,17 @@
         align-items: flex-end;
     }
 
+    /* normal text, no bubbles */
     .msg {
-        padding: 10px 14px;
-        border-radius: 12px;
         display: flex;
         flex-direction: column;
         gap: 4px;
         line-height: 1.4;
     }
 
-    .msg.incoming {
-        background-color: var(--primary, #292c36);
-        border: 1px solid var(--primary-lighter, #363945);
-        border-bottom-left-radius: 4px;
-    }
-
     .msg.outgoing {
-        background-color: var(--secondary-opacity, rgb(240 0 140 / 0.25));
-        border: 1px solid var(--secondary, #f0008c);
-        border-bottom-right-radius: 4px;
+        text-align: right;
+        opacity: 0.7;
     }
 
     .meta {
@@ -358,11 +350,6 @@
 
         .msg-group {
             max-width: 90%;
-        }
-
-        .msg {
-            padding: 8px 11px;
-            border-radius: 10px;
         }
 
         .input-row {
