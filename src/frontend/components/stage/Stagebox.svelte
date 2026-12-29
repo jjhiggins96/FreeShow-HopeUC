@@ -27,6 +27,7 @@
     import Variable from "../slide/views/Variable.svelte"
     import Clock from "../system/Clock.svelte"
     import Movebox from "../system/Movebox.svelte"
+    import Chat from "./items/Chat.svelte"
     import SlideNotes from "./items/SlideNotes.svelte"
     import SlideText from "./items/SlideText.svelte"
     import { getCustomStageLabel, getSlideTextItems, stageItemToItem, updateStageShow } from "./stage"
@@ -514,10 +515,7 @@
                         <Textbox item={stageItemToItem(item)} stageItem={item} ref={{ type: "stage", id }} fontSize={hasLineFontSize ? 0 : fontSize} stageAutoSize={isAutoSized} isStage />
                     {/if}
                 {:else if item.type === "chat"}
-                    <div style="display: flex;align-items: center;justify-content: center;gap: 8px;width: 100%;height: 100%;opacity: 0.7;font-size: 40px;text-shadow: none;">
-                        <Icon id="message" size={2.2} white />
-                        <span>StageShow {translateText("chat.chat")}</span>
-                    </div>
+                    <Chat showPlaceholder={edit || disableStagePreview} />
                 {:else if item.type}
                     {#if newItem}
                         <SlideItems item={stageItemToItem(newItem)} ref={{ type: "stage", id }} fontSize={autoSize} {preview} outputId={stageOutputId} isStage />
