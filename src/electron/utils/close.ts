@@ -17,7 +17,17 @@ export function callClose(e: Electron.Event) {
     if (dialogClose) return
     e.preventDefault()
 
+    // the question has to be seen, also when quitting from the Dock
+    if (mainWindow?.isMinimized()) mainWindow.restore()
+    mainWindow?.show()
+
     sendMain(Main.CLOSE, false)
+}
+
+/** Quitting closes every window at once, so without this the screens would be gone before the question is answered */
+export function callQuit(e: Electron.Event) {
+    if (isExiting || !mainWindow || mainWindow.isDestroyed()) return
+    callClose(e)
 }
 
 let beforeClose: (() => Promise<boolean>) | null = null

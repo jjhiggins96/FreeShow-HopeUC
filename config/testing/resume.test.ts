@@ -59,6 +59,7 @@ test("another version opens with the same slide live", async () => {
         await main.getByText("Quick Lyrics").click()
         await main.getByPlaceholder("[Verse]").fill(`[Verse]\n${name} verse\n\n[Chorus]\n${name} chorus`)
         await main.getByTestId("create.show.popup.new.show").click()
+        await expect(main.locator(".popup")).toHaveCount(0) // it fades out, and would catch the next click
         await expect(main.locator(".grid > .main")).toHaveCount(2)
     }
 

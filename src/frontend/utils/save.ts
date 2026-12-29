@@ -47,7 +47,6 @@ import {
     effects,
     effectsLibrary,
     emitters,
-    errorHasOccurred,
     events,
     folders,
     formatNewShow,
@@ -59,6 +58,7 @@ import {
     interactions,
     labelsDisabled,
     language,
+    loaded,
     lockedOverlays,
     maxConnections,
     media,
@@ -74,6 +74,7 @@ import {
     overlays,
     playerTags,
     playerVideos,
+    popupData,
     ports,
     profiles,
     projectTemplates,
@@ -120,6 +121,7 @@ import { isSyncing, socketDisconnect, syncWithCloud } from "./cloudSync"
 import { newToast, setStatus, startAutosave } from "./common"
 import { syncDrive } from "./drive"
 import { saveForResume } from "./resume"
+import { disablePopupClose } from "./shortcuts"
 import { autoDisableRemoteController, stopRemoteController } from "./remoteController"
 
 let savePromise: Promise<void> | null = null
@@ -365,11 +367,21 @@ export async function saveComplete({ closeWhenFinished, customTriggers }: { clos
 }
 
 export function initializeClosing(skipPopup = false) {
-    // don't save automatically if an error has happened in case it breaks something
-    if (!skipPopup && (get(special).showClosePopup || get(errorHasOccurred))) activePopup.set("unsaved")
+    // already closing, or still setting up the app
+    const popup = get(activePopup)
+    const isClosing = popup === "alert" && get(alertMessage) === "actions.closing"
+    const canAsk = get(loaded) && !isClosing && !disablePopupClose.includes(popup || "")
+
+    if (!skipPopup && canAsk) {
+        popupData.set({})
+        activePopup.set("unsaved")
+    } else saveAndQuit(skipPopup)
+}
+
+export function saveAndQuit(alwaysSave = false) {
     // "saved" does not count for all minor changes, but should be fine
     // before switching to another version, everything is saved to be sure
-    else if (!skipPopup && get(saved) && get(statusIndicator) !== "saving") saveComplete({ closeWhenFinished: true })
+    if (!alwaysSave && get(saved) && get(statusIndicator) !== "saving") saveComplete({ closeWhenFinished: true })
     else save(true)
 }
 
