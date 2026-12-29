@@ -2,7 +2,7 @@
     import { onMount } from "svelte"
     import { Main } from "../../../../types/IPC/Main"
     import { requestMain, sendMain } from "../../../IPC/main"
-    import { activePopup, alertMessage, special } from "../../../stores"
+    import { activePopup, alertMessage } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import T from "../../helpers/T.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
@@ -25,15 +25,6 @@
             graphicsDeviceSupported = (devices || []).length > 0
         })
     })
-
-    function updateSpecial(value, key) {
-        special.update((a) => {
-            if (!value) delete a[key]
-            else a[key] = value
-
-            return a
-        })
-    }
 
     // auto error reporting
     let autoErrorReporting = true
@@ -71,8 +62,6 @@
 <MaterialButton variant="outlined" style="width: 100%;margin-bottom: 20px;" icon="graph" on:click={() => activePopup.set("performance")}>
     <T id="popup.performance" />
 </MaterialButton>
-
-<MaterialToggleSwitch label="settings.popup_before_close" checked={$special.showClosePopup || false} defaultValue={false} on:change={(e) => updateSpecial(e.detail, "showClosePopup")} />
 
 <MaterialToggleSwitch label="settings.auto_error_reporting" checked={autoErrorReporting} defaultValue={true} on:change={toggleAutoErrorReporting} />
 

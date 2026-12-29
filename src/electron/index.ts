@@ -13,7 +13,7 @@ import { receiveMain, sendMain } from "./IPC/main"
 import { autoErrorReport } from "./IPC/responsesMain"
 import { RenderGroups } from "./output/helpers/RenderGroups"
 import { OutputHelper } from "./output/OutputHelper"
-import { callClose, exitApp, saveAndClose } from "./utils/close"
+import { callClose, callQuit, exitApp, saveAndClose } from "./utils/close"
 import { applyCommandLineSwitches } from "./utils/commandLineSwitches"
 import { applyGraphicsDeviceSelection, scheduleGpuHealthCheck } from "./utils/gpu"
 import { isDraggableAreaVisible, isWithinDisplayBounds, mainWindowInitialize, openDevTools, parseCommandLineArgs } from "./utils/init"
@@ -417,6 +417,8 @@ function updateGlobalMenu() {
 }
 
 // ----- GLOBAL LISTENERS -----
+
+app.on("before-quit", callQuit)
 
 // quit app when all windows have been closed
 app.on("window-all-closed", () => {
