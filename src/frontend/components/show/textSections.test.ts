@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { getGroupReplacement, joinGroupsWithText, markSlideGaps } from "./textSections"
+import { getGroupReplacement, removeExtraLines, markSlideGaps } from "./textSections"
 
 /** "|" is the text cursor */
 function addGroup(textWithCaret: string, name = "Chorus") {
@@ -14,20 +14,28 @@ describe("markSlideGaps", () => {
     it("marks each place where a new slide starts, and nothing else", () => {
         expect(markSlideGaps("[Verse]\na\nb\n\nc\n\n[Chorus]\nd", "#")).toBe("[Verse]\na\nb\n#\nc\n#\n[Chorus]\nd")
         expect(markSlideGaps("a\nb", "#")).toBe("a\nb")
-        expect(markSlideGaps("a\n\n\nb", "#")).toBe("a\n#\n\nb")
+        expect(markSlideGaps("a\n\n\n\nb", "#")).toBe("a\n#\n\n#\nb")
+    })
+
+    it("stays below a new line at the end of a slide", () => {
+        expect(markSlideGaps("a\n\n\nb", "#", 2)).toBe("a\n\n#\nb")
+        expect(markSlideGaps("a\n\n\nb", "#")).toBe("a\n\n#\nb")
+        // text on the second line would belong to the slide below
+        expect(markSlideGaps("a\n\n\nb", "#", 3)).toBe("a\n#\n\nb")
+        expect(removeExtraLines("a\n\n\nb")).toBe("a\n\nb")
     })
 })
 
 describe("empty lines below a group", () => {
     it("are not a new slide", () => {
         expect(markSlideGaps("a\n\n[Chorus 1]\n\n\nb\n\nc", "#")).toBe("a\n#\n[Chorus 1]\n\n\nb\n#\nc")
-        expect(joinGroupsWithText("a\n\n[Chorus 1]\n\n\nb\n\nc")).toBe("a\n\n[Chorus 1]\nb\n\nc")
-        expect(joinGroupsWithText("[Verse]\n\na")).toBe("[Verse]\na")
-        expect(joinGroupsWithText("a\n\n\n[Chorus]\nb")).toBe("a\n\n[Chorus]\nb")
+        expect(removeExtraLines("a\n\n[Chorus 1]\n\n\nb\n\nc")).toBe("a\n\n[Chorus 1]\nb\n\nc")
+        expect(removeExtraLines("[Verse]\n\na")).toBe("[Verse]\na")
+        expect(removeExtraLines("a\n\n\n[Chorus]\nb")).toBe("a\n\n[Chorus]\nb")
     })
 
     it("keep empty groups, empty slides, chords and textboxes", () => {
-        for (const text of ["[Break]\n\n[Chorus]\na", "[Verse]\n \n\na", "[Verse]\na\n[G]\n\nb", "[#1]\n\na", "a\n\n\nb"]) expect(joinGroupsWithText(text)).toBe(text)
+        for (const text of ["[Break]\n\n[Chorus]\na", "[Verse]\n \n\na", "[Verse]\na\n[G]\n\nb", "[#1]\n\na", "a\n\n\n\nb"]) expect(removeExtraLines(text)).toBe(text)
         expect(markSlideGaps("[Break]\n\n[Chorus]\na", "#")).toBe("[Break]\n#\n[Chorus]\na")
     })
 
@@ -51,6 +59,10 @@ describe("getGroupReplacement", () => {
     it("changes the group of a section that has one", () => {
         expect(addGroup("[Verse]\na|\n\nb")).toBe("[Chorus]\na|\n\nb")
         expect(addGroup("[Ve|rse]\na")).toBe("[Chorus]|\na")
+    })
+
+    it("starts a new section on a new line at the end of a slide", () => {
+        expect(addGroup("a\n|\n\nb")).toBe("a\n\n[Chorus]\n|\n\nb")
     })
 
     it("starts a new section at the end", () => {

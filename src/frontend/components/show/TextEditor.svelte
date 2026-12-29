@@ -13,7 +13,7 @@
     import MaterialZoom from "../inputs/MaterialZoom.svelte"
     import { formatText } from "./formatTextEditor"
     import { getPlainEditorText } from "./getTextEditor"
-    import { joinGroupsWithText } from "./textSections"
+    import { removeExtraLines } from "./textSections"
     import HighlightedNotes from "./tools/HighlightedNotes.svelte"
     import TextGroups from "./tools/TextGroups.svelte"
 
@@ -51,7 +51,7 @@
         text = e.detail
         await tick()
 
-        text = joinGroupsWithText(e.detail)
+        text = removeExtraLines(e.detail)
         formatText(text, "", itemIndex)
     }
 

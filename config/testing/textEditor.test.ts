@@ -183,3 +183,34 @@ test("New lines below a group keep the text underneath it", async () => {
     await expect(main.locator(".grid > .main").nth(1)).toContainText("second line")
     await expect(main.locator(".grid > .main").nth(1)).toContainText("Bridge")
 })
+
+test("The line stays below a new line at the end of a slide", async () => {
+    await main.locator(".top").getByText("Edit", { exact: true }).click()
+    await expect(editor()).toHaveValue(/\[Chorus\]\nthird line\nfourth line\n\n\[Tag\]/)
+    await delay(1_000)
+
+    /** the number of the empty line that has the slide line, counted from the top of the text */
+    const gapLines = () =>
+        gaps().evaluateAll((elems) =>
+            elems.map((elem) => {
+                const range = document.createRange()
+                range.setStart(elem.parentElement!, 0)
+                range.setEndBefore(elem)
+                return range.toString().trimStart().split("\n").length
+            })
+        )
+    const before = await gapLines()
+
+    await placeCursor("fourth line")
+    await main.keyboard.press("Enter")
+    const lineOfCursor = await editor().evaluate((elem: HTMLTextAreaElement) => elem.value.slice(0, elem.selectionStart).split("\n").length)
+    // one line further down, right below the text cursor
+    await expect.poll(async () => (await gapLines())[2]).toBe(before[2] + 1)
+    expect((await gapLines())[2]).toBe(lineOfCursor + 1)
+    await screenshot("line-below")
+
+    await main.keyboard.type("typed line")
+    await expect(gaps()).toHaveCount(4)
+    await editor().blur()
+    await expect(editor()).toHaveValue(/\[Chorus\]\nthird line\nfourth line\ntyped line\n\n\[Tag\]/)
+})

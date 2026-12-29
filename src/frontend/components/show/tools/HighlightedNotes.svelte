@@ -18,6 +18,11 @@
     let backdropEl: HTMLDivElement
     let textareaEl: HTMLTextAreaElement
 
+    let caretPosition = -1
+    function updateCaret() {
+        caretPosition = focused && textareaEl ? textareaEl.selectionStart : -1
+    }
+
     function syncScroll() {
         if (backdropEl && textareaEl) {
             backdropEl.scrollTop = textareaEl.scrollTop
@@ -28,12 +33,18 @@
     afterUpdate(syncScroll)
 
     function input() {
+        updateCaret()
         syncScroll()
         if (timeout) return
         timeout = setTimeout(() => {
             dispatch("edit", value)
             timeout = null
         }, 100)
+    }
+
+    function setFocused(isFocused: boolean) {
+        focused = isFocused
+        updateCaret()
     }
 
     function change() {
@@ -59,13 +70,13 @@
         syncScroll()
     }
 
-    $: highlightedText = getHighlighted(value, $groups)
+    $: highlightedText = getHighlighted(value, $groups, caretPosition)
 
     // private character, replaced with a line after the text is escaped
     const GAP_MARKER = "\uE000"
-    function getHighlighted(val: string, currentGroups: any) {
+    function getHighlighted(val: string, currentGroups: any, caret: number) {
         if (!val) return ""
-        let escaped = markSlideGaps(val.replace(/\r\n?/g, "\n"), GAP_MARKER).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        let escaped = markSlideGaps(val.replace(/\r\n?/g, "\n"), GAP_MARKER, caret).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
 
         // Highlight brackets [] and curly braces {} with faded brackets and colored inner text
         escaped = escaped.replace(/(\[|\{)([^\]\}]*)(\]|\})/g, (_match, openSymbol, innerText, closeSymbol) => {
@@ -86,13 +97,15 @@
     }
 </script>
 
+<svelte:document on:selectionchange={updateCaret} />
+
 <div class="paper">
     <div class="backdrop" bind:this={backdropEl}>
         <div class="highlight-overlay" style={$$props.style || ""}>
             {@html highlightedText}
         </div>
     </div>
-    <textarea bind:this={textareaEl} placeholder={placeholder || translateText("empty.text...")} class="edit {$$props.class}" rows={lines} style={$$props.style || ""} bind:value on:input={input} on:change={change} on:paste={() => requestAnimationFrame(syncScroll)} on:keydown on:focus={() => (focused = true)} on:blur={() => (focused = false)} on:keyup={syncScroll} on:click={syncScroll} on:scroll={syncScroll} {disabled} {autofocus} />
+    <textarea bind:this={textareaEl} placeholder={placeholder || translateText("empty.text...")} class="edit {$$props.class}" rows={lines} style={$$props.style || ""} bind:value on:input={input} on:change={change} on:paste={() => requestAnimationFrame(syncScroll)} on:keydown on:focus={() => setFocused(true)} on:blur={() => setFocused(false)} on:keyup={syncScroll} on:click={syncScroll} on:scroll={syncScroll} {disabled} {autofocus} />
 </div>
 
 <style>
