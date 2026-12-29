@@ -125,7 +125,7 @@ async function run() {
 async function switchBack(executablePath, userData) {
     const previousApp = join(userData, "previous-version", "Hope UC Studio.app")
     const processId = isRunning(executablePath).split("\n")[0]
-    execFileSync("kill", [processId])
+    execFileSync("kill", ["-9", processId]) // a normal quit would ask first
     await until("the new version closes", () => !isRunning(executablePath))
     if (!existsSync(previousApp) || existsSync(join(previousApp, MARKER))) throw new Error("The replaced version was not kept")
 
@@ -136,6 +136,20 @@ async function switchBack(executablePath, userData) {
     const window = await until("main window opens again", () => app.windows().find((a) => a.url().includes("index.html")))
     await window.locator(".top, .popup").first().waitFor({ state: "visible", timeout: TIMEOUT })
     await wait(3000)
+
+    // finish the setup when it shows, then quitting has to ask first
+    const start = window.locator(".popup button.start")
+    if (await start.isVisible()) {
+        await window.locator(".popup .button-trigger").first().click()
+        await start.click()
+        await window.locator("#guideButtons").getByText("Skip").click()
+    }
+    await app.evaluate(({ app }) => void setTimeout(() => app.quit()))
+    const question = window.locator(".popup").filter({ hasText: "Are you sure you want to quit?" })
+    await question.waitFor({ state: "visible", timeout: TIMEOUT })
+    await question.getByText("Cancel").click()
+    await question.waitFor({ state: "hidden", timeout: TIMEOUT })
+    console.log("Asked before quitting, and stayed open")
 
     const oldProcess = app.process()
     await window.evaluate(() => window.api.send("MAIN", { channel: "UPDATE_GO_BACK" }))
