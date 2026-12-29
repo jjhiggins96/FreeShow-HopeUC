@@ -55,6 +55,7 @@ import {
     globalTags,
     groupNumbers,
     groups,
+    guideActive,
     interactions,
     labelsDisabled,
     language,
@@ -367,10 +368,10 @@ export async function saveComplete({ closeWhenFinished, customTriggers }: { clos
 }
 
 export function initializeClosing(skipPopup = false) {
-    // already closing, or still setting up the app
+    // already closing, or still setting up the app or in the guide, which covers the question
     const popup = get(activePopup)
     const isClosing = popup === "alert" && get(alertMessage) === "actions.closing"
-    const canAsk = get(loaded) && !isClosing && !disablePopupClose.includes(popup || "")
+    const canAsk = get(loaded) && !get(guideActive) && !isClosing && !disablePopupClose.includes(popup || "")
 
     if (!skipPopup && canAsk) {
         popupData.set({})
