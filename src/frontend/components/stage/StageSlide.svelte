@@ -21,6 +21,8 @@
     export let active = false
     export let list = false
     export let selectable = true
+    /** only to choose a layout, not to change it */
+    export let chooseOnly = false
 
     const profile = getAccess("stage")
     let readOnly = profile.global === "read" || profile[id] === "read"
@@ -62,7 +64,7 @@
 
 <!-- WIP duplicate of StageLayout.svelte (pretty much) -->
 <div class="main" class:active style="width: {100 / columns}%" class:list>
-    <div class="slide context #stage_slide{readOnly ? '_readonly' : ''}" class:disabled={layout.disabled} style={layout.settings.color ? `background-color: ${layout.settings.color};` : ""} tabindex={0} role="button" on:click on:keydown={triggerClickOnEnterSpace}>
+    <div class="slide {chooseOnly ? '' : `context #stage_slide${readOnly ? '_readonly' : ''}`}" class:disabled={layout.disabled} style={layout.settings.color ? `background-color: ${layout.settings.color};` : ""} tabindex={0} role="button" on:click on:keydown={triggerClickOnEnterSpace}>
         <div style="width: 100%;">
             <SelectElem id="stage" data={{ id }} {selectable}>
                 <Zoomed background={layout.items.length ? "black" : "transparent"} style="width: 100%;" {resolution} id={stageOutputId} isStage disableStyle center bind:ratio>
@@ -83,7 +85,11 @@
                     <!-- <span style="position: absolute;display: contents;">{index + 1}</span> -->
 
                     <span class="text">
-                        <HiddenInput value={layout.name} id={"stage_" + id} on:edit={edit} allowEmpty={false} allowEdit={!readOnly} />
+                        {#if chooseOnly}
+                            <p>{layout.name || "—"}</p>
+                        {:else}
+                            <HiddenInput value={layout.name} id={"stage_" + id} on:edit={edit} allowEmpty={false} allowEdit={!readOnly} />
+                        {/if}
                     </span>
                 </div>
             </SelectElem>

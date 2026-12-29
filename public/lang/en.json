@@ -1461,6 +1461,10 @@
     },
     "stage": {
         "stage_layout": "Stage layout",
+        "layouts": "Stage layouts",
+        "all_screens": "All stage screens",
+        "choose_screen": "Choose which stage screen to change",
+        "no_screens": "Add a stage screen to choose what it shows.",
         "current_slide_text": "Current slide text",
         "current_slide": "Current slide",
         "next_slide_text": "Next slide text",

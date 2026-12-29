@@ -1,11 +1,12 @@
 <script lang="ts">
     import type { SideTools } from "../../../../types/Tabs"
-    import { actions, actionTags, activeActionTagFilter, activePopup, activeSideTool, activeTimers, activeTimerTagFilter, activeVariableTagFilter, dictionary, labelsDisabled, obsData, popupData, selected, special, timers, timerTags, variables, variableTags } from "../../../stores"
-    import { translateText } from "../../../utils/language"
+    import { actions, actionTags, activeActionTagFilter, activePopup, activeSideTool, activeTimers, activeTimerTagFilter, activeVariableTagFilter, obsData, popupData, selected, special, timers, timerTags, variables, variableTags } from "../../../stores"
     import { getAccess } from "../../../utils/profile"
     import { actionTimeouts, stopAllActionTimeouts } from "../../actions/actions"
     import OBSInfo from "../../drawer/info/OBSInfo.svelte"
     import AudioTool from "./AudioTool.svelte"
+    import StageTool from "./StageTool.svelte"
+    import { runMenuBarAction } from "../../menuBar/menuBar"
     import Actions from "../../drawer/pages/Actions.svelte"
     import OBS from "../../drawer/pages/OBS.svelte"
     import Variables from "../../drawer/pages/Variables.svelte"
@@ -17,24 +18,25 @@
     import Button from "../../inputs/Button.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
 
-    // Timers, actions and audio in the right column (these used to be in the drawer)
+    // Timers, actions, audio and stage layouts in the right column (these used to be in the drawer)
 
     /** height of the whole right column */
     export let availableHeight = 0
     export let fill = true // use the rest of the column
 
-    const access = { timer: getAccess("timers"), actions: getAccess("actions"), audio: getAccess("audio"), variables: getAccess("variables") }
+    const access = { timer: getAccess("timers"), actions: getAccess("actions"), audio: getAccess("audio"), stage: getAccess("stage"), variables: getAccess("variables") }
 
-    // variables & OBS only appear when they're in use (as an icon, to leave space for the others)
+    // variables & OBS only appear when they're in use
     // a new installation has one unused number variable ("default")
     $: hasVariables = Object.entries($variables).some(([id, a]) => id !== "default" || Number(a.number || 0) !== 0)
-    let tabs: { id: SideTools; name: string; icon: string; extra?: boolean }[] = []
+    let tabs: { id: SideTools; name: string; icon: string }[] = []
     $: tabs = [
         { id: "timer" as const, name: "tabs.timers", icon: "timer", show: true },
         { id: "actions" as const, name: "tabs.actions", icon: "actions", show: true },
         { id: "audio" as const, name: "tabs.audio", icon: "audio", show: true },
-        { id: "variables" as const, name: "tabs.variables", icon: "variable", extra: true, show: hasVariables },
-        { id: "obs" as const, name: "OBS", icon: "player", extra: true, show: !!$obsData.enabled }
+        { id: "stage" as const, name: "stage.layouts", icon: "stage", show: true },
+        { id: "variables" as const, name: "tabs.variables", icon: "variable", show: hasVariables },
+        { id: "obs" as const, name: "OBS", icon: "player", show: !!$obsData.enabled }
     ].filter((a) => a.show && access[a.id]?.global !== "none")
 
     $: active = tabs.find((a) => a.id === $activeSideTool)?.id || tabs[0]?.id
@@ -77,17 +79,15 @@
         <div class="tabs">
             {#each tabs as tab}
                 {@const isActive = !closed && active === tab.id}
-                <MaterialButton style="{tab.extra ? '' : 'flex: 1;'}min-width: 0;padding: 0.35em 0.5em;font-size: 0.9em;border-radius: 0;" title={tab.name} {isActive} on:click={() => openTab(tab.id)} tab>
-                    {#if $labelsDisabled || tab.extra}
-                        <Icon id={tab.icon} size={1} white={isActive} />
-                    {:else}
-                        <p>{translateText(tab.name, $dictionary)}</p>
-                    {/if}
+                <MaterialButton style="flex: 1;min-width: 0;padding: 0.45em 0.5em;justify-content: center;border-radius: 0;" title={tab.name} {isActive} on:click={() => openTab(tab.id)} tab>
+                    <Icon id={tab.icon} size={1.2} white={isActive} />
                 </MaterialButton>
             {/each}
 
             {#if !closed && newNames[active]}
                 <MaterialButton style="padding: 0.35em 0.6em;border-radius: 0;" icon="add" title={newNames[active]} disabled={access[active]?.global === "read"} on:click={createNew} />
+            {:else if !closed && active === "stage"}
+                <MaterialButton style="padding: 0.35em 0.6em;border-radius: 0;" icon="edit" title="menu_bar.edit_layouts" on:click={() => runMenuBarAction("edit_layouts")} />
             {/if}
         </div>
 
@@ -108,6 +108,8 @@
                         <Actions searchValue="" compact />
                     {:else if active === "audio"}
                         <AudioTool />
+                    {:else if active === "stage"}
+                        <StageTool />
                     {:else if active === "variables"}
                         <Variables searchValue="" compact />
                     {:else if active === "obs"}
@@ -156,10 +158,6 @@
         display: flex;
         flex-shrink: 0;
         background-color: var(--primary);
-    }
-    .tabs p {
-        overflow: hidden;
-        text-overflow: ellipsis;
     }
 
     .list {

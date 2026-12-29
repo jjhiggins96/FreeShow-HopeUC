@@ -106,6 +106,7 @@ const live = () => outputWindow.locator("body")
 const top = (name: string) => main.locator(".top").getByText(name, { exact: true })
 const drawerTabs = () => main.locator(".drawer .top .tabs")
 const tools = () => main.getByTestId("side_tools")
+const toolTab = (name: string) => tools().locator(`.tabs button[data-title*="${name}"]`)
 const verse = (text: string) => main.locator(".biblesPage .verses").getByText(text)
 
 test("Timers and actions are in the right column", async () => {
@@ -113,7 +114,7 @@ test("Timers and actions are in the right column", async () => {
     await expect(drawerTabs().locator("button")).toHaveText(["Library"])
 
     // timers
-    await tools().getByText("Timers").waitFor()
+    await toolTab("Timers").waitFor()
     await tools().locator(".tabs button").last().click()
     await main.locator(".popup").getByText("From start to end").click()
     await main.locator(".popup input").first().fill("Pre-service")
@@ -127,7 +128,7 @@ test("Timers and actions are in the right column", async () => {
     await screenshot("show")
 
     // actions
-    await tools().getByText("Actions").click()
+    await toolTab("Actions").click()
     await tools().locator(".tabs button").last().click()
     await expect(main.locator(".popup")).toContainText("action", { ignoreCase: true })
     await screenshot("new_action")
@@ -135,9 +136,9 @@ test("Timers and actions are in the right column", async () => {
     await screenshot("actions")
 
     // close & open the panel
-    await tools().getByText("Actions").click()
+    await toolTab("Actions").click()
     await expect(tools().locator(".list")).toHaveCount(0)
-    await tools().getByText("Timers").click()
+    await toolTab("Timers").click()
     await expect(tools().locator(".list")).toContainText("Pre-service")
 })
 
@@ -324,7 +325,7 @@ test("The right column is as tall as the window", async () => {
 })
 
 test("Audio is next to timers and actions", async () => {
-    await tools().getByText("Audio", { exact: true }).click()
+    await toolTab("Audio").click()
     await expect(tools().locator(".list")).toContainText("Mixer")
     await screenshot("audio")
     await tools().locator(".selectElem").first().click()
