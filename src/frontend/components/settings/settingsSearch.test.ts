@@ -24,7 +24,9 @@ describe("searchSettings", () => {
 
     it("finds what is on a page", () => {
         expect(search("language")).toEqual([{ tab: "general", found: ["Language"] }])
-        expect(search("planning")).toEqual([{ tab: "connection", found: ["Planning Center"] }])
+        expect(search("remoteshow")).toEqual([{ tab: "connection", found: ["RemoteShow"] }])
+        // no content provider can be connected
+        expect(search("planning")).toEqual([])
         expect(search("nothing like this")).toEqual([])
     })
 })

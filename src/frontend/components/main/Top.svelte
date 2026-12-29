@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { activeEdit, activePage, activeProfile, activeProject, activeShow, cloudUsers, drawer, os, profiles, saved, shows } from "../../stores"
+    import { activeEdit, activePage, activeProfile, activeProject, activeShow, cloudUsers, drawer, os, profiles, saved, shows, special } from "../../stores"
     import { getCloudUsers } from "../../utils/cloudSync"
     import { translateText } from "../../utils/language"
     import { getAccess } from "../../utils/profile"
@@ -105,9 +105,12 @@
             </MaterialButton>
         {/if}
         {#if !$serviceMode}
-            <MaterialButton style="border-radius: 0;" title="service_mode.enter_tip" on:click={enterServiceMode}>
-                <Icon id="lock" size={1.3} white />
-            </MaterialButton>
+            <!-- can be hidden in Settings > General -->
+            {#if $special.serviceModeButton !== false}
+                <MaterialButton style="border-radius: 0;" title="service_mode.enter_tip" on:click={enterServiceMode}>
+                    <Icon id="lock" size={1.3} white />
+                </MaterialButton>
+            {/if}
             <!-- opened from the menu bar on macOS (see menuTemplate.ts) -->
             {#if !$settingsDisabled && $os.platform !== "darwin"}
                 <TopButton id="settings" hideLabel />

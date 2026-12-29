@@ -2041,6 +2041,8 @@
         "wrong_pin": "Wrong PIN, try again",
         "pin": "Service mode exit PIN",
         "pin_tip": "Volunteers need this PIN to leave service mode. Leave empty for no PIN.",
+        "show_button": "Show the volunteer mode padlock in the top bar",
+        "show_button_tip": "When hidden, volunteer mode can still be turned on from Help > Advanced Settings. The exit button always shows while it is on.",
         "clear_all": "CLEAR ALL"
     },
     "slide_preview": {
