@@ -3,8 +3,9 @@ import fs from "fs"
 import path from "path"
 import { _electron as electron, type ElectronApplication } from "playwright"
 import tmp from "tmp"
+import { serviceOrder } from "./volunteerMode"
 
-// Settings pages: which ones are listed, the theme dropdown & the update button in General.
+// Settings pages: which ones are listed, the one look & the update button in General.
 // Requires a build: npm run build
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -45,13 +46,8 @@ async function screenshot(name: string) {
 const settingsWindow = () => main.getByTestId("settings_window")
 const tab = (name: string) => main.locator(".main > button#button", { hasText: name })
 const openSettings = () => main.locator(".top button[data-title*=Settings i]").click()
-const themeDropdown = () => main.locator(".textfield", { hasText: "App colors" })
+const languageDropdown = () => main.locator(".textfield", { hasText: "Language" })
 const primaryColor = () => main.evaluate(() => document.documentElement.style.getPropertyValue("--primary"))
-
-async function selectTheme(name: string) {
-    await themeDropdown().locator(".dropdown-trigger").click()
-    await main.locator("li[role=option]", { hasText: name }).click()
-}
 
 test.beforeAll(async () => {
     await launch()
@@ -116,30 +112,31 @@ test("Each page starts at the top", async () => {
     await screenshot("opened")
 })
 
-test("The volunteer mode padlock can be hidden, and the way out always shows", async () => {
-    const padlock = main.locator(".top button[data-title*='simple presenting screen']")
-    const toggle = settingsWindow().locator("[role=switch]", { hasText: "Show the volunteer mode padlock" })
+test("Volunteer mode is turned on and off in the settings only", async () => {
+    await expect(main.locator(".top button[data-title*='simple presenting screen']")).toHaveCount(0)
     await tab("General").click()
-    await expect(padlock).toBeVisible()
-
+    const toggle = settingsWindow().locator("[role=switch]", { hasText: "Turn on volunteer mode" })
+    await settingsWindow().getByText("To turn it off again").scrollIntoViewIfNeeded()
+    await screenshot("volunteer_general")
     await toggle.click()
-    await expect(padlock).toHaveCount(0)
-    await toggle.scrollIntoViewIfNeeded()
-    await screenshot("padlock_hidden")
-
-    // turned on beside it: the exit button still shows
-    await settingsWindow().locator("[role=switch]", { hasText: "Turn on volunteer mode" }).click()
     await expect(settingsWindow()).toHaveCount(0)
-    const exit = main.locator(".top button", { hasText: "Exit service mode" })
-    await expect(exit).toBeVisible()
-    await exit.click()
-    await expect(exit).toHaveCount(0)
-    await expect(padlock).toHaveCount(0)
+    await expect(serviceOrder(main)).toBeVisible()
+    await expect(main.locator(".top").first()).not.toContainText("volunteer")
+    await screenshot("volunteer_on")
 
+    // with the button and the keyboard shortcut
     await openSettings()
-    await tab("General").click()
-    await toggle.click()
-    await expect(padlock).toBeVisible()
+    await expect(settingsWindow()).toContainText("settings are locked")
+    await expect(main.locator(".settingsTabs")).toHaveCount(0)
+    await main.keyboard.press("Escape")
+    await expect(settingsWindow()).toHaveCount(0)
+    await main.keyboard.press("4")
+    await screenshot("volunteer_off")
+    await settingsWindow().getByText("Turn off volunteer mode").click()
+    await expect(settingsWindow()).toHaveCount(0)
+    await expect(serviceOrder(main)).toHaveCount(0)
+    await openSettings()
+    await expect(tab("General")).toBeVisible()
 })
 
 test("Finds a page by what is on it", async () => {
@@ -232,41 +229,40 @@ test("The calendar opens from General", async () => {
     // back to the settings pages
     await calendar.locator(".title button").first().click()
     await expect(calendar).toHaveCount(0)
-    await expect(themeDropdown()).toBeVisible()
+    await expect(languageDropdown()).toBeVisible()
 })
 
-test("Changes theme from the dropdown", async () => {
-    await themeDropdown().locator(".dropdown-trigger").click()
-    await expect(main.locator("li[role=option]")).toHaveText(["Hope UC (black and white)", "Blue", "Charcoal", "Light"])
-    await screenshot("themes")
+test("Charcoal is the only look", async () => {
+    await expect(main.getByText("App colors")).toHaveCount(0)
+    await expect.poll(primaryColor).toBe("#292929")
+    await languageDropdown().locator(".dropdown-trigger").click()
+    await screenshot("dropdown")
     await main.keyboard.press("Escape")
-    await themeDropdown().locator(".dropdown-trigger").click({ trial: true })
-
-    const colors = { Light: "#DADDE2", Charcoal: "#292929", "Hope UC": "#141414", Blue: "#323743" }
-    for (const [name, color] of Object.entries(colors)) {
-        await selectTheme(name)
-        await expect.poll(primaryColor).toBe(color)
-        await screenshot(`theme-${name}`)
-    }
 })
 
-test("Keeps the theme, and turns Smart off, after a restart", async () => {
+test("Moves to charcoal from another look, and turns Smart off, after a restart", async () => {
     await main.keyboard.press("Control+s")
     const settingsPath = path.join(storeFolder, "settings.json")
-    await expect.poll(() => fs.existsSync(settingsPath) && JSON.parse(fs.readFileSync(settingsPath, "utf8")).theme).toBe("blue")
+    await expect.poll(() => fs.existsSync(settingsPath) && JSON.parse(fs.readFileSync(settingsPath, "utf8")).theme).toBe("default")
     await delay(1_000)
     await quit()
 
-    // turned on while the Smart page still existed
+    // selected while there were other looks, and turned on while the Smart page still existed
     const settings = JSON.parse(fs.readFileSync(settingsPath, "utf8"))
+    settings.theme = "light"
     settings.ai = { ...settings.ai, enabled: true, scripture: { confidence: "ask" } }
     fs.writeFileSync(settingsPath, JSON.stringify(settings))
+    const themesPath = path.join(storeFolder, "themes.json")
+    const themes = fs.existsSync(themesPath) ? JSON.parse(fs.readFileSync(themesPath, "utf8")) : {}
+    const light = { name: "light", default: true, font: { family: "", size: "1em" }, colors: { primary: "#DADDE2", text: "#333748", secondary: "#F0008C" } }
+    fs.writeFileSync(themesPath, JSON.stringify({ ...themes, default: { ...light, name: "default" }, light }))
 
     await launch()
     await main.locator(".top").first().waitFor({ timeout: 30_000 })
-    await expect.poll(primaryColor).toBe("#323743")
+    await delay(1_000)
+    await expect.poll(primaryColor).toBe("#292929")
     await openSettings()
-    await expect(themeDropdown()).toContainText("Blue")
+    await expect(languageDropdown()).toBeVisible()
     await expect(main.locator(".speech-widget")).toHaveCount(0)
     await screenshot("restarted")
 })

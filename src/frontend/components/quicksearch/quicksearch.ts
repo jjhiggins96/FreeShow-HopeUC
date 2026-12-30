@@ -658,7 +658,7 @@ const settings = [
         id: "general",
         name: "settings.general",
         icon: "general",
-        aliases: ["settings.theme", "settings.language", "settings.use24hClock", "settings.disable_labels", "settings.full_colors", "settings.slide_number_keys", "settings.auto_shortcut_first_letter"]
+        aliases: ["settings.language", "settings.use24hClock", "settings.disable_labels", "settings.full_colors", "settings.slide_number_keys", "settings.auto_shortcut_first_letter"]
     },
     { id: "display_settings", name: "settings.display_settings", icon: "display_settings", aliases: ["theming.theme", "settings.output_screen", "settings.always_on_top", "NDI®", "OMT", "WebRTC", "RTMP", "-Livestream", "-Stage", "-HDMI"] },
     { id: "connection", name: "settings.connection", icon: "connection", aliases: ["-Network", "-LAN"] },

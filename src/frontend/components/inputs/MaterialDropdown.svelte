@@ -543,7 +543,10 @@
 
     .arrow {
         transition: transform 0.2s ease;
-        color: var(--text);
+        color: var(--control-text);
+        background-color: var(--control);
+        border-radius: 5px;
+        flex-shrink: 0;
         transform: translateY(-0.4rem);
     }
     .arrow.open {
@@ -682,7 +685,8 @@
         background-color: var(--hover);
     }
     .dropdown li.selected {
-        color: var(--secondary);
+        color: var(--control-text);
+        background-color: var(--control);
     }
 
     .textfield.inline .dropdown li {

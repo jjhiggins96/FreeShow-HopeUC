@@ -21,7 +21,7 @@ import { getActiveOutputs } from "../components/helpers/output"
 import { loadShows, saveTextCache } from "../components/helpers/setShow"
 import { checkName, getGlobalGroup, getLabelId } from "../components/helpers/show"
 import { joinTimeBig } from "../components/helpers/time"
-import { defaultThemes, removedThemes } from "../components/settings/tabs/defaultThemes"
+import { defaultThemes } from "../components/settings/tabs/defaultThemes"
 import { processTimecodeFrame, updateTimelineStatus, updateTimelineTime } from "../components/timeline/timecode"
 import { importBibles } from "../converters/bible"
 import { convertCalendar } from "../converters/calendar"
@@ -63,6 +63,7 @@ import {
     folders,
     icecastStatus,
     lessonsLoaded,
+    loadedState,
     media,
     mediaDownloads,
     outputs,
@@ -126,6 +127,7 @@ export const mainResponses: MainResponses = {
         }
 
         shows.set(a)
+        if (!get(loadedState).includes("shows")) loadedState.set([...get(loadedState), "shows"])
     },
     [Main.STAGE]: (a) => stageShows.set(a),
     [Main.PROJECTS]: (a) => {
@@ -147,22 +149,12 @@ export const mainResponses: MainResponses = {
     [Main.EVENTS]: (a) => events.set(a),
     [Main.MEDIA]: (a) => media.set(a),
     [Main.THEMES]: (a) => {
-        // drop removed built-in themes from saved settings (copies made by the user are kept)
-        removedThemes.forEach((id) => {
-            if (a[id]?.default) delete a[id]
-        })
-
-        // always use the built-in black and white default (older saved settings still hold the old pink one)
-        if (Object.keys(a).length) a.default = clone(defaultThemes.default)
-
-        themes.set(Object.keys(a).length ? a : clone(defaultThemes))
-
-        // a removed theme can't stay selected
-        if (!get(themes)[get(theme)]) theme.set("default")
+        // there is only one look, so the built-in colors are always used (older saved ones are kept, but can't be selected)
+        themes.set({ ...a, ...clone(defaultThemes) })
+        theme.set("default")
 
         // update if themes are loaded after settings
-        if (get(theme) !== "default") updateThemeValues(get(themes)[get(theme)])
-        else updateThemeValues(get(themes).default || defaultThemes.default)
+        updateThemeValues(defaultThemes.default)
     },
     [Main.DRIVE_API_KEY]: (a) => driveKeys.set(a),
     [Main.HISTORY]: (a) => {

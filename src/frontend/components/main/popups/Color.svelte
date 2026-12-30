@@ -1,6 +1,7 @@
 <script lang="ts">
     import { onMount } from "svelte"
-    import { activePopup, activeProject, activeShow, audioRouting, calendars, editingProjectTemplate, effects, globalTags, outputs, overlays, profiles, projects, projectTemplates, selected, showsCache, special, templates } from "../../../stores"
+    import { actions as actionsStore, activePopup, activeProject, activeShow, audioRouting, calendars, editingProjectTemplate, effects, globalTags, outputs, overlays, profiles, projects, projectTemplates, selected, showsCache, special, templates } from "../../../stores"
+    import { getActionColor } from "../../actions/actions"
     import { history } from "../../helpers/history"
     import { getLayoutRef } from "../../helpers/show"
     import { _show } from "../../helpers/shows"
@@ -28,6 +29,7 @@
         } else if (selection.id === "overlay") value = $overlays[data]?.color || ""
         else if (selection.id === "template") value = $templates[data]?.color || ""
         else if (selection.id === "effect") value = $effects[data]?.color || ""
+        else if (selection.id === "action") value = getActionColor($actionsStore[data.id] ? { ...$actionsStore[data.id], id: data.id } : data)
         else if (selection.id === "output") value = $outputs[data.id]?.color || ""
         else if (selection.id === "profile") value = $profiles[data.id]?.color || ""
         else if (selection.id === "tag") value = $globalTags[data.id]?.color || ""
@@ -64,6 +66,15 @@
         effect: () => {
             selection.data.forEach((id) => {
                 history({ id: "UPDATE", newData: { key: "color", data: value }, oldData: { id }, location: { page: "drawer", id: "effect_key", override: "color" } })
+            })
+        },
+        action: () => {
+            actionsStore.update((a) => {
+                selection.data.forEach(({ id }) => {
+                    if (a[id]) a[id].color = value
+                })
+
+                return a
             })
         },
         output: () => {

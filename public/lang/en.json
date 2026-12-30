@@ -484,9 +484,6 @@
     },
     "themes": {
         "default": "Default",
-        "hope_uc": "Hope UC (black and white)",
-        "blue": "Blue",
-        "charcoal": "Charcoal",
         "dark": "Dark",
         "light": "Light",
         "white": "White",
@@ -2049,16 +2046,16 @@
         "enter_tip": "Lock Hope UC Studio to a simple presenting screen for volunteers",
         "service_order": "Service order",
         "service_order_tip": "Show every slide in today's service, in order",
-        "exit": "Exit service mode",
+        "exit": "Turn off volunteer mode",
         "exit_tip": "Go back to the full editor (asks for the PIN if one is set)",
+        "is_on": "Volunteer mode is on, so the settings are locked.",
         "enter_pin": "Enter PIN",
         "wrong_pin": "Wrong PIN, try again",
         "volunteer_mode": "Volunteer mode",
         "turn_on": "Turn on volunteer mode",
+        "turn_off_hint": "To turn it off again, open Settings and enter the exit PIN (if one is set).",
         "pin": "Exit PIN",
         "pin_tip": "Volunteers need this PIN to leave volunteer mode, and to open the advanced settings. Leave empty for no PIN.",
-        "show_button": "Show the volunteer mode padlock in the top bar",
-        "show_button_tip": "When hidden, volunteer mode can still be turned on here. The exit button always shows while it is on.",
         "clear_all": "CLEAR ALL"
     },
     "slide_preview": {
@@ -2077,6 +2074,9 @@
         "save_tip": "Save without changing the main screen [Ctrl+Enter]",
         "save_go_live": "Save and go live",
         "save_update_live": "Save and update live slide"
+    },
+    "overlays": {
+        "edit": "Edit overlays"
     },
     "looks": {
         "hint": "A look decides what each screen shows. Save a few, then switch every screen at once with one click.",
@@ -2148,7 +2148,7 @@
         "zoom": "Zoom",
         "bring_all_to_front": "Bring All to Front",
         "update": "Get the Latest Update…",
-        "not_in_service_mode": "Not available in service mode",
+        "not_in_service_mode": "Not available in volunteer mode",
         "open_song_first": "Open a song or presentation first"
     },
     "screen_settings": {

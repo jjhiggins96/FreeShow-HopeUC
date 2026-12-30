@@ -3,6 +3,7 @@ import fs from "fs"
 import path from "path"
 import { _electron as electron, type ElectronApplication } from "playwright"
 import tmp from "tmp"
+import { turnOffVolunteerMode, turnOnVolunteerMode } from "./volunteerMode"
 
 // The transition bar below the slides: how slides change, and how fast.
 // Requires a build: npm run build
@@ -233,11 +234,10 @@ test("A new background speed is used right away", async () => {
 })
 
 test("It's in service mode, on the Bibles page, and kept after a restart", async () => {
-    await main.locator('.top button[data-title*="volunteers"]').click()
-    await expect(main.getByText("Exit service mode")).toBeVisible()
+    await turnOnVolunteerMode(app, main)
     await expect(option("Blur")).toBeVisible()
     await screenshot("transition-service-mode")
-    await main.getByText("Exit service mode").click()
+    await turnOffVolunteerMode(app, main)
 
     await main.locator(".top").getByText("Bibles", { exact: true }).click()
     await expect(option("Blur")).toBeVisible()

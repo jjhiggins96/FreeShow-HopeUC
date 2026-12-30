@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test"
 import { _electron as electron, type ElectronApplication } from "playwright"
 import tmp from "tmp"
+import { turnOnVolunteerMode } from "./volunteerMode"
 
 // The Audience & Stage buttons in the top bar.
 // Requires a build: npm run build
@@ -130,8 +131,7 @@ test("The buttons turn the screens on and off, together with Screen Configuratio
 })
 
 test("The buttons work in service mode", async () => {
-    await main.locator('.top button[data-title*="volunteers"]').click()
-    await expect(main.getByText("Exit service mode")).toBeVisible()
+    await turnOnVolunteerMode(app, main)
 
     await button("audience").click()
     await isOn("audience")

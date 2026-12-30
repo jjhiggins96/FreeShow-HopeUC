@@ -9,6 +9,13 @@ export function centerArea(layer: { width: number; height: number }): Area {
     return { x: Math.round((layer.width - width) / 2), y: Math.round((layer.height - height) / 2), width, height }
 }
 
+/** a short message in the middle, that is not moved or resized */
+export function messageArea(layer: { width: number; height: number }): Area {
+    const width = Math.min(440, layer.width)
+    const height = Math.min(160, layer.height)
+    return { x: Math.round((layer.width - width) / 2), y: Math.round((layer.height - height) / 2), width, height }
+}
+
 /** keep the whole window inside of the app */
 export function fitArea(area: Area, layer: { width: number; height: number }): Area {
     const width = Math.min(Math.max(area.width, MIN_SIZE.width), layer.width)

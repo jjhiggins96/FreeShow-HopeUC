@@ -5,7 +5,8 @@ import { AudioPlayer } from "../../audio/audioPlayer"
 import type { ShowObj } from "../../classes/Show"
 import { fixShowIssues } from "../../converters/importHelpers"
 import { requestMain } from "../../IPC/main"
-import { cachedShowsData, categories, notFound, saved, shows, showsCache, textCache } from "../../stores"
+import { cachedShowsData, categories, currentWindow, loadedState, notFound, saved, shows, showsCache, textCache } from "../../stores"
+import { waitForStore } from "../../utils/common"
 import { invalidateSearchIndex } from "../../utils/searchFast"
 import { Main } from "./../../../types/IPC/Main"
 import { getFileName } from "./media"
@@ -226,7 +227,13 @@ async function loadSingleShow(id: string) {
     return promise
 }
 
+/** only the main window gets the list, and it might be empty */
+const isListOfShowsMissing = () => !get(currentWindow) && !get(loadedState).includes("shows") && !Object.keys(get(shows)).length
+
 export async function loadShows(s: string[], deleting = false) {
+    // right after the app has started (e.g. in volunteer mode) every show would be marked as "not found"
+    if (s.length && isListOfShowsMissing()) await waitForStore(loadedState, () => !isListOfShowsMissing(), 30000)
+
     const savedBeforeLoading = !deleting && get(saved)
 
     const promises: Promise<void>[] = []

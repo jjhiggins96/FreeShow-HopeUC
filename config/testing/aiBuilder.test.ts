@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test"
 import { _electron as electron, type ElectronApplication } from "playwright"
 import tmp from "tmp"
+import { turnOnVolunteerMode } from "./volunteerMode"
 
 // Build with AI: a described service becomes a draft, and then an event. The AI service and the online Bible are faked.
 // Requires a build: npm run build
@@ -210,7 +211,6 @@ test("Build a service and slides with AI", async () => {
     await expect(eventItems().getByText("Announcements 2").first()).toBeVisible()
 
     // hidden for volunteers
-    await main.locator('.top button[data-title*="volunteers"]').click()
-    await expect(main.getByText("Exit service mode")).toBeVisible()
+    await turnOnVolunteerMode(app, main)
     await expect(main.getByTestId("ai_builder_open")).toHaveCount(0)
 })
