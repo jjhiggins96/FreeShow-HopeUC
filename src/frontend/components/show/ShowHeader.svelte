@@ -21,6 +21,8 @@
     export let showId: string
     export let hideOptions = false
     export let projectIndex: number | undefined = undefined
+    export let layout = "" // selected layout, if it's not the one opened in the show
+    export let showOptions = true
 
     let profile = getAccess("shows")
     $: isLocked = currentShow?.locked || profile.global === "read" || profile[currentShow?.category || ""] === "read"
@@ -90,7 +92,7 @@
     // LAYOUT
 
     $: projectLayout = $focusMode && projectIndex !== undefined ? project?.shows?.[projectIndex]?.layout : undefined
-    $: activeLayout = projectLayout || currentShow?.settings?.activeLayout
+    $: activeLayout = layout || projectLayout || currentShow?.settings?.activeLayout
     $: activeLayoutData = layouts?.[activeLayout] || Object.values(layouts || {})[0]
 
     $: sortedLayouts = sortByName(keysToID(layouts || {}))
@@ -191,7 +193,7 @@
                 {#if activeLayoutData}
                     <MaterialDropdown label="show.arrangement" options={sortedLayouts.map((layout) => ({ value: layout.id, label: layout.name }))} value={activeLayout} class="context #layout" on:change={(e) => setLayout(e.detail)} addNew={disabledLayouts ? "" : "show.new_arrangement"} on:new={addLayout} on:delete={(e) => deleteArrangement(e.detail)} allowDeleting={!isLocked && !$focusMode && !$serviceMode} allowDeletingSelected inline />
                 {/if}
-            {:else if !disabledLayouts && !hasReference && !$focusMode}
+            {:else if !disabledLayouts && !hasReference && !$focusMode && showOptions}
                 <MaterialButton on:click={() => addLayout()} style="margin-left: 3px;padding: 3px 4px 2px 4px;" title="show.new_arrangement" center>
                     <Icon id="add" white />
                 </MaterialButton>
@@ -206,7 +208,7 @@
         {/if}
     </div>
 
-    {#if !$focusMode}
+    {#if !$focusMode && showOptions}
         <div class="right">
             <!-- template icon -->
             {#if enableStylePreview}

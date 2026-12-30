@@ -5,7 +5,7 @@
     import { clearAudio } from "../../../audio/audioFading"
     import { AudioPlayer } from "../../../audio/audioPlayer"
     import { requestMain, sendMain } from "../../../IPC/main"
-    import { activePopup, activeProject, focusMode, media, outLocked, outputs, playingAudio, popupData, projects, styles } from "../../../stores"
+    import { activePopup, activeProject, media, outLocked, outputs, playingAudio, popupData, projects, styles } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import { audioExtensions, imageExtensions, videoExtensions } from "../../../values/extensions"
     import Card from "../../drawer/Card.svelte"
@@ -20,6 +20,9 @@
     import MaterialButton from "../../inputs/MaterialButton.svelte"
     import { clearBackground, clearSlide } from "../../output/clear"
     import Center from "../../system/Center.svelte"
+    import { itemControls } from "../flow/serviceFlow"
+
+    const controls = itemControls()
 
     export let path: string
     export let index: number
@@ -124,7 +127,7 @@
     {/if}
 </div>
 
-{#if !$focusMode}
+{#if $controls}
     <FloatingInputs side="left" onlyOne>
         <MaterialButton icon="folder" on:click={() => sendMain(Main.OPEN_FOLDER_PATH, path)}>
             <T id="main.open" />

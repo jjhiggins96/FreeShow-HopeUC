@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { activeProject, activeShow, autoOpenedTimeline, newArrangement, outLocked, projects, resized, showsCache, special, templateApplied } from "../../stores"
+    import { activeProject, activeShow, autoOpenedTimeline, editingProjectTemplate, newArrangement, outLocked, projects, resized, showsCache, special, templateApplied } from "../../stores"
     import { DEFAULT_WIDTH } from "../../utils/common"
     import Capture from "../drawer/live/Capture.svelte"
     import NdiStream from "../drawer/live/NDIStream.svelte"
@@ -13,6 +13,7 @@
     import Timeline from "../timeline/Timeline.svelte"
     import AudioPreview from "./AudioPreview.svelte"
     import EffectPreview from "./effect/EffectPreview.svelte"
+    import ServiceFlow from "./flow/ServiceFlow.svelte"
     import FolderShow from "./folder/FolderShow.svelte"
     import MediaPreview from "./media/MediaPreview.svelte"
     import OverlayPreview from "./overlay/OverlayPreview.svelte"
@@ -30,6 +31,9 @@
     $: if (show?.id) createGlobalTimerFromLocalTimer(show?.id)
 
     $: position = $projects[$activeProject || ""]?.shows?.findIndex((a) => a.id === show?.id)
+
+    // show the whole event in one scroll, when the opened item is a part of it
+    $: isInEvent = !!show && show.index !== undefined && !$editingProjectTemplate && $projects[$activeProject || ""]?.shows?.[show.index]?.id === show.id
 
     // the groups are only needed when making a new arrangement
     $: isNewArrangement = !!$newArrangement && $newArrangement.showId === show?.id && $newArrangement.layoutId === $showsCache[show?.id || ""]?.settings?.activeLayout
@@ -66,7 +70,17 @@
 
 <div class="double">
     <div id="showArea" class="main" class:highlight={$templateApplied}>
-        {#if show}
+        {#if show && isInEvent}
+            {#if isNewArrangement}
+                <SlideGroups bar on:done={() => newArrangement.set(null)} />
+            {/if}
+            {#key $activeProject}
+                <ServiceFlow />
+            {/key}
+            {#if (show.type || "show") === "show"}
+                <Layouts />
+            {/if}
+        {:else if show}
             {#if show.type === "video" || show.type === "image" || show.type === "player"}
                 <MediaPreview />
             {:else if show.type === "audio"}

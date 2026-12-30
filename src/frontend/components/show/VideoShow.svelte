@@ -25,7 +25,12 @@
     import { clearSlide } from "../output/clear"
     import MediaControls from "../output/tools/MediaControls.svelte"
     import Player from "../system/Player.svelte"
+    import { isInFlow, itemControls } from "./flow/serviceFlow"
     import { formatVTT, SRTtoVTT } from "./media/subtitles"
+
+    const controls = itemControls()
+    // don't play all of the videos when there are many in the list
+    const inFlow = isInFlow()
 
     export let mediaPath: string
     export let show
@@ -145,9 +150,10 @@
         hasLoaded = true
         if (videoData.paused) return
 
-        if ($focusMode) {
+        if ($focusMode || inFlow) {
             // set right after loaded
             setTimeout(() => {
+                if (inFlow && playingInOutput) return
                 videoData.paused = true
                 videoTime = videoData.duration ? videoData.duration / 2 : 0
             })
@@ -163,7 +169,7 @@
     // player
     $: if (type === "player") playerLoad()
     function playerLoad() {
-        if (!$focusMode) return
+        if (!$focusMode && !inFlow) return
 
         // timeout for loading, because if the video is not loaded in time it will start playing, but that's fine
         setTimeout(() => {
@@ -403,7 +409,7 @@
     </div>
 {/key}
 
-{#if !$focusMode}
+{#if $controls}
     {#if !playingInOutput && !manageSubtitles && !timeMarkersEnabled}
         <FloatingInputs side="left">
             <MaterialButton title={"media._loop" + (shouldLoop ? ": settings.enabled" : "")} on:click={toggleLoop}>

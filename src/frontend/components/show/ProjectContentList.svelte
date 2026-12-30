@@ -26,6 +26,7 @@
     import Center from "../system/Center.svelte"
     import DropArea from "../system/DropArea.svelte"
     import SelectElem from "../system/SelectElem.svelte"
+    import { scrollToFlowItem } from "./flow/serviceFlow"
     import { clipboardToProject, isProjectLinked } from "./project"
 
     export let tree: Tree[]
@@ -302,7 +303,10 @@
                                             on:click={(e) => {
                                                 if (e.detail.ctrl) return
                                                 if ($focusMode) activeFocus.set({ id: show.id, index, type: show.type })
-                                                else activeShow.set({ ...show, index })
+                                                else {
+                                                    activeShow.set({ ...show, index })
+                                                    scrollToFlowItem(index)
+                                                }
                                             }}
                                             tab
                                         >

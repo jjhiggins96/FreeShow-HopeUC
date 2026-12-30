@@ -38,6 +38,8 @@ async function saveAndClose() {
 }
 
 const liveText = () => main.locator(".previewOutput, .preview").first().innerText()
+// the whole event is in the list
+const openedSlides = () => main.locator(".flowItem.isActive .grid > .main")
 
 test.afterAll(async () => {
     app?.process()?.kill("SIGKILL")
@@ -60,11 +62,11 @@ test("another version opens with the same slide live", async () => {
         await main.getByPlaceholder("[Verse]").fill(`[Verse]\n${name} verse\n\n[Chorus]\n${name} chorus`)
         await main.getByTestId("create.show.popup.new.show").click()
         await expect(main.locator(".popup")).toHaveCount(0) // it fades out, and would catch the next click
-        await expect(main.locator(".grid > .main")).toHaveCount(2)
+        await expect(openedSlides()).toHaveCount(2)
     }
 
     // put the second slide of the second song on the screens
-    await main.locator(".grid > .main").nth(1).click()
+    await openedSlides().nth(1).click()
     await expect.poll(liveText).toContain("Second song chorus")
     await saveAndClose()
 
@@ -74,7 +76,7 @@ test("another version opens with the same slide live", async () => {
 
     // the same version again is a normal start
     await launch()
-    await expect(main.locator(".grid > .main").first()).toBeVisible({ timeout: 30_000 })
+    await expect(openedSlides().first()).toBeVisible({ timeout: 30_000 })
     await delay(3000)
     expect(await liveText()).not.toContain("chorus")
     expect(readConfig().resume).toBeNull()
@@ -84,6 +86,6 @@ test("another version opens with the same slide live", async () => {
     writeFileSync(configPath, JSON.stringify({ ...readConfig(), resume: { ...resume, version: "0.0.1", closedAt: Date.now() } }))
     await launch()
     await expect.poll(liveText, { timeout: 30_000 }).toContain("Second song chorus")
-    await expect(main.locator(".grid > .main").first()).toContainText("Second song")
+    await expect(openedSlides().first()).toContainText("Second song")
     expect(readConfig().resume).toBeNull()
 })

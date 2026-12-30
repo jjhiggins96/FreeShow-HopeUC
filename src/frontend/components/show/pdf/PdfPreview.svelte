@@ -3,7 +3,7 @@
     import { onDestroy, onMount } from "svelte"
     import { Main } from "../../../../types/IPC/Main"
     import { sendMain } from "../../../IPC/main"
-    import { activePopup, activeProject, focusMode, labelsDisabled, outLocked, outputs, pdfImports, popupData, projects, slidesOptions, styles } from "../../../stores"
+    import { activePopup, activeProject, labelsDisabled, outLocked, outputs, pdfImports, popupData, projects, slidesOptions, styles } from "../../../stores"
     import { triggerClickOnEnterSpace } from "../../../utils/clickable"
     import { newToast, wait } from "../../../utils/common"
     import { translateText } from "../../../utils/language"
@@ -16,6 +16,9 @@
     import MaterialZoom from "../../inputs/MaterialZoom.svelte"
     import Loader from "../../main/Loader.svelte"
     import { clearBackground } from "../../output/clear"
+    import { itemControls } from "../flow/serviceFlow"
+
+    const controls = itemControls()
 
     export let show
     export let index: number
@@ -223,7 +226,7 @@
     {/if}
 </div>
 
-{#if !$focusMode}
+{#if $controls}
     <!-- <FloatingInputs side="left">
     <span style="min-width: 60px;display: flex;align-items: center;justify-content: center;opacity: 0.8;">PDF</span>
 </FloatingInputs> -->

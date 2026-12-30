@@ -101,7 +101,8 @@ async function setDialogPath(filePath: string) {
 }
 
 const findOutputWindow = () => app.windows().find((w) => w !== main && w.url().includes("index.html"))
-const slides = () => main.locator(".grid > .main")
+// the whole event is in the list
+const slides = () => main.locator(".flowItem.isActive .grid > .main")
 const live = () => outputWindow.locator("body")
 const top = (name: string) => main.locator(".top").getByText(name, { exact: true })
 const drawerTabs = () => main.locator(".drawer .top .tabs")
