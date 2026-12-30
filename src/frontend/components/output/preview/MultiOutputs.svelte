@@ -455,7 +455,6 @@ aria-label={fullscreen ? "Exit fullscreen preview" : "Toggle fullscreen preview"
 
         border: 1px solid var(--primary-lighter);
         background-color: rgba(0, 0, 0, 0.6);
-        opacity: 0.9;
     }
     .stat-sep {
         opacity: 0.45;
@@ -480,7 +479,6 @@ aria-label={fullscreen ? "Exit fullscreen preview" : "Toggle fullscreen preview"
         border-radius: 6px;
         border: 1px solid var(--primary-lighter);
         background-color: rgba(0, 0, 0, 0.6);
-        opacity: 0.8;
 
         z-index: 30;
     }

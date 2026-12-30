@@ -188,7 +188,6 @@
         align-self: center;
         padding: 0 12px;
         font-size: 0.85em;
-        opacity: 0.7;
         white-space: nowrap;
         max-width: 240px;
         overflow: hidden;

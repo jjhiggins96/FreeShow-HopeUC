@@ -842,7 +842,6 @@
         align-items: center;
         gap: 12px;
         padding: 25px 40px;
-        opacity: 0.5;
         border: 2px dashed var(--primary-lighter);
         border-radius: 10px;
         text-align: center;

@@ -67,7 +67,6 @@
     }
 
     .tip {
-        opacity: 0.4;
         font-size: 0.7em;
         font-style: italic;
         font-weight: normal;

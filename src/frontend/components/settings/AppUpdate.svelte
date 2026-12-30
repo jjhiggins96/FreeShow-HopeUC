@@ -114,7 +114,6 @@
         text-align: center;
         white-space: normal;
         font-size: 0.9em;
-        opacity: 0.8;
     }
     .confirm {
         margin-top: 10px;

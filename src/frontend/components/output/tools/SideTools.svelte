@@ -190,7 +190,6 @@
     .heading p {
         font-size: 0.9em;
         font-weight: bold;
-        opacity: 0.8;
     }
 
     .list {
@@ -225,7 +224,6 @@
         font-family: inherit;
         font-size: 0.8em;
         cursor: pointer;
-        opacity: 0.7;
     }
     .tag:hover {
         opacity: 1;

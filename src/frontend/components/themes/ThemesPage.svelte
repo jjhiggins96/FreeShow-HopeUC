@@ -137,7 +137,6 @@
         padding: 0 10px 4px;
         font-size: 0.85em;
         white-space: normal;
-        opacity: 0.7;
     }
 
     .grid {

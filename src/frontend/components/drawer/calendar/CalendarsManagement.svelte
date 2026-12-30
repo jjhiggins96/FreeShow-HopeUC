@@ -83,7 +83,6 @@
         font-weight: 600;
         text-transform: uppercase;
         letter-spacing: 0.5px;
-        opacity: 0.7;
     }
 
     .calendar-list {
@@ -139,7 +138,6 @@
         gap: 4px;
 
         font-size: 0.75em;
-        opacity: 0.6;
     }
 
     .calendar-actions {

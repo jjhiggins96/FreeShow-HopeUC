@@ -245,7 +245,6 @@
         text-align: center;
         white-space: normal;
         color: white;
-        opacity: 0.6;
     }
 
     .goLive {

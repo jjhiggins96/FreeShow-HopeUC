@@ -91,6 +91,5 @@
     .empty {
         padding: 15px;
         text-align: center;
-        opacity: 0.7;
     }
 </style>

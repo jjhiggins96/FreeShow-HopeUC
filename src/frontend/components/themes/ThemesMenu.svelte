@@ -214,7 +214,6 @@
         padding: 2px 16px 8px;
         font-size: 0.85em;
         white-space: normal;
-        opacity: 0.7;
         border-bottom: 1px solid var(--primary-lighter);
     }
 
@@ -227,7 +226,6 @@
     .title {
         padding: 2px 8px;
         font-weight: 600;
-        opacity: 0.8;
     }
     hr {
         margin: 8px;

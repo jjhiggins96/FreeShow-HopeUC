@@ -82,10 +82,10 @@
             {/if}
         </p>
         {#if totalLength}
-            <span style="opacity: 0.6;white-space: nowrap;font-size: 0.9em;">
+            <span style="white-space: nowrap;font-size: 0.9em;">
                 {currentIndex}/{totalLength}
                 {#if linesIndex !== null && maxLines !== null}
-                    <span style="opacity: 0.8;font-size: 0.8em;">({linesIndex + 1}/{maxLines})</span>
+                    <span style="font-size: 0.8em;">({linesIndex + 1}/{maxLines})</span>
                 {/if}
             </span>
         {/if}
@@ -146,7 +146,6 @@
         display: flex;
         justify-content: center;
         padding: 5px 10px;
-        opacity: 0.8;
 
         cursor: pointer;
     }
@@ -176,7 +175,6 @@
     .videoValues p {
         /* text-align: center; */
         font-size: 0.8em;
-        opacity: 0.8;
 
         padding: 3px 10px;
     }

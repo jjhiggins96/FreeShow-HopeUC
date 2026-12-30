@@ -58,7 +58,6 @@
         inset-inline-end: 15px;
 
         color: inherit;
-        opacity: 0.6;
         font-size: 0.9em;
     }
 </style>

@@ -59,7 +59,6 @@
     }
 
     .title {
-        opacity: 0.7;
         font-size: 0.9em;
     }
 </style>

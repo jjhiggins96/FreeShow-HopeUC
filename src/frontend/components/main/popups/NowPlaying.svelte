@@ -116,7 +116,6 @@
         gap: 1px;
 
         font-size: 0.9em;
-        opacity: 0.9;
     }
 
     .value {

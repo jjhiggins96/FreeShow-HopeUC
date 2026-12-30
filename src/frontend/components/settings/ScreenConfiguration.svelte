@@ -366,20 +366,17 @@
     }
     .screen .size {
         font-size: 0.8em;
-        opacity: 0.7;
     }
 
     .empty {
         padding: 8px;
         font-size: 0.9em;
-        opacity: 0.6;
     }
 
     .identifyLabel {
         padding: 6px 10px 0;
         border-top: 1px solid var(--primary-lighter);
         font-size: 0.8em;
-        opacity: 0.7;
     }
     .identify {
         display: flex;
@@ -420,7 +417,6 @@
     }
     .title .name p {
         font-size: 0.8em;
-        opacity: 0.7;
     }
 
     .title .color {

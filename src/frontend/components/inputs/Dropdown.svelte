@@ -223,7 +223,6 @@
 
         font-size: 0.8em;
         background-color: transparent;
-        opacity: 0.5;
 
         pointer-events: none;
     }

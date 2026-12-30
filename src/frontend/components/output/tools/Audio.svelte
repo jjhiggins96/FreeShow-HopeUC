@@ -96,7 +96,7 @@
 {:else if key}
     {@const name = playing.name || getName(key)}
 
-    <Button title={name} on:click={() => openAudio(key, playing)} active={$activeShow?.id === key || $activeShow?.id === path} style="padding: 5px 10px;opacity: 0.8;width: 100%;z-index: 2;" bold={false} center>
+    <Button title={name} on:click={() => openAudio(key, playing)} active={$activeShow?.id === key || $activeShow?.id === path} style="padding: 5px 10px;width: 100%;z-index: 2;" bold={false} center>
         {#if playing.isMic}<Icon id="microphone" size={1.2} right />{/if}
         <p style="font-size: 0.9em;">{$activePlaylist?.activeKey === key || $activePlaylist?.active === path ? `${$audioPlaylists[$activePlaylist.id]?.name}: ` : ""}{name}</p>
     </Button>
@@ -145,7 +145,7 @@
         </div>
     {/if}
 {:else if $playingMetronome}
-    <p style="text-align: center;opacity: 0.9;padding: 4px;">{$metronome.tempo || 120} | {$metronome.beats || 4}</p>
+    <p style="text-align: center;padding: 4px;">{$metronome.tempo || 120} | {$metronome.beats || 4}</p>
 {/if}
 
 <style>

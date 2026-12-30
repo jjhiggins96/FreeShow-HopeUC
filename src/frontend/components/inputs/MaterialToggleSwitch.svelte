@@ -108,7 +108,6 @@
         position: relative;
         font-size: 1.1rem;
         color: var(--text);
-        opacity: 0.9;
         z-index: 1;
         user-select: none;
         pointer-events: none;
@@ -204,7 +203,6 @@
 
     .data {
         font-size: 0.7em;
-        opacity: 0.5;
     }
 
     label {

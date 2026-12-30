@@ -94,7 +94,6 @@
 
 <style>
     main :global(button) {
-        opacity: 0.7;
         cursor: default !important;
         font-weight: normal !important;
     }
@@ -162,7 +161,6 @@
         -webkit-app-region: drag;
 
         font-size: 0.8em;
-        opacity: 0.7;
 
         display: flex;
         align-items: center;

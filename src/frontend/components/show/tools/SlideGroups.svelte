@@ -139,7 +139,7 @@
 
                                 {slide.group === "." ? "" : slide.group || "—"}
 
-                                {#if groupCount > 1}<span class="info shortcut" style="opacity: 0.5;font-style: initial;">{groupCount}</span>{/if}
+                                {#if groupCount > 1}<span class="info shortcut" style="font-style: initial;">{groupCount}</span>{/if}
                             </p>
                         </div>
                     </SelectElem>
@@ -294,7 +294,6 @@
         background-color: var(--primary-darker);
 
         color: rgb(255 255 255 / 0.5);
-        opacity: 0.8;
         font-style: italic;
         font-size: 0.8em;
     }
@@ -314,7 +313,6 @@
         color: var(--text);
 
         font-size: 0.8em;
-        opacity: 0.7;
         margin-bottom: 5px;
     }
 
@@ -343,7 +341,6 @@
     .barHeader p {
         flex: 1;
         font-size: 0.9em;
-        opacity: 0.8;
     }
     .bar .groupsScroll {
         flex-direction: column;

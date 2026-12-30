@@ -49,7 +49,6 @@
         height: 100%;
     }
     .audio p {
-        opacity: 0.7;
         font-size: 0.8em;
     }
 </style>

@@ -199,7 +199,6 @@
     }
 
     .count {
-        opacity: 0.5;
         font-size: 0.8em;
         min-width: 28px;
         text-align: end;

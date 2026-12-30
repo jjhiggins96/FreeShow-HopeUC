@@ -138,7 +138,7 @@
         font-size: 0.8em;
         font-weight: bold;
         align-items: center;
-        /* opacity: 0.8; */
+        /* */
     }
 
     .label .text {

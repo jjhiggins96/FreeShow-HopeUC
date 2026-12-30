@@ -182,7 +182,6 @@
         padding: 5px 0;
         background: var(--primary-darkest);
         font-weight: 600;
-        opacity: 0.9;
     }
 
     .searchResultTable {

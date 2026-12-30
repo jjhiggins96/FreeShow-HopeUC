@@ -135,7 +135,6 @@
     .label {
         font-weight: 500;
         font-size: 0.9rem;
-        opacity: 0.7;
         color: var(--text);
         white-space: nowrap;
     }

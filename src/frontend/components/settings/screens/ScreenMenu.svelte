@@ -108,7 +108,6 @@
     .detail {
         margin-inline-start: auto;
         padding-inline-start: 15px;
-        opacity: 0.6;
         font-size: 0.9em;
     }
 
