@@ -179,7 +179,7 @@
         transition: 0.2s background-color ease;
     }
     .highlight.active {
-        background-color: var(--secondary);
+        background-color: var(--control);
 
         box-shadow: 0 0 3px rgb(255 255 255 / 0.2);
     }
@@ -187,13 +187,13 @@
     button.isActive:not(.showHighlight) {
         background-color: var(--primary-darkest) !important;
         /* background-color: var(--primary-lighter) !important; */
-        border-bottom: 2px solid var(--secondary) !important;
+        border-bottom: 2px solid var(--control) !important;
         cursor: default;
     }
 
     button.tab.isActive {
         border: none !important;
-        border-left: 4px solid var(--secondary) !important;
+        border-left: 4px solid var(--control) !important;
     }
     button.tab:not(.outlined) {
         border-left: 4px solid var(--primary-darker);
@@ -290,7 +290,6 @@
     }
 
     .info {
-        opacity: 0.7;
         font-size: 0.9em;
         margin-inline-start: 2px;
         font-weight: normal;

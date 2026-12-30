@@ -1,11 +1,14 @@
 <script lang="ts">
     import type { SideTools } from "../../../../types/Tabs"
-    import { actions, actionTags, activeActionTagFilter, activePopup, activeSideTool, activeTimers, activeTimerTagFilter, activeVariableTagFilter, dictionary, labelsDisabled, obsData, popupData, selected, special, timers, timerTags, variables, variableTags } from "../../../stores"
-    import { translateText } from "../../../utils/language"
+    import { actions, actionTags, activeActionTagFilter, activePopup, activeSideTool, activeTimers, activeTimerTagFilter, activeVariableTagFilter, obsData, popupData, selected, special, timers, timerTags, variables, variableTags } from "../../../stores"
     import { getAccess } from "../../../utils/profile"
     import { actionTimeouts, stopAllActionTimeouts } from "../../actions/actions"
+    import { openDrawer } from "../../edit/scripts/edit"
     import OBSInfo from "../../drawer/info/OBSInfo.svelte"
     import AudioTool from "./AudioTool.svelte"
+    import OverlayTool from "./OverlayTool.svelte"
+    import StageTool from "./StageTool.svelte"
+    import { runMenuBarAction } from "../../menuBar/menuBar"
     import Actions from "../../drawer/pages/Actions.svelte"
     import OBS from "../../drawer/pages/OBS.svelte"
     import Variables from "../../drawer/pages/Variables.svelte"
@@ -17,24 +20,26 @@
     import Button from "../../inputs/Button.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
 
-    // Timers, actions and audio in the right column (these used to be in the drawer)
+    // Timers, actions, audio, overlays and stage layouts in the right column (these used to be in the drawer)
 
     /** height of the whole right column */
     export let availableHeight = 0
     export let fill = true // use the rest of the column
 
-    const access = { timer: getAccess("timers"), actions: getAccess("actions"), audio: getAccess("audio"), variables: getAccess("variables") }
+    const access = { timer: getAccess("timers"), actions: getAccess("actions"), audio: getAccess("audio"), overlays: getAccess("overlays"), stage: getAccess("stage"), variables: getAccess("variables") }
 
-    // variables & OBS only appear when they're in use (as an icon, to leave space for the others)
+    // variables & OBS only appear when they're in use
     // a new installation has one unused number variable ("default")
     $: hasVariables = Object.entries($variables).some(([id, a]) => id !== "default" || Number(a.number || 0) !== 0)
-    let tabs: { id: SideTools; name: string; icon: string; extra?: boolean }[] = []
+    let tabs: { id: SideTools; name: string; icon: string }[] = []
     $: tabs = [
         { id: "timer" as const, name: "tabs.timers", icon: "timer", show: true },
         { id: "actions" as const, name: "tabs.actions", icon: "actions", show: true },
         { id: "audio" as const, name: "tabs.audio", icon: "audio", show: true },
-        { id: "variables" as const, name: "tabs.variables", icon: "variable", extra: true, show: hasVariables },
-        { id: "obs" as const, name: "OBS", icon: "player", extra: true, show: !!$obsData.enabled }
+        { id: "overlays" as const, name: "tabs.overlays", icon: "overlays", show: true },
+        { id: "stage" as const, name: "stage.layouts", icon: "stage", show: true },
+        { id: "variables" as const, name: "tabs.variables", icon: "variable", show: hasVariables },
+        { id: "obs" as const, name: "OBS", icon: "player", show: !!$obsData.enabled }
     ].filter((a) => a.show && access[a.id]?.global !== "none")
 
     $: active = tabs.find((a) => a.id === $activeSideTool)?.id || tabs[0]?.id
@@ -54,6 +59,13 @@
         selected.set({ id: null, data: [] })
         if (active === "actions") popupData.set({})
         activePopup.set(active === "timer" ? "timer" : active === "actions" ? "action" : "variable")
+    }
+
+    // these are changed on another page
+    const editNames = { overlays: "overlays.edit", stage: "menu_bar.edit_layouts" }
+    function editItems() {
+        if (active === "stage") runMenuBarAction("edit_layouts")
+        else openDrawer("overlays")
     }
 
     // TAGS
@@ -77,21 +89,26 @@
         <div class="tabs">
             {#each tabs as tab}
                 {@const isActive = !closed && active === tab.id}
-                <MaterialButton style="{tab.extra ? '' : 'flex: 1;'}min-width: 0;padding: 0.35em 0.5em;font-size: 0.9em;border-radius: 0;" title={tab.name} {isActive} on:click={() => openTab(tab.id)} tab>
-                    {#if $labelsDisabled || tab.extra}
-                        <Icon id={tab.icon} size={1} white={isActive} />
-                    {:else}
-                        <p>{translateText(tab.name, $dictionary)}</p>
-                    {/if}
+                <MaterialButton style="flex: 1;min-width: 0;padding: 0.45em 0.5em;justify-content: center;border-radius: 0;" title={tab.name} {isActive} on:click={() => openTab(tab.id)} tab>
+                    <Icon id={tab.icon} size={1.2} white={isActive} />
                 </MaterialButton>
             {/each}
-
-            {#if !closed && newNames[active]}
-                <MaterialButton style="padding: 0.35em 0.6em;border-radius: 0;" icon="add" title={newNames[active]} disabled={access[active]?.global === "read"} on:click={createNew} />
-            {/if}
         </div>
 
         {#if !closed}
+            {#if newNames[active] || editNames[active]}
+                <div class="heading">
+                    <p>
+                        {#key active}<T id={tabs.find((a) => a.id === active)?.name || ""} />{/key}
+                    </p>
+                    {#if newNames[active]}
+                        <MaterialButton style="padding: 0.4em 0.6em;" icon="add" title={newNames[active]} disabled={access[active]?.global === "read"} on:click={createNew} />
+                    {:else}
+                        <MaterialButton style="padding: 0.4em 0.6em;" icon="edit" title={editNames[active]} on:click={editItems} />
+                    {/if}
+                </div>
+            {/if}
+
             {#if tags.length}
                 <div class="tags">
                     {#each tags as tag}
@@ -108,6 +125,10 @@
                         <Actions searchValue="" compact />
                     {:else if active === "audio"}
                         <AudioTool />
+                    {:else if active === "overlays"}
+                        <OverlayTool />
+                    {:else if active === "stage"}
+                        <StageTool />
                     {:else if active === "variables"}
                         <Variables searchValue="" compact />
                     {:else if active === "obs"}
@@ -157,9 +178,18 @@
         flex-shrink: 0;
         background-color: var(--primary);
     }
-    .tabs p {
-        overflow: hidden;
-        text-overflow: ellipsis;
+
+    .heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-shrink: 0;
+        padding-inline-start: 10px;
+        border-bottom: 1px solid var(--primary-lighter);
+    }
+    .heading p {
+        font-size: 0.9em;
+        font-weight: bold;
     }
 
     .list {
@@ -194,7 +224,6 @@
         font-family: inherit;
         font-size: 0.8em;
         cursor: pointer;
-        opacity: 0.7;
     }
     .tag:hover {
         opacity: 1;

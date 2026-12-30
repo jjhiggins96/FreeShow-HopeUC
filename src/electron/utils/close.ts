@@ -17,10 +17,23 @@ export function callClose(e: Electron.Event) {
     if (dialogClose) return
     e.preventDefault()
 
+    // the question has to be seen, also when quitting from the Dock
+    if (mainWindow?.isMinimized()) mainWindow.restore()
+    mainWindow?.show()
+
     sendMain(Main.CLOSE, false)
 }
 
-export function saveAndClose() {
+/** Quitting closes every window at once, so without this the screens would be gone before the question is answered */
+export function callQuit(e: Electron.Event) {
+    if (isExiting || !mainWindow || mainWindow.isDestroyed()) return
+    callClose(e)
+}
+
+let beforeClose: (() => Promise<boolean>) | null = null
+/** "before" runs after everything is saved, while the screens are still on. The app stays open if it returns false. */
+export function saveAndClose(before: (() => Promise<boolean>) | null = null) {
+    beforeClose = before
     sendMain(Main.CLOSE, true)
 }
 
@@ -77,7 +90,18 @@ export async function exitApp() {
     }
 }
 
-export function closeMain() {
+export async function closeMain() {
+    if (beforeClose) {
+        const before = beforeClose
+        beforeClose = null
+
+        const shouldClose = await before().catch((err) => {
+            console.error("Could not get ready to close:", err)
+            return false
+        })
+        if (!shouldClose) return sendToMain(ToMain.ALERT, "app_update.error_copy")
+    }
+
     dialogClose = true
     mainWindow?.close()
 }

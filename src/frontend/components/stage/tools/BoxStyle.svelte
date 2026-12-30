@@ -11,7 +11,7 @@
     import { getCustomMetadata } from "../../helpers/show"
     import { getStyles } from "../../helpers/style"
     import { updateStageShow } from "../stage"
-    import { slideTextSections } from "../values/text"
+    import { slideTextSections, stageMessageSections } from "../values/text"
 
     // selection
     const highlights: Map<string, unknown> | undefined = typeof CSS !== "undefined" ? (CSS as any).highlights : undefined
@@ -98,14 +98,14 @@
     $: type = item?.type || ""
     $: {
         if (activeItemId.includes("tracker")) type = "slide_tracker"
-        else if (item?.type === "slide_text" || item?.type === "slide_notes" || item?.type === "variable" || activeItemId.includes("text") || activeItemId.includes("slide") || activeItemId.includes("notes") || activeItemId.includes("variable")) type = "text"
+        else if (item?.type === "slide_text" || item?.type === "slide_notes" || item?.type === "chat" || item?.type === "variable" || activeItemId.includes("text") || activeItemId.includes("slide") || activeItemId.includes("notes") || activeItemId.includes("variable")) type = "text"
         else if (activeItemId.includes("clock")) type = "clock"
         else if (activeItemId.includes("timer")) type = "timer"
     }
 
     $: isSlideText = item?.type === "slide_text" // || activeItemId?.includes("slide_text")
-    $: isTextItem = item?.type === "slide_text" || item?.type === "text"
-    $: stageSections = item ? clone(isSlideText ? slideTextSections : itemBoxes[item.type || ""]?.sections) || {} : {}
+    $: isTextItem = item?.type === "slide_text" || item?.type === "chat" || item?.type === "text"
+    $: stageSections = item ? clone(isSlideText ? slideTextSections : item.type === "chat" ? stageMessageSections : itemBoxes[item.type || ""]?.sections) || {} : {}
 
     $: if (item?.type === "text" && stageSections) {
         delete stageSections.chords
@@ -138,6 +138,10 @@
         // allow no color (inherit from slide)
         if (stageSections.font) stageSections.font.inputs[0][1].values.allowEmpty = true
     }
+
+    // chords are not used, only show the options where they're already on, so they can be turned off
+    $: chordsEnabled = typeof item?.chords === "boolean" ? item.chords : !!item?.chords?.enabled
+    $: if (stageSections?.chords && !chordsEnabled) delete stageSections.chords
 
     $: if (stageSections?.CSS) {
         setBoxInputValue(stageSections, "CSS", "CSS_text", "value", item?.style || "")

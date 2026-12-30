@@ -2,7 +2,7 @@
 // This is the electron entry point
 
 import type { Rectangle } from "electron"
-import { BrowserWindow, Menu, app, ipcMain, powerSaveBlocker, protocol, screen } from "electron"
+import { BrowserWindow, Menu, app, dialog, ipcMain, powerSaveBlocker, protocol, screen } from "electron"
 import { AUDIO, BLACKMAGIC, CLOUD, EXPORT, MAIN, NDI, OMT, OUTPUT, STARTUP } from "../types/Channels"
 import { Main } from "../types/IPC/Main"
 import type { MenuBarState } from "../types/Main"
@@ -13,7 +13,7 @@ import { receiveMain, sendMain } from "./IPC/main"
 import { autoErrorReport } from "./IPC/responsesMain"
 import { RenderGroups } from "./output/helpers/RenderGroups"
 import { OutputHelper } from "./output/OutputHelper"
-import { callClose, exitApp, saveAndClose } from "./utils/close"
+import { callClose, callQuit, exitApp, saveAndClose } from "./utils/close"
 import { applyCommandLineSwitches } from "./utils/commandLineSwitches"
 import { applyGraphicsDeviceSelection, scheduleGpuHealthCheck } from "./utils/gpu"
 import { isDraggableAreaVisible, isWithinDisplayBounds, mainWindowInitialize, openDevTools, parseCommandLineArgs } from "./utils/init"
@@ -54,6 +54,21 @@ applyCommandLineSwitches()
 for (const stream of [process.stdout, process.stderr]) {
     stream.on("error", (err: NodeJS.ErrnoException) => {
         if (err?.code !== "EPIPE") throw err
+    })
+}
+
+// Two versions open at the same time would overwrite each other's shows and settings.
+// Tests use their own settings folder.
+if (!process.env.FS_MOCK_STORE_PATH) {
+    if (!app.requestSingleInstanceLock()) {
+        dialog.showErrorBox("Hope UC Studio is already open", "Only one version can be open at a time, so your shows and settings stay safe. Quit the one that is open, then try again.")
+        process.exit(0)
+    }
+
+    app.on("second-instance", () => {
+        if (!mainWindow || mainWindow.isDestroyed()) return
+        if (mainWindow.isMinimized()) mainWindow.restore()
+        mainWindow.focus()
     })
 }
 
@@ -402,6 +417,8 @@ function updateGlobalMenu() {
 }
 
 // ----- GLOBAL LISTENERS -----
+
+app.on("before-quit", callQuit)
 
 // quit app when all windows have been closed
 app.on("window-all-closed", () => {

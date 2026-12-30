@@ -8,7 +8,6 @@
     import { openDrawer } from "../../edit/scripts/edit"
     import Icon from "../../helpers/Icon.svelte"
     import T from "../../helpers/T.svelte"
-    import { keysToID, sortByName, sortObject } from "../../helpers/array"
     import { getOutputResolution, startRtmpStreaming, startStreaming, stopRtmpStreaming, stopStreaming } from "../../helpers/output"
     import { getOutputLayers } from "../../helpers/looks"
     import { getUnhealthyDestinations, hasStreamableDestination } from "../../helpers/rtmpDestinations"
@@ -18,23 +17,20 @@
     import { openLooks } from "../../settings/openSettings"
     import OutputPreviewLabel from "./OutputPreviewLabel.svelte"
     import PreviewOutput from "./PreviewOutput.svelte"
+    import { getEnabledScreens, getPreviewScreens, getSingleScreen } from "./previewScreens"
 
     export let disableTransitions = false
     /** not enough height for one screen per row */
     export let sideBySide = false
 
-    $: allEnabledOuts = sortObject(sortByName(keysToID($outputs).filter((a) => a.enabled)), "stageOutput")
-    $: visibleOuts = allEnabledOuts.length > 1 ? allEnabledOuts.filter((a) => !a.hideFromPreview) : allEnabledOuts
+    $: allEnabledOuts = getEnabledScreens($outputs)
+    $: visibleOuts = getPreviewScreens($outputs)
 
-    // one large screen at a time, with buttons to choose which one
-    $: single = !!$special.outputPreviewSingle && visibleOuts.length > 1
-    $: singleOut = visibleOuts.find((a) => a.id === $special.outputPreviewId) || visibleOuts[0]
-    $: outs = single ? [singleOut] : visibleOuts
+    // one large screen at a time, chosen in the menu below
+    $: singleOut = getSingleScreen(visibleOuts, $special)
+    $: single = !!singleOut
+    $: outs = singleOut ? [singleOut] : visibleOuts
     $: hiddenOuts = allEnabledOuts.length > 1 && !single ? allEnabledOuts.filter((a) => a.hideFromPreview) : []
-
-    function selectScreen(id: string) {
-        special.update((a) => ({ ...a, outputPreviewId: id }))
-    }
 
     $: maxColumns = Math.max(1, outs.length)
     $: gridColumns = allEnabledOuts.length > 1 ? Math.min(Math.max($special.outputPreviewGrid || 1, sideBySide ? 2 : 1), maxColumns) : 1
@@ -271,17 +267,6 @@ aria-label={fullscreen ? "Exit fullscreen preview" : "Toggle fullscreen preview"
         </div>
     {/if}
 
-    {#if single && !fullscreen}
-        <div class="screenTabs" data-testid="screen_tabs">
-            {#each visibleOuts as output (output.id)}
-                <button class:active={output.id === singleOut.id} class:locked={!output.active} aria-pressed={output.id === singleOut.id} style="border-color: {output.id === singleOut.id ? output.color || 'var(--secondary)' : 'transparent'};" on:click={() => selectScreen(output.id)}>
-                    {#if output.stageOutput}<Icon id="stage" size={0.8} white />{/if}
-                    <p>{output.name}</p>
-                </button>
-            {/each}
-        </div>
-    {/if}
-
     {#each outs as output (output.id)}
         {@const style = $styles[output.style || ""] || {}}
         {@const layers = getOutputLayers(output, style)}
@@ -402,38 +387,6 @@ aria-label={fullscreen ? "Exit fullscreen preview" : "Toggle fullscreen preview"
         background-color: var(--primary-darker);
     }
 
-    .screenTabs {
-        display: flex;
-        flex-wrap: wrap;
-        width: 100%;
-        background-color: var(--primary-darker);
-    }
-    .screenTabs button {
-        flex: 1;
-        min-width: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 5px;
-        padding: 4px 8px;
-
-        font: inherit;
-        color: var(--text);
-        background-color: transparent;
-        border: none;
-        border-bottom: 2px solid transparent;
-        opacity: 0.6;
-        cursor: pointer;
-    }
-    .screenTabs button:hover,
-    .screenTabs button.active {
-        background-color: var(--hover);
-        opacity: 1;
-    }
-    .screenTabs button.locked p {
-        text-decoration: line-through;
-    }
-
     .multipleOutputs {
         display: flex;
         flex-wrap: wrap;
@@ -502,7 +455,6 @@ aria-label={fullscreen ? "Exit fullscreen preview" : "Toggle fullscreen preview"
 
         border: 1px solid var(--primary-lighter);
         background-color: rgba(0, 0, 0, 0.6);
-        opacity: 0.9;
     }
     .stat-sep {
         opacity: 0.45;
@@ -527,7 +479,6 @@ aria-label={fullscreen ? "Exit fullscreen preview" : "Toggle fullscreen preview"
         border-radius: 6px;
         border: 1px solid var(--primary-lighter);
         background-color: rgba(0, 0, 0, 0.6);
-        opacity: 0.8;
 
         z-index: 30;
     }

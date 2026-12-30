@@ -90,6 +90,11 @@ export interface StreamStats {
     bitrate: number
 }
 
+/** shown in the corner of each display */
+export interface OutputStatsData {
+    graphicsMemoryMB: number
+}
+
 export interface OutData {
     refresh?: number
     background?: null | OutBackground

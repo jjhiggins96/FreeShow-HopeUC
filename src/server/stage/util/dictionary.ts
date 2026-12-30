@@ -22,7 +22,7 @@ export const DEFAULT_DICTIONARY = {
         loading: "Loading..."
     },
     chat: {
-        chat: "Chat",
+        chat: "Stage message",
         type_message: "Type a message...",
         send: "Send"
     }

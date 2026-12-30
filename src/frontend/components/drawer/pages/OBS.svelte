@@ -428,7 +428,6 @@
         font-size: 0.9em;
         font-weight: 600;
         letter-spacing: 0.02em;
-        opacity: 0.9;
     }
     .obs-dock-list {
         list-style: none;

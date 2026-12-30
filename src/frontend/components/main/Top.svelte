@@ -5,6 +5,7 @@
     import { getAccess } from "../../utils/profile"
     import { DEFAULT_DISPLAY_NAME } from "../../utils/SocketHelper"
     import { CLOSED_DRAWER_HEIGHT, toggleMediaBin } from "../drawer/toggleDrawer"
+    import { chatMessages, chatOpen, getUnreadCount, toggleChat } from "../chat/chat"
     import Icon from "../helpers/Icon.svelte"
     import { dateToString } from "../helpers/time"
     import TopButton from "../inputs/TopButton.svelte"
@@ -16,7 +17,7 @@
     import ServiceModeBar from "./ServiceModeBar.svelte"
     import { screenThemesHidden, themesMenuOpen } from "../themes/openThemes"
     import ThemesMenu from "../themes/ThemesMenu.svelte"
-    import { enterServiceMode, serviceMode } from "./serviceMode"
+    import { serviceMode } from "./serviceMode"
 
     export let isWindows = false
 
@@ -30,6 +31,8 @@
     let moreMenuOpen = false
 
     $: mediaBinOpen = ($activePage === "show" || $activePage === "edit") && $drawer.height > CLOSED_DRAWER_HEIGHT
+
+    $: unreadCount = getUnreadCount($chatMessages)
 
     // date shown when hovering the clock
     let now = new Date()
@@ -104,14 +107,15 @@
                 <Icon id="media" size={1.3} white={!mediaBinOpen} />
             </MaterialButton>
         {/if}
-        {#if !$serviceMode}
-            <MaterialButton style="border-radius: 0;" title="service_mode.enter_tip" on:click={enterServiceMode}>
-                <Icon id="lock" size={1.3} white />
-            </MaterialButton>
-            <!-- opened from the menu bar on macOS (see menuTemplate.ts) -->
-            {#if !$settingsDisabled && $os.platform !== "darwin"}
-                <TopButton id="settings" hideLabel />
+        <MaterialButton id="chat_button" style="border-radius: 0;border-bottom: 2px solid var(--primary);" title="chat.open" isActive={$chatOpen} on:click={toggleChat}>
+            <Icon id="message" size={1.3} white={!$chatOpen} />
+            {#if unreadCount}
+                <span class="unread">{unreadCount > 99 ? "99+" : unreadCount}</span>
             {/if}
+        </MaterialButton>
+        <!-- opened from the menu bar on macOS (see menuTemplate.ts), and also the way out of volunteer mode -->
+        {#if ($serviceMode || !$settingsDisabled) && $os.platform !== "darwin"}
+            <TopButton id="settings" hideLabel />
         {/if}
 
         <ScreenToggles />
@@ -149,6 +153,24 @@
 
     .top.drag :global(button) {
         -webkit-app-region: no-drag;
+    }
+
+    .top .unread {
+        position: absolute;
+        top: 3px;
+        inset-inline-end: 2px;
+        min-width: 16px;
+        height: 16px;
+        padding: 0 4px;
+
+        align-items: center;
+        justify-content: center;
+
+        font-size: 0.7em;
+        font-weight: bold;
+        border-radius: 8px;
+        background-color: var(--secondary);
+        color: var(--secondary-text);
     }
 
     .clock {

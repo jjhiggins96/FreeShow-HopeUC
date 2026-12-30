@@ -47,8 +47,6 @@ import {
     styles,
     syncedOutputs,
     templates,
-    theme,
-    themes,
     transitionData,
     usageLog
 } from "../../stores"
@@ -392,11 +390,16 @@ function checkAudio(type: string, data: any, allOutputIds: string[], outs: strin
             }
         })
 
-        // start new video items
-        newItems.forEach((item: any) => {
-            VideoPlayer.start(item.src, { loop: item.loop !== false, muted: item.muted, startAt: item.startAt || item.fromTime || 0, fromTime: item.fromTime, toTime: item.toTime, volume: item.volume, speed: item.speed, type: "item" }, allOutputIds)
-        })
+        startVideoItems(newItems, allOutputIds)
     }
+}
+function startVideoItems(items: any[], outputIds: string[]) {
+    items.forEach((item: any) => {
+        VideoPlayer.start(item.src, { loop: item.loop !== false, muted: item.muted, startAt: item.startAt || item.fromTime || 0, fromTime: item.fromTime, toTime: item.toTime, volume: item.volume, speed: item.speed, type: "item" }, outputIds)
+    })
+}
+export function startSlideVideos(slideData: any, outputId: string) {
+    startVideoItems(getSlideVideoItems(slideData), [outputId])
 }
 function getSlideVideoItems(slideData: any) {
     if (!slideData || !slideData.id) return []
@@ -1152,13 +1155,22 @@ export function removeRtmpDestination(outputId: string, destinationId: string) {
 
 // settings
 
+// marks what is live: different from the blue of toggles, the green of the preview, and the red of "Clear all"
+export const DEFAULT_SCREEN_COLOR = "#FF8A1F"
+
 export const defaultOutput: Output = {
     enabled: true,
     active: true,
     name: "Output",
-    color: "#F0008C",
+    color: DEFAULT_SCREEN_COLOR,
     bounds: { x: 0, y: 0, width: 1920, height: 1080 }, // x: 1920 ?
     screen: null
+}
+
+/** other apps (e.g. a Keynote presentation) can be shown over every screen */
+export function areScreensBelowApps(list: Outputs = get(outputs)) {
+    const windows = Object.values(list).filter((a) => !a.invisible)
+    return !!windows.length && windows.every((a) => a.alwaysOnTop === false)
 }
 
 // WIP history
@@ -1169,8 +1181,9 @@ export function addOutput(onlyFirst = false, styleId = "", enabled = true, name 
     outputs.update((output) => {
         const id = uid()
         outputId = id
-        if (get(themes)[get(theme)]?.colors?.secondary) defaultOutput.color = get(themes)[get(theme)].colors.secondary!
+        const belowApps = areScreensBelowApps(output)
         output[id] = clone(defaultOutput)
+        if (belowApps) output[id].alwaysOnTop = false
         if (styleId) output[id].style = styleId
         if (name) output[id].name = name
 
@@ -1229,6 +1242,7 @@ export function enableStageOutput(options: any = {}) {
             color: "#555555",
             bounds,
             screen: null,
+            ...(areScreensBelowApps(a) ? { alwaysOnTop: false } : {}),
             ...options
         }
 

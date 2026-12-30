@@ -180,7 +180,6 @@
         align-items: center;
         gap: 5px;
         font-size: 0.7rem;
-        opacity: 0.5;
     }
 
     .sender {

@@ -5,6 +5,7 @@
     import Card from "../drawer/Card.svelte"
     import TemplateSlide from "../drawer/pages/TemplateSlide.svelte"
     import { keysToID, sortByName } from "../helpers/array"
+    import Icon from "../helpers/Icon.svelte"
     import { getResolution } from "../helpers/output"
     import T from "../helpers/T.svelte"
     import { getFolderAccess, isFolderArchived, isInFolder } from "../helpers/themeFolders"
@@ -13,6 +14,7 @@
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import SelectElem from "../system/SelectElem.svelte"
     import { applyTheme } from "./applyTheme"
+    import { canEditTheme } from "./themeEditor"
     import ThemeFolders from "./ThemeFolders.svelte"
     import { createSlideTheme, openThemes, themesMenuOpen } from "./openThemes"
 
@@ -113,6 +115,9 @@
                                 <Card width={100} label="{i + 1}. {translateText(getSlideName(slide), $dictionary) || `${translateText('theming.slide_name', $dictionary)} ${i + 1}`}" {resolution} active={slide.id === usedId} on:click={(e) => click(e, slide.id)}>
                                     <TemplateSlide templateId={slide.id} template={slide} preview />
                                 </Card>
+                                {#if canEditTheme(openTheme)}
+                                    <button class="editButton" data-title={translateText("theming.edit", $dictionary)} on:click={() => edit(slide.id)}><Icon id="edit" size={0.9} white /><T id="menu.edit" /></button>
+                                {/if}
                             </div>
                         {/each}
                     </div>
@@ -125,6 +130,9 @@
                                     <Card width={100} label={theme.name} color={theme.color} {resolution} active={theme.id === activeId} on:click={(e) => click(e, theme.id)}>
                                         <TemplateSlide templateId={theme.id} template={theme} preview />
                                     </Card>
+                                    {#if canEditTheme(theme.id)}
+                                        <button class="editButton" data-title={translateText("theming.edit", $dictionary)} on:click={() => edit(theme.id)}><Icon id="edit" size={0.9} white /><T id="menu.edit" /></button>
+                                    {/if}
                                 </div>
                             {/each}
                         </div>
@@ -145,7 +153,7 @@
                                     </Card>
                                 </SelectElem>
                                 {#if !readOnly}
-                                    <div class="editButton"><MaterialButton icon="edit" title="theming.edit" on:click={() => edit(theme.id)} white /></div>
+                                    <button class="editButton" data-title={translateText("theming.edit", $dictionary)} on:click={() => edit(theme.id)}><Icon id="edit" size={0.9} white /><T id="menu.edit" /></button>
                                 {/if}
                                 {#if slideCount > 1}
                                     <button class="slideCount" data-title={translateText("theming.show_slides", $dictionary)} on:click={() => (openTheme = theme.id)}>{slideCount} <T id="theming.slides" /></button>
@@ -206,7 +214,6 @@
         padding: 2px 16px 8px;
         font-size: 0.85em;
         white-space: normal;
-        opacity: 0.7;
         border-bottom: 1px solid var(--primary-lighter);
     }
 
@@ -219,7 +226,6 @@
     .title {
         padding: 2px 8px;
         font-weight: 600;
-        opacity: 0.8;
     }
     hr {
         margin: 8px;
@@ -237,23 +243,24 @@
         padding: 3px;
     }
     .editButton {
-        position: absolute;
-        top: 8px;
         right: 8px;
-        z-index: 3;
-        border-radius: 4px;
-        background-color: rgb(0 0 0 / 0.6);
+        display: flex;
+        align-items: center;
+        gap: 5px;
         opacity: 0;
     }
     .theme:hover .editButton,
-    .editButton:focus-within {
+    .editButton:focus-visible {
         opacity: 1;
     }
 
     .slideCount {
+        left: 8px;
+    }
+    .editButton,
+    .slideCount {
         position: absolute;
         top: 8px;
-        left: 8px;
         z-index: 3;
         padding: 3px 8px;
         font: inherit;
@@ -264,6 +271,8 @@
         border-radius: 10px;
         cursor: pointer;
     }
+    .editButton:hover,
+    .editButton:focus-visible,
     .slideCount:hover,
     .slideCount:focus-visible {
         color: black;
@@ -275,6 +284,11 @@
         gap: 4px;
         padding-bottom: 4px;
         font-weight: 600;
+    }
+
+    .editButton:hover :global(svg),
+    .editButton:focus-visible :global(svg) {
+        fill: black;
     }
 
     .footer {

@@ -1,6 +1,7 @@
 <script lang="ts">
+    import { onDestroy } from "svelte"
     import SmartSettings from "../../ai/components/settings/SmartSettings.svelte"
-    import { dictionary, settingsTab } from "../../stores"
+    import { dictionary, screenOptions, settingsTab } from "../../stores"
     import { translateText } from "../../utils/language"
     import Icon from "../helpers/Icon.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
@@ -13,11 +14,11 @@
     import FilesButtons from "./tabs/FilesButtons.svelte"
     import General from "./tabs/General.svelte"
     import Outputs from "./tabs/Outputs.svelte"
-    import OutputsGeneral from "./tabs/OutputsGeneral.svelte"
     import OutputsTabs from "./tabs/OutputsTabs.svelte"
     import Profiles from "./tabs/Profiles.svelte"
     import ProfilesButtons from "./tabs/ProfilesButtons.svelte"
     import ProfilesTabs from "./tabs/ProfilesTabs.svelte"
+    import ScreensPage from "./tabs/ScreensPage.svelte"
     import Theme from "./tabs/Theme.svelte"
     import ThemeButtons from "./tabs/ThemeButtons.svelte"
     import ThemeTabs from "./tabs/ThemeTabs.svelte"
@@ -25,7 +26,13 @@
     $: tabId = $settingsTab
 
     let scrolled = false
-    $: if (tabId === null) scrolled = false
+    let scrollElem: HTMLElement | undefined
+    // each page starts at the top
+    $: if (tabId) scrollToTop()
+    function scrollToTop() {
+        scrolled = false
+        scrollElem?.scrollTo(0, 0)
+    }
     function scroll(e) {
         scrolled = e.target.scrollTop > 0
     }
@@ -37,16 +44,24 @@
         ai: "ai.hint<br><br>ai.privacy_details"
     }
 
-    let showGlobalOutputOptions = false
     let showGlobalAudioOptions = false
+
+    // back to the main page of Screens next time
+    $: if (tabId !== "display_settings") screenOptions.set(false)
+    onDestroy(() => screenOptions.set(false))
 </script>
 
 <main>
     <div class="title" style={scrolled ? "box-shadow: 2px 2px 4px 5px rgb(0 0 0 / 0.1);" : ""}>
-        <h2>{translateText(`settings.${tabId}`, $dictionary)}</h2>
+        <div class="name">
+            {#if $screenOptions}
+                <MaterialButton icon="back" title="screen_settings.back" style="padding: 6px;" on:click={() => screenOptions.set(false)} />
+            {/if}
+            <h2>{translateText($screenOptions ? "screen_settings.options_title" : `settings.${tabId}`, $dictionary)}</h2>
+        </div>
 
         <div style="display: flex;align-items: center;gap: 8px;">
-            {#if hints[tabId]}
+            {#if hints[tabId] && (tabId !== "display_settings" || $screenOptions)}
                 <Tip type="info" value={translateText(hints[tabId])} style="opacity: 0.7;" hiddenText white />
             {/if}
 
@@ -58,22 +73,18 @@
                 <ProfilesButtons />
             {:else if tabId === "theme"}
                 <ThemeButtons />
-            {:else if tabId === "display_settings"}
-                <MaterialButton title="create_show.more_options" on:click={() => (showGlobalOutputOptions = !showGlobalOutputOptions)}>
-                    <Icon id="options" white={!showGlobalOutputOptions} />
-                </MaterialButton>
             {/if}
         </div>
     </div>
 
-    <div class="scroll" style={tabId === "audio" && !showGlobalAudioOptions ? "--padding: 20px;" : ""} on:scroll={scroll}>
+    <div class="scroll" bind:this={scrollElem} style={tabId === "audio" && !showGlobalAudioOptions ? "--padding: 20px;" : ""} on:scroll={scroll}>
         {#if tabId === "general"}
             <General />
         {:else if tabId === "display_settings"}
-            {#if showGlobalOutputOptions}
-                <OutputsGeneral />
-            {:else}
+            {#if $screenOptions}
                 <Outputs />
+            {:else}
+                <ScreensPage />
             {/if}
         {:else if tabId === "audio"}
             {#if showGlobalAudioOptions}
@@ -98,7 +109,7 @@
 
     <div class="tabs">
         {#if tabId === "display_settings"}
-            {#if !showGlobalOutputOptions}
+            {#if $screenOptions}
                 <OutputsTabs />
             {/if}
         {:else if tabId === "files"}
@@ -131,6 +142,13 @@
         border-bottom: 1px solid var(--primary-lighter);
 
         transition: 0.2s box-shadow ease;
+    }
+
+    .name {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
     }
 
     h2 {

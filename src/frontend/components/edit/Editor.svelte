@@ -33,8 +33,8 @@
 
     $: chordCount = Slide ? getSlideChords(Slide).length : 0
 
-    // no need to add chords on scripture/events
-    $: chordsHidden = !!currentShow?.reference?.type
+    // Hope UC does not use chords, so the view is hidden (chords saved in songs are kept)
+    const chordsHidden: boolean = true
     $: chordsDisabled = !Slide || isLocked || (chordCount < 1 && !getSlideText(Slide))
 
     $: if ($editMode === "chords" && (chordsHidden || chordsDisabled)) editMode.set("default")

@@ -54,7 +54,6 @@
         top: 0.75rem;
         font-size: 1.1rem;
         color: var(--text);
-        opacity: 0.8;
         transition: all 0.2s ease;
         pointer-events: none;
         z-index: 1;
@@ -106,7 +105,7 @@
         transition: 0.2s background-color ease;
     }
     .highlight.active {
-        background-color: var(--secondary);
+        background-color: var(--control);
 
         box-shadow: 0 0 3px rgb(255 255 255 / 0.2);
     }

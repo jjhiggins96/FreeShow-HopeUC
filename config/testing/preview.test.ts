@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test"
 import { _electron as electron, type ElectronApplication } from "playwright"
 import tmp from "tmp"
+import { turnOnVolunteerMode } from "./volunteerMode"
 
 // Preview mode: slides & edits should stay in the preview until "Go live" is pressed.
 // Requires a build: npm run build
@@ -68,6 +69,11 @@ const findOutputWindow = () => app.windows().find((w) => w !== main && w.url().i
 const slides = () => main.locator(".grid > .main")
 const live = () => outputWindow.locator("body") // the actual output window, not just its mirror in the main window
 const preview = () => main.getByTestId("slide_preview")
+// the preview & the "Go live" button always pulse together
+const pulse = async () => {
+    const [screen, button] = await Promise.all([preview(), goLive()].map((a) => a.evaluate((elem) => !["none", ""].includes(getComputedStyle(elem, "::before").animationName))))
+    return screen === button ? screen : `preview: ${screen}, button: ${button}`
+}
 const goLive = () => main.getByTestId("slide_preview_go_live")
 
 test("Preview slides and edits before they go live", async () => {
@@ -121,8 +127,7 @@ test("Preview slides and edits before they go live", async () => {
 
     // service mode
     await main.locator(".top").getByText("Show", { exact: true }).click()
-    await main.locator('.top button[data-title*="volunteers"]').click()
-    await expect(main.getByText("Exit service mode")).toBeVisible()
+    await turnOnVolunteerMode(app, main)
     await slides().nth(1).click()
     await expect(preview()).toContainText("second slide text")
     await delay(1_000)
@@ -171,4 +176,39 @@ test("Preview slides and edits before they go live", async () => {
     await expect(preview()).toHaveCount(0)
     await slides().nth(0).click()
     await expect(live()).toContainText("typo fixed")
+})
+
+test("The preview pulses when a slide is ready to go live", async () => {
+    const setMode = async (on: boolean) => {
+        if ((await preview().count()) !== (on ? 1 : 0)) await main.getByText("Preview first").click()
+        await expect(preview()).toHaveCount(on ? 1 : 0)
+    }
+    await setMode(true)
+    await expect.poll(pulse).toBe(false)
+
+    // until it's live
+    await slides().nth(1).click()
+    await expect.poll(pulse).toBe(true)
+    await screenshot("pulse")
+    await goLive().click()
+    await expect.poll(pulse).toBe(false)
+
+    // until it's removed
+    await slides().nth(0).click()
+    await expect.poll(pulse).toBe(true)
+    await preview().locator(".tools button").last().click()
+    await expect.poll(pulse).toBe(false)
+
+    // steady for people who don't want motion
+    await slides().nth(0).click()
+    await main.emulateMedia({ reducedMotion: "reduce" })
+    await expect.poll(pulse).toBe(false)
+    expect(await preview().evaluate((elem) => getComputedStyle(elem, "::before").opacity)).toBe("1")
+    await main.emulateMedia({ reducedMotion: null })
+    await expect.poll(pulse).toBe(true)
+
+    // only in the preview, never in the output window
+    expect(await main.evaluate(() => document.querySelectorAll(".ready").length)).toBe(2)
+    expect(await outputWindow.evaluate(() => document.querySelectorAll(".ready, [data-testid='slide_preview']").length)).toBe(0)
+    await setMode(false)
 })

@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { SettingsTabs } from "../../../types/Tabs"
-    import { activePopup, activeProfile, dictionary, profiles, settingsFocused, settingsTab } from "../../stores"
+    import { activePopup, activeProfile, dictionary, profiles, screenOptions, settingsFocused, settingsTab } from "../../stores"
     import { translateText } from "../../utils/language"
     import { settingsTabs } from "../../values/tabs"
     import { clone } from "../helpers/array"
@@ -15,13 +15,18 @@
     $: if (profile) activeTabs = clone(settingsTabs).filter((tabId) => profile.access.settings?.[tabId] !== "none")
     else activeTabs = clone(settingsTabs)
 
+    function openTab(tab: SettingsTabs) {
+        screenOptions.set(false)
+        settingsTab.set(tab)
+    }
+
     // SEARCH
 
     let searchValue = ""
     $: results = searchSettings(activeTabs, searchValue, (id) => translateText(id, $dictionary))
 
     function searchKeydown(e: KeyboardEvent) {
-        if (e.key === "Enter" && results[0]) settingsTab.set(results[0].tab)
+        if (e.key === "Enter" && results[0]) openTab(results[0].tab)
     }
 
     function keydown(e: KeyboardEvent) {
@@ -65,7 +70,7 @@
 
 <div class="main settingsTabs">
     {#each results as { tab, found }}
-        <Button id="button" on:click={() => settingsTab.set(tab)} active={$settingsTab === tab} bold={false}>
+        <Button id="button" on:click={() => openTab(tab)} active={$settingsTab === tab} bold={false}>
             <Icon id={tab} right white={$settingsTab === tab} />
             <div class="name">
                 <p><T id="settings.{tab}" /></p>
@@ -113,13 +118,11 @@
     }
     .found {
         font-size: 0.75em;
-        opacity: 0.6;
         overflow: hidden;
         text-overflow: ellipsis;
     }
     .empty {
         padding: 10px;
-        opacity: 0.6;
     }
 
     .main {
@@ -139,6 +142,7 @@
     }
 
     .main :global(button.active) {
-        background-color: var(--primary-darker);
+        background-color: var(--primary-darkest);
+        box-shadow: inset 4px 0 0 var(--control);
     }
 </style>

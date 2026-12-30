@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test"
 import { _electron as electron, type ElectronApplication } from "playwright"
 import tmp from "tmp"
+import { turnOnVolunteerMode } from "./volunteerMode"
 
 // Build with AI: a described service becomes a draft, and then an event. The AI service and the online Bible are faked.
 // Requires a build: npm run build
@@ -183,17 +184,17 @@ test("Build a service and slides with AI", async () => {
     for (const name of ["Worship", "Way Maker", "Announcements", "Romans 15,13", "Romans 15:99", "Hope"]) await expect(eventItems().getByText(name).first()).toBeVisible()
 
     // opens the song from the library
-    await expect(main.locator(".grid > .main")).toHaveCount(1)
-    await expect(main.locator(".grid")).toContainText("lyrics from the library")
+    await expect(main.locator(".flowItem.isActive .grid > .main")).toHaveCount(1)
+    await expect(main.locator(".flowItem.isActive .grid")).toContainText("lyrics from the library")
     await screenshot("event")
 
     // the slides & the text from the bible
     await eventItems().getByText("Announcements").last().click()
-    await expect(main.locator(".grid > .main")).toHaveCount(3)
-    await expect(main.locator(".grid")).toContainText("Friday 8pm")
+    await expect(main.locator(".flowItem.isActive .grid > .main")).toHaveCount(3)
+    await expect(main.locator(".flowItem.isActive .grid")).toContainText("Friday 8pm")
     await screenshot("slides")
     await eventItems().getByText("Romans 15,13").click()
-    await expect(main.locator(".grid")).toContainText("bible text of verse 13")
+    await expect(main.locator(".flowItem.isActive .grid")).toContainText("bible text of verse 13")
 
     // slides are added to the open event
     const count = await eventItems().locator("button").count()
@@ -210,7 +211,6 @@ test("Build a service and slides with AI", async () => {
     await expect(eventItems().getByText("Announcements 2").first()).toBeVisible()
 
     // hidden for volunteers
-    await main.locator('.top button[data-title*="volunteers"]').click()
-    await expect(main.getByText("Exit service mode")).toBeVisible()
+    await turnOnVolunteerMode(app, main)
     await expect(main.getByTestId("ai_builder_open")).toHaveCount(0)
 })

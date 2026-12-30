@@ -13,10 +13,6 @@ export const SERVICE_MODE_DRAWER_TABS = ["shows", "media", "overlays"]
 /** pages a volunteer can use during a service (blocks edit, stage, draw and settings) */
 const SERVICE_MODE_PAGES: TopViews[] = ["show", "scripture"]
 
-export function hasServiceModePin() {
-    return !!get(special).serviceModePin
-}
-
 export function enterServiceMode() {
     special.update((a) => ({ ...a, serviceMode: true }))
     activePage.set("show")

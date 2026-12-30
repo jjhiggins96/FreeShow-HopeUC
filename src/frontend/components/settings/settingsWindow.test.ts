@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest"
-import { fitArea } from "./settingsWindow"
+import { centerArea, fitArea } from "./settingsWindow"
 
 const layer = { width: 1400, height: 800 }
+
+describe("centerArea", () => {
+    it("is in the middle", () => {
+        expect(centerArea(layer)).toEqual({ x: 210, y: 100, width: 980, height: 600 })
+    })
+
+    it("is smaller in a small app window", () => {
+        expect(centerArea({ width: 1000, height: 600 })).toEqual({ x: 100, y: 60, width: 800, height: 480 })
+        expect(centerArea({ width: 400, height: 200 })).toEqual({ x: 0, y: 0, width: 400, height: 200 })
+    })
+})
 
 describe("fitArea", () => {
     it("keeps an area that fits", () => {

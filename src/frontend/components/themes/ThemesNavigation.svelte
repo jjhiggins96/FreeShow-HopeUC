@@ -112,6 +112,5 @@
         text-overflow: ellipsis;
         white-space: nowrap;
         font-size: 0.75em;
-        opacity: 0.6;
     }
 </style>

@@ -8,6 +8,7 @@ import { OutputBounds } from "./helpers/OutputBounds"
 import { OutputIdentify } from "./helpers/OutputIdentify"
 import { OutputLifecycle } from "./helpers/OutputLifecycle"
 import { OutputParts } from "./helpers/OutputParts"
+import { OutputStats } from "./helpers/OutputStats"
 import { OutputSend } from "./helpers/OutputSend"
 import { OutputValues } from "./helpers/OutputValues"
 import { OutputVisibility } from "./helpers/OutputVisibility"
@@ -58,6 +59,8 @@ export class OutputHelper {
         if (msg.channel === "RENDER_BUSY") return OutputHelper.Lifecycle.pageBusy(_e.sender, msg.data)
         if (msg.channel.includes("MAIN")) return toApp(OUTPUT, msg)
         if (msg.channel in outputResponses) return outputResponses[msg.channel as keyof typeof outputResponses](msg.data)
+
+        if (msg.channel === "SPECIAL") OutputStats.setEnabled(!!msg.data?.outputStats)
 
         OutputHelper.Send.sendToOutputWindow(msg)
     }

@@ -24,3 +24,13 @@ export const slideTextSections: { [key: string]: EditBoxSection } = {
     special: textSections.special,
     CSS: textSections.CSS
 }
+
+// the message is styled like any other text
+export const stageMessageSections: { [key: string]: EditBoxSection } = {
+    font: slideTextSections.font,
+    align: textSections.align,
+    text: textSections.text,
+    outline: textSections.outline,
+    shadow: textSections.shadow,
+    CSS: textSections.CSS
+}

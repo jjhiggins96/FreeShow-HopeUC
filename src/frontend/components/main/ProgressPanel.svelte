@@ -167,7 +167,6 @@
     .file-name {
         font-size: 0.85em;
         margin-bottom: 8px;
-        opacity: 0.9;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -190,7 +189,6 @@
 
     .progress-text {
         font-size: 0.75em;
-        opacity: 0.7;
         text-align: right;
     }
 
@@ -204,7 +202,6 @@
 
     .status {
         font-size: 0.75em;
-        opacity: 0.75;
     }
 
     .status.ok {

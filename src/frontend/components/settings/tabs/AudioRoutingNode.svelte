@@ -276,7 +276,6 @@
     .sub-name {
         font-weight: normal;
         font-size: 0.9em;
-        opacity: 0.9;
     }
 
     .expand-btn {

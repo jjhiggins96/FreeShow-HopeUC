@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test"
 import { _electron as electron, type ElectronApplication } from "playwright"
 import tmp from "tmp"
+import { serviceOrder, turnOnVolunteerMode } from "./volunteerMode"
 
 // The macOS menu bar (menuTemplate.ts & menuBar.ts).
 // The window is told that it runs on macOS, so this can be tested on any system.
@@ -154,7 +155,7 @@ test("Settings, the update and the calendar", async () => {
 })
 
 test("The advanced settings are not listed, and ask for the PIN", async () => {
-    const volunteerMode = settingsWindow().locator("[role=switch]", { hasText: "Volunteer mode" })
+    const volunteerMode = settingsWindow().locator("[role=switch]", { hasText: "Turn on volunteer mode" })
     const enterPin = async (pin: string) => {
         await popup().locator("input").fill(pin)
         await popup().locator("input").press("Enter")
@@ -167,7 +168,7 @@ test("The advanced settings are not listed, and ask for the PIN", async () => {
 
     // set a PIN
     await clickMenu("settings:general")
-    const pinInput = settingsWindow().locator(".textfield", { hasText: "exit PIN" }).locator("input")
+    const pinInput = settingsWindow().locator(".textfield", { hasText: "Exit PIN" }).locator("input")
     await pinInput.fill("1234")
     await pinInput.blur()
     await settingsWindow().locator(".window-close").click()
@@ -177,21 +178,35 @@ test("The advanced settings are not listed, and ask for the PIN", async () => {
     await expect(settingsWindow()).toHaveCount(0)
     await clickMenu("advanced")
     await enterPin("1234")
-    await volunteerMode.click()
-    await expect(settingsWindow()).toHaveCount(0)
-    await expect(main.getByText("Exit service mode")).toBeVisible()
-
-    // nothing else can be changed in service mode
-    await clickMenu("advanced")
-    await enterPin("1234")
-    await expect(volunteerMode).toHaveAttribute("aria-checked", "true")
-    await expect(settingsWindow()).not.toContainText("Reset")
-    await screenshot("mac-advanced-locked")
-    await volunteerMode.click()
-    await expect(main.getByText("Exit service mode")).toHaveCount(0)
     await expect(settingsWindow()).toContainText("Reset")
 
+    // volunteer mode is turned on in the general settings, and can't open the advanced settings
+    await expect(volunteerMode).toHaveCount(0)
     await clickMenu("settings:general")
+    await volunteerMode.click()
+    await expect(settingsWindow()).toHaveCount(0)
+    await expect(serviceOrder(main)).toBeVisible()
+    await clickMenu("advanced")
+    await expect(main.locator("body")).toContainText("Not available in volunteer mode")
+    await expect(popup()).toHaveCount(0)
+    await expect(settingsWindow()).toHaveCount(0)
+
+    // the settings are locked, and only ask for the same PIN to leave
+    await clickMenu("settings:files")
+    await expect(settingsWindow()).toContainText("settings are locked")
+    await expect(settingsTitle()).toHaveCount(0)
+    await screenshot("mac-volunteer-mode-off")
+    const turnOff = settingsWindow().locator("button", { hasText: "Turn off volunteer mode" })
+    await turnOff.click()
+    await enterPin("1111")
+    await expect(serviceOrder(main)).toBeVisible()
+    await turnOff.click()
+    await enterPin("1234")
+    await expect(serviceOrder(main)).toHaveCount(0)
+    await expect(settingsWindow()).toHaveCount(0)
+
+    await clickMenu("settings:general")
+    await expect(volunteerMode).toHaveAttribute("aria-checked", "false")
     await pinInput.fill("")
     await pinInput.blur()
     await settingsWindow().locator(".window-close").click()
@@ -291,16 +306,16 @@ test("Opens the screen configuration", async () => {
 })
 
 test("Only presenting works in service mode", async () => {
-    await main.locator(".top button[data-title*='Lock Hope UC S' i]").click()
+    await turnOnVolunteerMode(app, main)
     // no "Stage" page, only the button that turns the stage screens on/off
     await expect(main.locator(".top").first().getByRole("button", { name: "Stage", exact: true })).toHaveAttribute("id", "stage_screens_button")
     await expect(main.locator(".top").first().getByRole("button", { name: "More" })).toHaveCount(0)
 
-    for (const id of ["settings", "edit", "stage", "configure_screens", "new_event", "update", "edit_looks"]) await clickMenu(id)
+    for (const id of ["edit", "stage", "configure_screens", "new_event", "update", "edit_looks"]) await clickMenu(id)
     await delay(500)
     await expect(settingsTitle()).toHaveCount(0)
     await expect(popup()).toHaveCount(0)
-    await expect(main.locator("body")).toContainText("Not available in service mode")
+    await expect(main.locator("body")).toContainText("Not available in volunteer mode")
     await screenshot("mac-service-mode")
 
     await slides().first().click()

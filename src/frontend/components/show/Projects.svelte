@@ -369,7 +369,8 @@
 
 <svelte:window on:keydown={checkInput} on:keydown|capture={handleKeydown} on:mousedown={mousedown} on:dragenter={dragStart} on:dragstart={dragStart} on:dragend={dragEnd} on:drop={dragEnd} on:mouseup={dragEnd} />
 
-<div class="main" class:focusMode={$focusMode}>
+<!-- the list of events has a heading in focus mode as well -->
+<div class="main" class:noHeader={$focusMode && (projectActive || recentlyUsedList.length)}>
     <span class="tabs">
         {#if projectActive || recentlyUsedList.length}
             {#if !$focusMode}
@@ -381,7 +382,7 @@
 
                     <!-- <Icon id="project" white right /> -->
                     {#if recentlyUsedList.length}
-                        <p style="margin-left: 42px;font-style: italic;opacity: 0.7;font-size: 1.08em;"><T id="info.recently_used" /></p>
+                        <p style="margin-left: 42px;font-style: italic;font-size: 1.08em;"><T id="info.recently_used" /></p>
                     {:else}
                         <p style="max-width: 80%;font-size: 1.08em;display: flex;align-items: center;gap: 8px;">
                             {#if currentProjectPcoFolderId}
@@ -392,7 +393,7 @@
                             {#if currentProject?.name}
                                 {currentProject.name}
                             {:else}
-                                <span style="opacity: 0.5;font-style: italic;"><T id="main.unnamed" /></span>
+                                <span style="font-style: italic;"><T id="main.unnamed" /></span>
                             {/if}
                         </p>
 
@@ -528,7 +529,7 @@
         <ProjectContentList tree={[]} on:scrollElem={(e) => (contentScrollElem = e.detail)} isTemplate />
     {:else if !projectActive && showProjectsOptions}
         <div class="options">
-            <MaterialTextInput label="settings.default_project_name<span style='opacity: 0.5;padding-left: 8px;font-size: 0.8em;color: var(--text);'>{getProjectName('', $special)}</span>" title={projectReplacerTitle} value={projectName} defaultValue={getDefaultProjectName()} on:change={(e) => updateSpecial(e.detail, "default_project_name", true)} />
+            <MaterialTextInput label="settings.default_project_name<span style='padding-left: 8px;font-size: 0.8em;color: var(--text);'>{getProjectName('', $special)}</span>" title={projectReplacerTitle} value={projectName} defaultValue={getDefaultProjectName()} on:change={(e) => updateSpecial(e.detail, "default_project_name", true)} />
         </div>
     {:else if !projectActive}
         <div id="projectsArea" class:float={!templates.length} class="list projects {readOnly ? '' : 'context #projects'}">
@@ -691,7 +692,7 @@
     /* #projectsArea :global(.scroll) {
         padding-top: 33px;
     } */
-    .main:not(.focusMode) :global(.scroll .droparea) {
+    .main:not(.noHeader) :global(.scroll .droparea) {
         padding-top: 30px;
     }
 
@@ -744,7 +745,6 @@
         font-weight: 500;
         padding: 4px 14px;
         font-size: 0.8rem;
-        opacity: 0.8;
         background: var(--primary-darkest);
         border-bottom: 1px solid var(--primary-lighter);
     }

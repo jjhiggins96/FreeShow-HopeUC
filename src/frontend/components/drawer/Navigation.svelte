@@ -43,7 +43,6 @@
         display: flex;
         justify-content: center;
         color: var(--text);
-        opacity: 0.5;
         padding: 10px;
         font-weight: bold;
     }

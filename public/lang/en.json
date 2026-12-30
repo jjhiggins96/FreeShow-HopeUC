@@ -59,8 +59,16 @@
         "installing": "Installing. The app is about to restart.",
         "unsupported": "Updates only work in the downloaded Mac app.",
         "error_check": "Could not look for updates. Check the internet connection and try again.",
+        "error_signature": "The new version is not signed by Hope UC, so it was not installed. Nothing was changed. Tell whoever looks after the app.",
         "error_location": "Move Hope UC Studio into the Applications folder, open it from there and try again.",
-        "error_install": "The update did not work, and nothing was changed. Try again, or download the installer."
+        "error_install": "The update did not work, and nothing was changed. Try again, or download the installer.",
+        "error_go_back": "Could not switch back, and nothing was changed. You can download an older installer instead.",
+        "error_copy": "Could not make a safety copy of your shows and settings, so the version was not changed. Check that there is enough space on this Mac.",
+        "go_back": "Switch back to version",
+        "go_back_sure": "Are you sure?",
+        "go_back_tip": "The app saves, makes a safety copy of your shows and settings, then closes and reopens in the other version. The screens go off for a moment, then your slide comes back. Music and timers need starting again.",
+        "go_back_yes": "Yes, switch now",
+        "go_back_no": "Cancel"
     },
     "about": {
         "check_updates": "Look for updates",
@@ -476,9 +484,6 @@
     },
     "themes": {
         "default": "Default",
-        "hope_uc": "Hope UC (black and white)",
-        "blue": "Blue",
-        "charcoal": "Charcoal",
         "dark": "Dark",
         "light": "Light",
         "white": "White",
@@ -1326,7 +1331,8 @@
         "effect": "Effect",
         "slide_text": "Slide text",
         "slide_notes": "Slide notes",
-        "current_output": "Output window"
+        "current_output": "Output window",
+        "chat": "Stage message"
     },
     "borders": {
         "solid": "Solid",
@@ -1453,6 +1459,10 @@
     },
     "stage": {
         "stage_layout": "Stage layout",
+        "layouts": "Stage layouts",
+        "all_screens": "All stage screens",
+        "choose_screen": "Choose which stage screen to change",
+        "no_screens": "Add a stage screen to choose what it shows.",
         "current_slide_text": "Current slide text",
         "current_slide": "Current slide",
         "next_slide_text": "Next slide text",
@@ -1566,7 +1576,6 @@
         "data_location": "Data location",
         "recordings_path": "Recordings location",
         "auto_locate_missing_media_files": "Auto locate missing media files",
-        "popup_before_close": "Enable close confirmation popup",
         "log_song_usage": "Log song usage to a file",
         "auto_error_reporting": "Auto error reporting",
         "disable_hardware_acceleration": "Disable hardware acceleration",
@@ -1773,6 +1782,10 @@
         "slide": "Slide",
         "fade_in_offset": "Fade in offset"
     },
+    "slide_size": {
+        "label": "Slide size",
+        "tip": "Slide size: how big the slides are here. The screens don't change."
+    },
     "transition_bar": {
         "text": "Words",
         "text_tip": "How the words change from slide to slide",
@@ -1961,10 +1974,12 @@
         "turn_off_unused": "Turn off if unused"
     },
     "chat": {
-        "chat": "Chat",
+        "chat": "Stage message",
         "send": "Send",
         "ask": "Ask anything...",
-        "type_message": "Type a message..."
+        "type_message": "Type a message...",
+        "open": "Stage message",
+        "clear": "Clear the messages, also on the stage screens"
     },
     "ai": {
         "hint": "Listens to your microphone, transcribes speech to text, and suggests relevant actions based on what is heard. Can also be linked to LLM models for better understanding and context.",
@@ -2035,12 +2050,16 @@
         "enter_tip": "Lock Hope UC Studio to a simple presenting screen for volunteers",
         "service_order": "Service order",
         "service_order_tip": "Show every slide in today's service, in order",
-        "exit": "Exit service mode",
+        "exit": "Turn off volunteer mode",
         "exit_tip": "Go back to the full editor (asks for the PIN if one is set)",
+        "is_on": "Volunteer mode is on, so the settings are locked.",
         "enter_pin": "Enter PIN",
         "wrong_pin": "Wrong PIN, try again",
-        "pin": "Service mode exit PIN",
-        "pin_tip": "Volunteers need this PIN to leave service mode. Leave empty for no PIN.",
+        "volunteer_mode": "Volunteer mode",
+        "turn_on": "Turn on volunteer mode",
+        "turn_off_hint": "To turn it off again, open Settings and enter the exit PIN (if one is set).",
+        "pin": "Exit PIN",
+        "pin_tip": "Volunteers need this PIN to leave volunteer mode, and to open the advanced settings. Leave empty for no PIN.",
         "clear_all": "CLEAR ALL"
     },
     "slide_preview": {
@@ -2059,6 +2078,9 @@
         "save_tip": "Save without changing the main screen [Ctrl+Enter]",
         "save_go_live": "Save and go live",
         "save_update_live": "Save and update live slide"
+    },
+    "overlays": {
+        "edit": "Edit overlays"
     },
     "looks": {
         "hint": "A look decides what each screen shows. Save a few, then switch every screen at once with one click.",
@@ -2079,13 +2101,11 @@
         "standalone_tip": "Always shown when backgrounds are shown",
         "background": "Backgrounds",
         "edit": "Edit looks",
-        "all_screens": "Show all screens",
-        "one_screen": "Show one large screen, and choose which"
+        "all_screens": "All screens",
+        "choose_screen": "Choose which screen to show here"
     },
     "advanced_settings": {
-        "title": "Advanced",
-        "volunteer_mode": "Volunteer mode (service mode)",
-        "locked": "Turn volunteer mode off to change anything else here."
+        "title": "Advanced"
     },
     "menu_bar": {
         "advanced": "Advanced Settings…",
@@ -2132,8 +2152,28 @@
         "zoom": "Zoom",
         "bring_all_to_front": "Bring All to Front",
         "update": "Get the Latest Update…",
-        "not_in_service_mode": "Not available in service mode",
+        "not_in_service_mode": "Not available in volunteer mode",
         "open_song_first": "Open a song or presentation first"
+    },
+    "screen_settings": {
+        "launch": "Automatically enable screens at launch",
+        "launch_tip": "When the app is opened, automatically enable audience and stage screens. Needs a second display to be connected.",
+        "stats": "Show performance statistics on screen",
+        "stats_tip": "Shows the frames per second and graphics memory in the corner of every display.",
+        "ignore_background": "Ignore Background Colors",
+        "ignore_background_tip": "Ignores the background colors of slides and templates on every screen. The color of the screen or its theme is used instead.",
+        "keynote": "Show Keynote and PowerPoint",
+        "keynote_tip": "Lets a Keynote or PowerPoint presentation show in front of the screens, even while they are enabled. The screens can go black for a moment when this is changed.",
+        "rendering": "Rendering",
+        "restart_tip": "This change requires an app restart.",
+        "acceleration": "Hardware acceleration",
+        "acceleration_tip": "Uses the graphics chip for smooth video. Only turn it off if pictures or video look wrong. This change requires an app restart.",
+        "graphics_memory": "Graphics memory",
+        "options": "Screen Options…",
+        "options_tip": "The theme, window, NDI and Blackmagic settings of each screen",
+        "options_title": "Screen Options",
+        "back": "Back to Screens",
+        "configure": "Configure Screens…"
     },
     "screen_configuration": {
         "audience": "Audience",

@@ -1,13 +1,16 @@
 <script lang="ts">
-    import { activePopup, saved } from "../../../stores"
-    import { closeApp, save, saveComplete } from "../../../utils/save"
+    import { activePopup, errorHasOccurred } from "../../../stores"
+    import { closeApp, saveAndQuit } from "../../../utils/save"
     import T from "../../helpers/T.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
 
+    // everything is saved when quitting, but after an error that could break something, so then it can be skipped
+    $: canSkipSaving = $errorHasOccurred
+
     const actions = {
         n: () => activePopup.set(null),
-        q: () => closeApp(),
-        y: () => ($saved ? saveComplete({ closeWhenFinished: true }) : save(true))
+        q: () => canSkipSaving && closeApp(),
+        y: () => saveAndQuit()
     }
 
     function keydown(e: KeyboardEvent) {
@@ -27,21 +30,16 @@
         <T id="popup.cancel" />
         <span>N</span>
     </MaterialButton>
-    {#if $saved}
-        <MaterialButton variant="contained" style="margin-top: 8px;width: 100%;" on:click={() => saveComplete({ closeWhenFinished: true })}>
-            <T id="main.quit" />
-            <span>Y</span>
-        </MaterialButton>
-    {:else}
+    {#if canSkipSaving}
         <MaterialButton variant="outlined" style="width: 100%;" on:click={closeApp}>
             <div style="opacity: 0.7;"><T id="popup.quit" /></div>
             <span>Q</span>
         </MaterialButton>
-        <MaterialButton variant="contained" style="margin-top: 8px;width: 100%;" on:click={() => save(true)}>
-            <T id="popup.save_quit" />
-            <span>Y</span>
-        </MaterialButton>
     {/if}
+    <MaterialButton variant="contained" style="margin-top: 8px;width: 100%;" on:click={() => saveAndQuit()}>
+        <T id={canSkipSaving ? "popup.save_quit" : "main.quit"} />
+        <span>Y</span>
+    </MaterialButton>
 </div>
 
 <style>
@@ -59,8 +57,7 @@
         position: absolute;
         inset-inline-end: 15px;
 
-        color: var(--text);
-        opacity: 0.6;
+        color: inherit;
         font-size: 0.9em;
     }
 </style>

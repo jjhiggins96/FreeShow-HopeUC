@@ -3,6 +3,7 @@ import fs from "fs"
 import path from "path"
 import { _electron as electron, type ElectronApplication } from "playwright"
 import tmp from "tmp"
+import { turnOffVolunteerMode, turnOnVolunteerMode } from "./volunteerMode"
 
 // Looks: what each screen shows, switched all at once.
 // Requires a build: npm run build
@@ -21,7 +22,10 @@ async function launch() {
         args: [".", "--no-sandbox"],
         env: { ...process.env, NODE_ENV: "production", FS_MOCK_STORE_PATH: storeFolder }
     })
-    await app.evaluate(async ({ dialog }, folder) => {
+    await app.evaluate(async ({ dialog, ipcMain }, folder) => {
+        // looks are switched from the menu bar, which is only made on macOS
+        ipcMain.on("MAIN", (_e, msg) => msg.channel === "MENU_BAR" && ((globalThis as any).menuBarState = msg.data))
+        ;(process as any).getBuiltinModule("os").platform = () => "darwin"
         dialog.showOpenDialog = async (): Promise<any> => ({ canceled: false, filePaths: [folder] })
     }, dataFolder)
 
@@ -45,12 +49,30 @@ async function screenshot(name: string) {
 
 const topTab = (name: string) => main.locator(".top").getByText(name, { exact: true })
 const settingsPage = (name: string) => main.locator(".main > button#button", { hasText: name })
-const openSettings = () => main.locator(".top button[data-title*=Settings i]").click()
+const openSettings = () => clickMenu("settings")
 const settingsWindow = () => main.getByTestId("settings_window")
 const closeSettings = () => settingsWindow().locator(".window-close").click()
 const tick = (screen: string, layer: string) => main.getByRole("checkbox", { name: `${screen}: ${layer}` })
-const switcher = () => main.getByTestId("look_switcher")
-const look = (name: string) => switcher().getByRole("button", { name, exact: true })
+const screenSelect = () => main.getByTestId("screen_select")
+const screenOption = (name: string) => screenSelect().getByRole("option", { name, exact: true })
+async function selectScreen(name: string) {
+    await screenSelect().locator(".current").click()
+    await screenOption(name).click()
+    await expect(screenSelect().getByRole("option")).toHaveCount(0)
+}
+
+// Screens > Live
+const clickMenu = async (id: string) => (await app.browserWindow(main)).evaluate((window, data) => window.webContents.send("MAIN", { channel: "MENU", data }), id)
+const menuLooks = async (): Promise<{ id: string; name: string; live: boolean }[]> => {
+    const state = await app.evaluate(() => (globalThis as any).menuBarState)
+    return (state?.looks || []).map((a) => ({ ...a, live: a.id === state.activeLook }))
+}
+const liveLook = async () => (await menuLooks()).find((a) => a.live)?.name
+async function useLook(name: string) {
+    const id = async () => (await menuLooks()).find((a) => a.name === name)?.id
+    await expect.poll(id).toBeTruthy()
+    await clickMenu(`look:${await id()}`)
+}
 
 /** the actual output windows, not the previews in the main window */
 const screens = () => app.windows().filter((w) => w !== main && w.url().includes("index.html"))
@@ -84,11 +106,12 @@ test("Each screen shows what the look says", async () => {
     await expect(main.getByTestId("top_clock")).toHaveText(/^\s*\d{1,2}:\d{2}( [AP]M)?\s*$/)
 
     // nothing extra with a single screen
-    await expect(switcher()).toHaveCount(0)
+    await expect(screenSelect()).toHaveCount(0)
 
     // add a screen
     await openSettings()
     await settingsPage("Screens").click()
+    await settingsWindow().getByRole("button", { name: "Screen Options…" }).click()
     await main.getByText("New screen").click({ modifiers: ["Control"] })
     await main.keyboard.press("Enter") // name
     await delay(500)
@@ -98,7 +121,7 @@ test("Each screen shows what the look says", async () => {
     await main.locator("[role=switch]", { hasText: "Enabled" }).click()
     await expect.poll(() => screens().length, { timeout: 20_000 }).toBe(2)
 
-    await settingsWindow().getByText("Edit looks").click()
+    await clickMenu("edit_looks")
     await expect(tick("Primary", "Slides")).toBeDisabled()
     const names = await main.locator("thead th").allInnerTexts()
     expect(names).toHaveLength(2)
@@ -111,7 +134,7 @@ test("Each screen shows what the look says", async () => {
     await expect.poll(textOnScreens).toBe(2)
 
     // a new look changes nothing until something is changed
-    await switcher().getByText("New look").click()
+    await clickMenu("edit_looks")
     await settingsWindow().getByRole("button", { name: "New look" }).click()
     await settingsWindow().locator(".header input").fill("Video wall")
     await settingsWindow().locator(".header input").blur()
@@ -133,14 +156,14 @@ test("Each screen shows what the look says", async () => {
     await screenshot("looks-live")
 })
 
-test("Switches from the main page", async () => {
+test("Switches from the menu bar", async () => {
     await topTab("Show").click()
     await closeSettings()
-    await expect(look("Video wall")).toHaveAttribute("aria-pressed", "true")
+    await expect.poll(liveLook).toBe("Video wall")
 
-    await look("Default").click()
+    await useLook("Default")
     await expect.poll(textOnScreens).toBe(2)
-    await look("Video wall").click()
+    await useLook("Video wall")
     await expect.poll(textOnScreens).toBe(1)
 })
 
@@ -148,22 +171,22 @@ test("Text is removed when a live slide is clicked again and cleared right away"
     await topTab("Show").click()
     // (a click takes effect just after the event, so a shorter wait would clear before it)
     for (const wait of [30, 60, 200, 400]) {
-        await look("Default").click()
+        await useLook("Default")
         await main.locator(".grid > .main").first().click()
         await expect.poll(textOnScreens).toBe(2)
         await delay(1_000)
 
         await main.locator(".grid > .main").first().click()
         await delay(wait)
-        await look("Video wall").click()
+        await useLook("Video wall")
         await expect.poll(textOnScreens, { message: `look after ${wait} ms`, timeout: 3_000 }).toBe(1)
 
         // comes back while it's still fading out
-        await look("Default").click()
+        await useLook("Default")
         await delay(wait)
-        await look("Video wall").click()
+        await useLook("Video wall")
         await delay(wait)
-        await look("Default").click()
+        await useLook("Default")
         await delay(1_500)
         expect(await textOnScreens(), `back after ${wait} ms`).toBe(2)
 
@@ -173,7 +196,7 @@ test("Text is removed when a live slide is clicked again and cleared right away"
         await expect.poll(textOnScreens, { message: `clear after ${wait} ms`, timeout: 3_000 }).toBe(0)
     }
     await main.locator(".grid > .main").first().click()
-    await look("Video wall").click()
+    await useLook("Video wall")
     await expect.poll(textOnScreens).toBe(1)
 })
 
@@ -196,11 +219,11 @@ test("Backgrounds can be on one screen only", async () => {
         document.querySelector("[data-testid=media_bin_drop_zone] .grid")!.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer }))
         document.querySelector("#testFiles")!.remove()
     })
-    await look("Default").click()
+    await useLook("Default")
     await main.getByTestId("media_bin_drop_zone").locator(".selectElem", { hasText: "background" }).locator(".over").click()
     await expect.poll(imagesOnScreens).toBe(2)
 
-    await switcher().locator("button[data-title*='Edit looks']").click()
+    await clickMenu("edit_looks")
     await main.locator(".look", { hasText: "Default" }).click()
     await settingsWindow().getByRole("button", { name: "New look" }).click()
     await settingsWindow().locator(".header input").fill("Lyrics only")
@@ -214,35 +237,54 @@ test("Backgrounds can be on one screen only", async () => {
     await closeSettings()
     await main.locator(".grid > .main").first().click()
     await expect.poll(textOnScreens).toBe(2)
-    await look("Video wall").click()
+    await useLook("Video wall")
     await expect.poll(textOnScreens).toBe(1)
     await screenshot("main-page")
-    // all screens, or one large screen to switch between
+    // all screens, or one large screen
     const previews = main.locator("#previewArea .multipleOutputs .previewOutput")
-    const tabs = main.getByTestId("screen_tabs").getByRole("button")
+    const second = (await main.locator("#previewArea .outputTitle p").allInnerTexts()).find((a) => a !== "Primary")!
     await expect(previews).toHaveCount(2)
-    await switcher().locator("button[data-title*='one large']").click()
+    await expect(screenSelect()).toHaveText("All screens")
+    // looks are in the menu bar only
+    await expect(main.locator("#previewArea").getByText("Video wall")).toHaveCount(0)
+    await selectScreen("Primary")
+    await expect(screenSelect()).toHaveText("Primary")
     await expect(previews).toHaveCount(1)
-    await expect(tabs).toHaveCount(2)
-    await tabs.filter({ hasText: "Primary" }).click()
     await expect(previews).toContainText("first slide text")
     await screenshot("one-screen")
-    await tabs.filter({ hasNotText: "Primary" }).click()
+    await selectScreen(second)
     await expect(previews).not.toContainText("first slide text")
     // only the preview changes
     expect(await textOnScreens()).toBe(1)
-    await switcher().locator("button[data-title*='all screens']").click()
+
+    // Escape closes the menu, and does not clear the screens
+    await screenSelect().locator(".current").click()
+    await expect(screenOption("Primary")).toBeVisible()
+    await main.keyboard.press("Escape")
+    await expect(screenOption("Primary")).toHaveCount(0)
+    await delay(1_000)
+    expect(await textOnScreens()).toBe(1)
+
+    // the keyboard still changes slides after using the menu
+    await main.keyboard.press("ArrowRight")
+    await expect.poll(textOnScreens).toBe(0)
+    await expect(screenOption("Primary")).toHaveCount(0)
+    await main.keyboard.press("ArrowLeft")
+    await expect.poll(textOnScreens).toBe(1)
+
+    await selectScreen("All screens")
     await expect(previews).toHaveCount(2)
 
     // volunteers can switch, but not edit
-    await main.locator('.top button[data-title*="volunteers"]').click()
-    await expect(main.getByText("Exit service mode")).toBeVisible()
-    await expect(switcher().locator("button[data-title*='Edit looks']")).toHaveCount(0)
+    await turnOnVolunteerMode(app, main)
+    await clickMenu("edit_looks")
+    await delay(500)
+    await expect(settingsWindow()).toHaveCount(0)
     await screenshot("service-mode")
-    await look("Default").click()
+    await useLook("Default")
     await expect.poll(textOnScreens).toBe(2)
-    await look("Video wall").click()
-    await main.getByText("Exit service mode").click()
+    await useLook("Video wall")
+    await turnOffVolunteerMode(app, main)
 })
 
 test("Looks are kept after a restart, and can be deleted", async () => {
@@ -251,16 +293,16 @@ test("Looks are kept after a restart, and can be deleted", async () => {
     await quit()
     await launch()
 
-    await expect(look("Video wall")).toHaveAttribute("aria-pressed", "true", { timeout: 30_000 })
-    await expect(look("Lyrics only")).toBeVisible()
+    await expect.poll(liveLook, { timeout: 30_000 }).toBe("Video wall")
+    expect((await menuLooks()).map((a) => a.name)).toEqual(["Default", "Lyrics only", "Video wall"])
 
     // deleting the live look goes back to default
-    await switcher().locator("button[data-title*='Edit looks']").click()
+    await clickMenu("edit_looks")
     await expect(settingsWindow().locator(".header input")).toHaveValue("Video wall")
     await main.locator(".header button[data-title*='Delete']").click()
     await main.locator(".popup").getByText("Yes", { exact: true }).click()
     await expect(main.locator(".look", { hasText: "Video wall" })).toHaveCount(0)
     await topTab("Show").click()
     await closeSettings()
-    await expect(look("Default")).toHaveAttribute("aria-pressed", "true")
+    await expect.poll(liveLook).toBe("Default")
 })

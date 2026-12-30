@@ -76,6 +76,8 @@ export enum Main {
     UPDATE_STATUS = "UPDATE_STATUS",
     UPDATE_CHECK = "UPDATE_CHECK",
     UPDATE_INSTALL = "UPDATE_INSTALL",
+    UPDATE_PREVIOUS = "UPDATE_PREVIOUS",
+    UPDATE_GO_BACK = "UPDATE_GO_BACK",
     URL = "URL",
     LANGUAGE = "LANGUAGE",
     MENU_BAR = "MENU_BAR",
@@ -357,6 +359,7 @@ export interface MainReturnPayloads {
     [Main.IP]: string[]
     [Main.UPDATE_STATUS]: UpdateStatus
     [Main.UPDATE_CHECK]: Promise<UpdateStatus>
+    [Main.UPDATE_PREVIOUS]: Promise<string | null>
     [Main.CHECK_RAM_USAGE]: { total: number; free: number; performanceMode: boolean }
     ///
     // [Main.SAVE]: { closeWhenFinished: boolean; customTriggers: any } | Promise<void>

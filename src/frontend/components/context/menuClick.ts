@@ -37,7 +37,6 @@ import {
     audioFolders,
     categories,
     colorbars,
-    currentOutputSettings,
     drawer,
     drawerTabsData,
     editingProjectTemplate,
@@ -119,7 +118,7 @@ import { changeSingleOutputStyle, sendMidi } from "../helpers/showActions"
 import { _show } from "../helpers/shows"
 import { getMenuTagId, openTagManager, toggleSelectionTags, toggleTagFilter } from "../helpers/tags"
 import { clearSlide } from "../output/clear"
-import { openAdvancedSettings, openSettings } from "../settings/openSettings"
+import { openAdvancedSettings, openScreenOptions, openSettings } from "../settings/openSettings"
 import { defaultThemes } from "../settings/tabs/defaultThemes"
 import { activeProject } from "./../../stores"
 import type { ContextMenuItem } from "./contextMenus"
@@ -1389,9 +1388,7 @@ const clickActions = {
             eventEdit.set(obj.contextElem.id)
             activePopup.set("edit_event")
         } else if (obj.contextElem?.classList.value.includes("output_button")) {
-            currentOutputSettings.set(obj.contextElem.id)
-            settingsTab.set("display_settings")
-            activePage.set("settings")
+            openScreenOptions(obj.contextElem.id)
         } else if (obj.contextElem?.classList.value.includes("#edit_custom_action")) {
             activePopup.set("custom_action")
         }

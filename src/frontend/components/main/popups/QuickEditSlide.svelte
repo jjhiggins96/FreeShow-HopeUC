@@ -100,7 +100,6 @@
     }
     label span {
         font-size: 0.8em;
-        opacity: 0.7;
     }
 
     textarea {

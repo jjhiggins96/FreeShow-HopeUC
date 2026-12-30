@@ -1,5 +1,5 @@
 import { derived, get } from "svelte/store"
-import { activePage, activePopup, activeProfile, profiles, settingsFocused, settingsTab, settingsWindow, special } from "../../stores"
+import { activePage, activePopup, activeProfile, currentOutputSettings, profiles, screenOptions, settingsFocused, settingsTab, settingsWindow, special } from "../../stores"
 import type { SettingsTabs } from "../../../types/Tabs"
 import { newToast } from "../../utils/common"
 import { translateText } from "../../utils/language"
@@ -16,14 +16,25 @@ export const settingsDisabled = derived([profiles, activeProfile], ([$profiles, 
 
 /** from the macOS menu bar, which can be clicked at any time */
 export function openSettings(tab: SettingsTabs | null = null) {
-    if (get(serviceMode) || get(settingsDisabled) || get(activePopup)) return
+    if (get(activePopup)) return
+    // the way out has to be there for every profile
+    if (get(serviceMode)) return openWindow("volunteer")
+    if (get(settingsDisabled)) return
 
     if (tab) {
         if (get(profiles)[get(activeProfile) || ""]?.access.settings?.[tab] === "none") return
         settingsTab.set(tab)
     }
+    screenOptions.set(false)
 
     openWindow("settings")
+}
+
+/** theme, window, NDI, Blackmagic etc. of one screen (inside of "Screens") */
+export function openScreenOptions(outputId = "") {
+    if (outputId) currentOutputSettings.set(outputId)
+    openSettings("display_settings")
+    if (get(settingsWindow) === "settings" && get(settingsTab) === "display_settings") screenOptions.set(true)
 }
 
 /** the calendar is shown in place of the settings pages (opened from "General") */
@@ -52,7 +63,7 @@ export function openLooks() {
 
 /** rarely needed, and includes a full reset: asks for the service mode PIN (if set), and is not listed in the settings */
 export async function openAdvancedSettings() {
-    if (get(activePopup)) return
+    if (get(serviceMode) || get(activePopup)) return
     if (get(profiles)[get(activeProfile) || ""]?.access.settings?.other === "none") return
 
     const pin = get(special).serviceModePin
@@ -68,7 +79,7 @@ export async function openAdvancedSettings() {
     openWindow("advanced")
 }
 
-function openWindow(id: "settings" | "calendar" | "screens" | "looks" | "advanced") {
+function openWindow(id: "settings" | "calendar" | "screens" | "looks" | "advanced" | "volunteer") {
     settingsWindow.set(id)
     settingsFocused.set(true)
 }
@@ -87,12 +98,11 @@ export function initSettingsWindow() {
         }
 
         activePage.set(currentPage === "settings" ? "show" : currentPage)
-        if (!get(serviceMode)) openWindow("settings")
+        openWindow(get(serviceMode) ? "volunteer" : "settings")
     })
 
-    serviceMode.subscribe((active) => {
-        if (active) settingsWindow.set(null)
-    })
+    // turned on in the settings, or off in the window shown in place of them
+    serviceMode.subscribe(() => settingsWindow.set(null))
 
     // another profile might not have access
     activeProfile.subscribe((id) => {

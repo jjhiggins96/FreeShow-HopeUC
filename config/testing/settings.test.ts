@@ -3,8 +3,9 @@ import fs from "fs"
 import path from "path"
 import { _electron as electron, type ElectronApplication } from "playwright"
 import tmp from "tmp"
+import { serviceOrder } from "./volunteerMode"
 
-// Settings pages: which ones are listed, the theme dropdown & the update button in General.
+// Settings pages: which ones are listed, the one look & the update button in General.
 // Requires a build: npm run build
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -45,13 +46,8 @@ async function screenshot(name: string) {
 const settingsWindow = () => main.getByTestId("settings_window")
 const tab = (name: string) => main.locator(".main > button#button", { hasText: name })
 const openSettings = () => main.locator(".top button[data-title*=Settings i]").click()
-const themeDropdown = () => main.locator(".textfield", { hasText: "App colors" })
+const languageDropdown = () => main.locator(".textfield", { hasText: "Language" })
 const primaryColor = () => main.evaluate(() => document.documentElement.style.getPropertyValue("--primary"))
-
-async function selectTheme(name: string) {
-    await themeDropdown().locator(".dropdown-trigger").click()
-    await main.locator("li[role=option]", { hasText: name }).click()
-}
 
 test.beforeAll(async () => {
     await launch()
@@ -74,8 +70,73 @@ test("Lists the settings pages", async () => {
 
     await tab("Screens").click()
     await expect(main.locator("h2", { hasText: "Screens" })).toBeVisible()
-    await expect(main.getByText("New screen")).toBeVisible()
+    await expect(main.getByText("Automatically enable screens at launch")).toBeVisible()
     await screenshot("screens")
+})
+
+test("Opens in the middle of the app", async () => {
+    const box = (await settingsWindow().boundingBox())!
+    // the area below the top bar
+    const layer = (await settingsWindow().locator("..").boundingBox())!
+    expect(Math.abs(box.x + box.width / 2 - (layer.x + layer.width / 2))).toBeLessThan(2)
+    expect(Math.abs(box.y + box.height / 2 - (layer.y + layer.height / 2))).toBeLessThan(2)
+})
+
+test("Each page starts at the top", async () => {
+    const scrollTop = () =>
+        settingsWindow()
+            .locator(".scroll")
+            .first()
+            .evaluate((a) => a.scrollTop)
+    await tab("General").click()
+    await settingsWindow()
+        .locator(".scroll")
+        .first()
+        .evaluate((a) => a.scrollTo(0, a.scrollHeight))
+    expect(await scrollTop()).toBeGreaterThan(50)
+    await tab("Storage").click()
+    await expect(main.locator("h2", { hasText: "Storage" })).toBeVisible()
+    expect(await scrollTop()).toBe(0)
+    await tab("General").click()
+    expect(await scrollTop()).toBe(0)
+
+    // and when opened again
+    await settingsWindow()
+        .locator(".scroll")
+        .first()
+        .evaluate((a) => a.scrollTo(0, a.scrollHeight))
+    await main.keyboard.press("Escape")
+    await expect(settingsWindow()).toHaveCount(0)
+    await openSettings()
+    expect(await scrollTop()).toBe(0)
+    await screenshot("opened")
+})
+
+test("Volunteer mode is turned on and off in the settings only", async () => {
+    await expect(main.locator(".top button[data-title*='simple presenting screen']")).toHaveCount(0)
+    await tab("General").click()
+    const toggle = settingsWindow().locator("[role=switch]", { hasText: "Turn on volunteer mode" })
+    await settingsWindow().getByText("To turn it off again").scrollIntoViewIfNeeded()
+    await screenshot("volunteer_general")
+    await toggle.click()
+    await expect(settingsWindow()).toHaveCount(0)
+    await expect(serviceOrder(main)).toBeVisible()
+    await expect(main.locator(".top").first()).not.toContainText("volunteer")
+    await screenshot("volunteer_on")
+
+    // with the button and the keyboard shortcut
+    await openSettings()
+    await expect(settingsWindow()).toContainText("settings are locked")
+    await expect(main.locator(".settingsTabs")).toHaveCount(0)
+    await main.keyboard.press("Escape")
+    await expect(settingsWindow()).toHaveCount(0)
+    await main.keyboard.press("4")
+    await screenshot("volunteer_off")
+    await settingsWindow().getByText("Turn off volunteer mode").click()
+    await expect(settingsWindow()).toHaveCount(0)
+    await expect(serviceOrder(main)).toHaveCount(0)
+    await openSettings()
+    await expect(tab("General")).toBeVisible()
 })
 
 test("Finds a page by what is on it", async () => {
@@ -88,6 +149,14 @@ test("Finds a page by what is on it", async () => {
     await screenshot("search")
     await search.fill("")
     await expect(main.locator(".settingsTabs > button#button")).toHaveCount(6)
+})
+
+test("Has no content provider to connect", async () => {
+    await tab("Connection").click()
+    await expect(settingsWindow().getByText("OBS Studio", { exact: true })).toBeVisible()
+    await expect(main.getByText("Content provider")).toHaveCount(0)
+    for (const name of ["Planning Center", "ChurchApps", "APlay", "OnStage"]) await expect(settingsWindow().getByText(name)).toHaveCount(0)
+    await screenshot("connection")
 })
 
 test("The window can be moved, resized, and closed", async () => {
@@ -160,41 +229,86 @@ test("The calendar opens from General", async () => {
     // back to the settings pages
     await calendar.locator(".title button").first().click()
     await expect(calendar).toHaveCount(0)
-    await expect(themeDropdown()).toBeVisible()
+    await expect(languageDropdown()).toBeVisible()
 })
 
-test("Changes theme from the dropdown", async () => {
-    await themeDropdown().locator(".dropdown-trigger").click()
-    await expect(main.locator("li[role=option]")).toHaveText(["Hope UC (black and white)", "Blue", "Charcoal", "Light"])
-    await screenshot("themes")
+test("Charcoal is the only look", async () => {
+    await expect(main.getByText("App colors")).toHaveCount(0)
+    await expect.poll(primaryColor).toBe("#292929")
+    await languageDropdown().locator(".dropdown-trigger").click()
+    await screenshot("dropdown")
     await main.keyboard.press("Escape")
-    await themeDropdown().locator(".dropdown-trigger").click({ trial: true })
-
-    const colors = { Light: "#DADDE2", Charcoal: "#292929", "Hope UC": "#141414", Blue: "#323743" }
-    for (const [name, color] of Object.entries(colors)) {
-        await selectTheme(name)
-        await expect.poll(primaryColor).toBe(color)
-        await screenshot(`theme-${name}`)
-    }
 })
 
-test("Keeps the theme, and turns Smart off, after a restart", async () => {
+test("Moves to charcoal from another look, and turns Smart off, after a restart", async () => {
     await main.keyboard.press("Control+s")
     const settingsPath = path.join(storeFolder, "settings.json")
-    await expect.poll(() => fs.existsSync(settingsPath) && JSON.parse(fs.readFileSync(settingsPath, "utf8")).theme).toBe("blue")
+    await expect.poll(() => fs.existsSync(settingsPath) && JSON.parse(fs.readFileSync(settingsPath, "utf8")).theme).toBe("default")
     await delay(1_000)
     await quit()
 
-    // turned on while the Smart page still existed
+    // selected while there were other looks, and turned on while the Smart page still existed
     const settings = JSON.parse(fs.readFileSync(settingsPath, "utf8"))
+    settings.theme = "light"
+    // the old default screen color, and one that was chosen
+    settings.outputs.default.color = "#F0008C"
+    settings.outputs.chosen = { ...settings.outputs.default, name: "Chosen", color: "#00FF00", enabled: false }
+    delete settings.special.screenColorsUpdated
     settings.ai = { ...settings.ai, enabled: true, scripture: { confidence: "ask" } }
     fs.writeFileSync(settingsPath, JSON.stringify(settings))
+    const themesPath = path.join(storeFolder, "themes.json")
+    const themes = fs.existsSync(themesPath) ? JSON.parse(fs.readFileSync(themesPath, "utf8")) : {}
+    const light = { name: "light", default: true, font: { family: "", size: "1em" }, colors: { primary: "#DADDE2", text: "#333748", secondary: "#F0008C" } }
+    fs.writeFileSync(themesPath, JSON.stringify({ ...themes, default: { ...light, name: "default" }, light }))
 
     await launch()
     await main.locator(".top").first().waitFor({ timeout: 30_000 })
-    await expect.poll(primaryColor).toBe("#323743")
+    await delay(1_000)
+    await expect.poll(primaryColor).toBe("#292929")
     await openSettings()
-    await expect(themeDropdown()).toContainText("Blue")
+    await expect(languageDropdown()).toBeVisible()
     await expect(main.locator(".speech-widget")).toHaveCount(0)
     await screenshot("restarted")
+
+    await main.keyboard.press("Control+s")
+    const savedColors = () => {
+        const { outputs } = JSON.parse(fs.readFileSync(settingsPath, "utf8"))
+        return [outputs.default?.color, outputs.chosen?.color]
+    }
+    await expect.poll(savedColors).toEqual(["#FF8A1F", "#00FF00"])
+})
+
+test("A connected content provider can still be disconnected", async () => {
+    await quit()
+
+    // connected before the content providers were hidden (not synced on startup, as the account is not real)
+    const edit = (name: string, change: (data: any) => void) => {
+        const filePath = path.join(storeFolder, name + ".json")
+        const data = fs.existsSync(filePath) ? JSON.parse(fs.readFileSync(filePath, "utf8")) : {}
+        change(data)
+        fs.writeFileSync(filePath, JSON.stringify(data))
+    }
+    const access = { access_token: "test", refresh_token: "test", created_at: Math.floor(Date.now() / 1000), expires_in: 7200, scope: "services" }
+    edit("ACCESS", (a) => (a.contentProviders = { planningcenter: { services: access } }))
+    edit("settings", (a) => (a.contentProviderData = { planningcenter: { autoSync: false } }))
+
+    await launch()
+    await main.locator(".top").first().waitFor({ timeout: 30_000 })
+    await openSettings()
+    await tab("Connection").click()
+    await expect(settingsWindow().getByText("Content Provider: Planning Center")).toBeVisible()
+    await screenshot("connected_provider")
+    await settingsWindow().getByText("Disconnect from Planning Center").click()
+    await expect(settingsWindow().getByText("Planning Center")).toHaveCount(0)
+    await expect(settingsWindow().getByText("OBS Studio", { exact: true })).toBeVisible()
+
+    // still gone after a restart
+    await quit()
+    await launch()
+    await main.locator(".top").first().waitFor({ timeout: 30_000 })
+    await openSettings()
+    await tab("Connection").click()
+    await expect(settingsWindow().getByText("OBS Studio", { exact: true })).toBeVisible()
+    await delay(1_000)
+    await expect(settingsWindow().getByText("Planning Center")).toHaveCount(0)
 })

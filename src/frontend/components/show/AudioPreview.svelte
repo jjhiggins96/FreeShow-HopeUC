@@ -3,12 +3,15 @@
     import { AudioAnalyser } from "../../audio/audioAnalyser"
     import { clearAudio } from "../../audio/audioFading"
     import { AudioPlayer } from "../../audio/audioPlayer"
-    import { focusMode, media, outLocked, playingAudio } from "../../stores"
+    import { media, outLocked, playingAudio } from "../../stores"
     import { triggerClickOnEnterSpace } from "../../utils/clickable"
     import Icon from "../helpers/Icon.svelte"
     import { joinTime, secondsToTime } from "../helpers/time"
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import Slider from "../inputs/Slider.svelte"
+    import { itemControls } from "./flow/serviceFlow"
+
+    const controls = itemControls()
 
     export let active: any
 
@@ -161,7 +164,7 @@
     let fullLength = false
 </script>
 
-{#if !$focusMode}
+{#if $controls}
     <!-- analyzer -->
     <canvas bind:this={canvas} />
 {/if}

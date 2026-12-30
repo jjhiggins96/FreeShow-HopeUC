@@ -45,6 +45,7 @@
         "release:local": "electron-builder --config config/building/electron-builder.local.yaml --publish never",
         "postrelease:local": "node scripts/cleanBuilds.js",
         "pack": "electron-builder --config config/building/electron-builder.yaml --dir",
+        "build:mac": "node scripts/macos/buildOnMac.js",
         "---CHECKING---": "",
         "test": "npm-run-all -s test:unit test:playwright test:format test:svelte",
         "test:unit": "vitest run --config config/testing/vitest.config.ts",

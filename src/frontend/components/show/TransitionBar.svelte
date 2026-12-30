@@ -1,10 +1,11 @@
 <script lang="ts">
-    import { activePopup, outputs, popupData, selected, styles, transitionData } from "../../stores"
+    import { activePage, activePopup, outputs, popupData, selected, styles, transitionData } from "../../stores"
     import { translateText } from "../../utils/language"
     import { getTransitionDuration, getTransitionKind, simpleKinds, withDuration, withKind, type SimpleKind, type TransitionTarget } from "../../utils/transitionKind"
     import Icon from "../helpers/Icon.svelte"
     import T from "../helpers/T.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
+    import SlideSizeSlider from "./SlideSizeSlider.svelte"
 
     // Always visible below the slides: how the words & backgrounds change, and how fast.
 
@@ -71,10 +72,16 @@
     {#if hasThemeTransition}
         <span class="note" data-title={translateText("transition_bar.theme_tip")}><Icon id="info" size={0.8} white right /><T id="transition_bar.theme" /></span>
     {/if}
+
+    {#if $activePage === "show"}
+        <SlideSizeSlider />
+    {/if}
 </div>
 
 <style>
     .transitionBar {
+        container-type: inline-size;
+
         display: flex;
         flex-wrap: wrap;
         align-items: center;
@@ -97,9 +104,6 @@
     .label {
         font-weight: 600;
     }
-    .note {
-        opacity: 0.8;
-    }
 
     .buttons {
         display: flex;
@@ -114,8 +118,8 @@
         white-space: nowrap;
     }
     .buttons :global(button.isActive) {
-        color: var(--secondary-text) !important;
-        background-color: var(--secondary) !important;
+        color: var(--control-text) !important;
+        background-color: var(--control) !important;
     }
 
     .speed {
@@ -130,6 +134,12 @@
         width: 110px;
         accent-color: var(--secondary);
         cursor: pointer;
+    }
+    /* keeps everything on one row on a MacBook Air */
+    @container (max-width: 980px) {
+        .speed input {
+            width: 80px;
+        }
     }
     .speed.disabled input {
         cursor: default;

@@ -8,7 +8,7 @@ import type { Metadata, Themes } from "../../types/Settings"
 import { migrateAudioEffects } from "../audio/effects/audioEffectsHelpers"
 import { initAudioRouting } from "../audio/routing/audioRoutingInit"
 import { clone, keysToID } from "../components/helpers/array"
-import { checkFFmpeg, checkWindowCapture, setOutput, startScene, toggleOutputs } from "../components/helpers/output"
+import { checkFFmpeg, checkWindowCapture, DEFAULT_SCREEN_COLOR, setOutput, startScene, toggleOutputs } from "../components/helpers/output"
 import { migrateOutputsRtmp } from "../components/helpers/rtmpDestinations"
 import { defaultThemes } from "../components/settings/tabs/defaultThemes"
 import { sendMain } from "../IPC/main"
@@ -87,7 +87,6 @@ import {
     styles,
     templateCategories,
     theme,
-    themes,
     timeFormat,
     timecode,
     timeline,
@@ -104,6 +103,7 @@ import { isMainWindow, startAutosave } from "./common"
 import { setLanguage } from "./language"
 import { startRemoteController } from "./remoteController"
 import { send } from "./request"
+import { resumeLiveContent, resumeScreens } from "./resume"
 
 export function updateSyncedSettings(data: any) {
     if (!data || !Object.keys(data).length) return
@@ -148,6 +148,14 @@ export function updateSettings(data: any) {
         delete data.remotePassword
     }
 
+    // the default screen color was pink (only once, so it can still be chosen)
+    if (data.outputs && !data.special?.screenColorsUpdated) {
+        Object.values(data.outputs).forEach((output: any) => {
+            if (output.color?.toLowerCase() === "#f0008c") output.color = DEFAULT_SCREEN_COLOR
+        })
+        data.special = { ...data.special, screenColorsUpdated: true }
+    }
+
     Object.entries(data).forEach(([key, value]: any) => {
         if (updateList[key as SaveListSettings]) updateList[key as SaveListSettings](value)
         else console.info("RECEIVED UNKNOWN SETTINGS KEY:", key)
@@ -157,12 +165,16 @@ export function updateSettings(data: any) {
 
     // output
     if (data.outputs) {
+        resumeLiveContent()
+
         // wait until content is loaded
         setTimeout(
             () => {
                 restartOutputs()
                 const delay = 1200
                 if (get(autoOutput)) setTimeout(() => toggleOutputs(null, { autoStartup: true }), get(os).platform === "darwin" ? delay + 300 : delay)
+                // after the line above, as that toggles
+                setTimeout(resumeScreens, get(os).platform === "darwin" ? delay + 350 : delay + 50)
                 setTimeout(() => checkWindowCapture(true), get(os).platform === "darwin" ? delay + 300 + 500 : delay + 500)
             },
             get(os).platform === "darwin" ? 3500 : 2500
@@ -170,23 +182,7 @@ export function updateSettings(data: any) {
     }
 
     // theme
-    // a removed (or missing) theme falls back to default
-    if (Object.keys(get(themes)).length && !get(themes)[data.theme]) theme.set("default")
-    let currentTheme = get(themes)[get(theme)]
-    if (currentTheme?.colors) {
-        // update colors (pre 0.9.2 or 1.4.9)
-        const pre092 = currentTheme.colors.secondary?.toLowerCase() === "#e6349c"
-        const pre149 = currentTheme.colors.primary?.toLowerCase() === "#292c36"
-        if (data.theme === "default" && (pre092 || pre149)) {
-            themes.update((a) => {
-                a.default = clone(defaultThemes.default)
-                currentTheme = a.default
-                return a
-            })
-        }
-
-        updateThemeValues(currentTheme)
-    }
+    updateThemeValues(defaultThemes.default)
 
     // load all shows
     // loadShows(Object.keys(get(shows)))
@@ -396,7 +392,8 @@ const updateList: { [key in SaveListSettings | SaveListSyncedSettings]: any } = 
     interactions: (v: any) => interactions.set(v),
     audioStreams: (v: any) => audioStreams.set(v),
     audioPlaylists: (v: any) => audioPlaylists.set(v),
-    theme: (v: any) => theme.set(v),
+    // there is only one look, other ones could be selected before
+    theme: () => theme.set("default"),
     transitionData: (v: any) => transitionData.set(v),
     audioChannelsData: (v: any) => audioChannelsData.set(v),
     emitters: (v: any) => emitters.set(v),

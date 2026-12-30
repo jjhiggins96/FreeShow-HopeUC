@@ -11,7 +11,7 @@
     import TemplateSlide from "../../drawer/pages/TemplateSlide.svelte"
     import { openScreenTheme } from "../../themes/openThemes"
     import ScreenThemePreview from "../../themes/ScreenThemePreview.svelte"
-    import { openSettings } from "../openSettings"
+    import { openScreenOptions } from "../openSettings"
     import Icon from "../../helpers/Icon.svelte"
     import T from "../../helpers/T.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
@@ -175,7 +175,7 @@
         {/if}
         {#if screens.length < 2}
             <p class="tip"><T id="looks.one_screen_tip" /></p>
-            <MaterialButton variant="outlined" icon="add" on:click={() => openSettings("display_settings")}><T id="looks.add_screen" /></MaterialButton>
+            <MaterialButton variant="outlined" icon="add" on:click={() => openScreenOptions()}><T id="looks.add_screen" /></MaterialButton>
         {/if}
     </div>
 </div>
@@ -271,7 +271,6 @@
         width: 130px;
         text-align: end;
         white-space: normal;
-        opacity: 0.8;
     }
     tbody tr {
         border-top: 1px solid var(--primary-lighter);
@@ -283,7 +282,7 @@
     input[type="checkbox"] {
         width: 20px;
         height: 20px;
-        accent-color: var(--secondary);
+        accent-color: var(--control);
         cursor: pointer;
     }
     input:disabled {
@@ -330,9 +329,6 @@
         white-space: nowrap;
         font-size: 0.9em;
     }
-    .theme small {
-        opacity: 0.6;
-    }
     .thumbnail {
         position: relative;
         display: flex;
@@ -349,6 +345,5 @@
         margin-bottom: 10px;
         font-size: 0.9em;
         white-space: normal;
-        opacity: 0.7;
     }
 </style>

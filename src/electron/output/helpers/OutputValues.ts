@@ -5,6 +5,7 @@ import type { Output as OutputWindow } from "../Output"
 import { OutputHelper } from "../OutputHelper"
 import type { Output } from "../../../types/Output"
 import { setOutputAlwaysOnTop } from "./OutputAlwaysOnTop"
+import { OutputParts } from "./OutputParts"
 
 // SET_VALUE handles only values that can change on a LIVE window. Keys that affect window creation
 // (transparent/invisible) or the window's offscreen (OSR) mode (the persistent ndi/webrtc/rtmp/blackmagic
@@ -30,8 +31,9 @@ const setValues = {
     capture: (data: { key: string; value: boolean }, _window: BrowserWindow, id: string) => {
         CaptureHelper.Lifecycle.startCapture(id, { [data.key]: data.value })
     },
-    alwaysOnTop: (value: boolean, window: BrowserWindow, _id: string, output: OutputWindow) => {
+    alwaysOnTop: (value: boolean, window: BrowserWindow, id: string, output: OutputWindow) => {
         setOutputAlwaysOnTop(window, value)
+        OutputParts.setAlwaysOnTop(id, value)
         // show in taskbar if not always on top, because this will also show it in Alt+Tab menu
         window.setSkipTaskbar(value)
         if (output.boundsLocked !== true) window.setResizable(!value)

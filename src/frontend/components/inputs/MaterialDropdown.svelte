@@ -511,7 +511,6 @@
         font-weight: normal;
 
         font-size: 0.85rem;
-        opacity: 0.9;
     }
 
     .remove {
@@ -538,12 +537,14 @@
 
     .not-found {
         font-style: italic;
-        opacity: 0.6;
     }
 
     .arrow {
         transition: transform 0.2s ease;
-        color: var(--text);
+        color: var(--control-text);
+        background-color: var(--control);
+        border-radius: 5px;
+        flex-shrink: 0;
         transform: translateY(-0.4rem);
     }
     .arrow.open {
@@ -563,7 +564,6 @@
         top: 0.75rem;
         font-size: 1.1rem;
         color: var(--text);
-        opacity: 0.8;
         transition: all 0.2s ease;
         pointer-events: none;
         z-index: 1;
@@ -682,7 +682,8 @@
         background-color: var(--hover);
     }
     .dropdown li.selected {
-        color: var(--secondary);
+        color: var(--control-text);
+        background-color: var(--control);
     }
 
     .textfield.inline .dropdown li {
@@ -691,7 +692,6 @@
 
     .dropdown .data {
         color: var(--text);
-        opacity: 0.5;
         font-size: 0.8em;
 
         max-width: 40%;

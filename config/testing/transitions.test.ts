@@ -3,6 +3,7 @@ import fs from "fs"
 import path from "path"
 import { _electron as electron, type ElectronApplication } from "playwright"
 import tmp from "tmp"
+import { turnOffVolunteerMode, turnOnVolunteerMode } from "./volunteerMode"
 
 // The transition bar below the slides: how slides change, and how fast.
 // Requires a build: npm run build
@@ -45,7 +46,7 @@ async function screenshot(name: string) {
 const bar = () => main.getByTestId("transition_bar")
 const option = (name: string) => bar().getByRole("button", { name, exact: true })
 const slide = (index: number) => main.locator(".grid > .main").nth(index)
-const setSpeed = (seconds: string) => bar().locator("input[type=range]").fill(seconds)
+const setSpeed = (seconds: string) => bar().locator(".speed input").fill(seconds)
 
 /** the actual output window, not the preview in the main window */
 const screen = () => app.windows().find((w) => w !== main && w.url().includes("index.html"))!
@@ -137,7 +138,7 @@ test("The chosen type and speed are used on the screens", async () => {
     await setSpeed("0.3")
     const fast = await changeTo(1)
     await option("Cut").click()
-    await expect(bar().locator("input[type=range]")).toBeDisabled()
+    await expect(bar().locator(".speed input")).toBeDisabled()
     const cut = await changeTo(0)
 
     expect(dissolve.duration).toBeGreaterThan(1_600)
@@ -151,7 +152,7 @@ test("The chosen type and speed are used on the screens", async () => {
 
 test("Arrow keys still change slide after using the bar", async () => {
     await option("Dissolve").click()
-    const range = bar().locator("input[type=range]")
+    const range = bar().locator(".speed input")
     await range.click()
     const speed = await range.inputValue()
     await main.keyboard.press("ArrowRight")
@@ -233,11 +234,10 @@ test("A new background speed is used right away", async () => {
 })
 
 test("It's in service mode, on the Bibles page, and kept after a restart", async () => {
-    await main.locator('.top button[data-title*="volunteers"]').click()
-    await expect(main.getByText("Exit service mode")).toBeVisible()
+    await turnOnVolunteerMode(app, main)
     await expect(option("Blur")).toBeVisible()
     await screenshot("transition-service-mode")
-    await main.getByText("Exit service mode").click()
+    await turnOffVolunteerMode(app, main)
 
     await main.locator(".top").getByText("Bibles", { exact: true }).click()
     await expect(option("Blur")).toBeVisible()

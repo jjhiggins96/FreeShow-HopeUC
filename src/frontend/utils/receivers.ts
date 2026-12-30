@@ -1,10 +1,12 @@
 import { get } from "svelte/store"
+import type { OutputStatsData } from "../../types/Output"
 import type { OutputPart } from "../../types/ScreenLayout"
 import { CLOUD, CONTROLLER, NDI, OMT, OUTPUT, OUTPUT_STREAM, REMOTE, STAGE } from "../../types/Channels"
 import type { ClientMessage } from "../../types/Socket"
 import { AudioMicrophone } from "../audio/audioMicrophone"
 import { MIN_DB } from "../audio/dBUtils"
 import { runAction } from "../components/actions/actions"
+import { chatMessages } from "../components/chat/chat"
 import { getDynamicValue } from "../components/edit/scripts/itemHelpers"
 import { clone } from "../components/helpers/array"
 import { receiveMainGlobal } from "../IPC/main"
@@ -42,6 +44,7 @@ import {
     omtData,
     outputDisplay,
     outputPart,
+    outputStats,
     outputs,
     outputSlideCache,
     outputState,
@@ -201,6 +204,7 @@ export const receiveOUTPUTasOUTPUT: any = {
     },
     // this window draws a capture's frames instead of rendering the content
     PRESENT: ({ active }: { id: string; active: boolean }) => presenting.set(!!active),
+    STATS: (a: OutputStatsData | null) => outputStats.set(a),
     // the part of the screen that this window shows
     PART: (a: OutputPart) => outputPart.set(a),
     CLOSE_AD: () => closeAd.set(true),
@@ -241,6 +245,7 @@ export const receiveOUTPUTasOUTPUT: any = {
     // POSITION: (a: any) => outputPosition.set(a),
     PLAYER_VIDEOS: (a: any) => playerVideos.set(a),
     STAGE: (a: any) => stageShows.set(a),
+    CHAT: (a: any) => chatMessages.set(a),
 
     // for dynamic values
     PROJECTS: (a: any) => projects.set(a),

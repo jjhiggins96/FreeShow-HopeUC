@@ -1,4 +1,5 @@
 import { app } from "electron"
+import { startBackup } from "../data/backup"
 import { spawn, execFile } from "child_process"
 import { createHash } from "crypto"
 import { constants, createWriteStream } from "fs"
@@ -9,6 +10,7 @@ import { pipeline } from "stream/promises"
 import { promisify } from "util"
 import type { UpdateStatus } from "../../types/Main"
 import { saveAndClose } from "./close"
+import { isSigned } from "./updateSignature"
 import { getMacBundlePath, MAC_SWAP_SCRIPT, pickUpdate, type Release, type Update } from "./updaterHelper"
 
 const run = promisify(execFile)
@@ -19,6 +21,10 @@ const LATEST_RELEASE_URL = "https://api.github.com/repos/jjhiggins96/FreeShow-Ho
 const CHECK_TIMEOUT = 15_000
 // give up if no data has arrived for this long
 const STALL_TIMEOUT = 60_000
+
+// not inside the "update" folder, as that is emptied before each update
+const workFolder = () => path.join(app.getPath("userData"), "update")
+const previousFolder = () => path.join(app.getPath("userData"), "previous-version")
 
 let status: UpdateStatus = { state: "idle" }
 let update: Update | null = null
@@ -42,9 +48,15 @@ export async function checkForUpdate(): Promise<UpdateStatus> {
         if (!response.ok && response.status !== 404) throw new Error(`GitHub answered ${response.status}`)
 
         update = response.status === 404 ? null : pickUpdate((await response.json()) as Release, app.getVersion(), process.arch)
+        if (update && !(await hasOurSignature(update))) {
+            console.error(`Version ${update.version} is not signed by us`)
+            update = null
+            return (status = { state: "error", error: "signature" })
+        }
         status = update ? { state: "available", version: update.version } : { state: "latest" }
     } catch (err) {
         console.error("Could not check for updates:", err)
+        update = null
         status = { state: "error", error: "check" }
     }
 
@@ -64,7 +76,7 @@ export async function installUpdate() {
 
     status = { state: "downloading", version, percent: 0 }
     try {
-        const folder = path.join(app.getPath("userData"), "update")
+        const folder = workFolder()
         await rm(folder, { recursive: true, force: true })
         await mkdir(folder, { recursive: true })
 
@@ -75,13 +87,74 @@ export async function installUpdate() {
         const newApp = await unpack(zipPath, folder, currentApp)
         await rm(zipPath, { force: true })
 
-        // the running app can't replace itself, so this waits for it to close, then swaps and reopens
-        spawn("/bin/sh", ["-c", MAC_SWAP_SCRIPT, "update", String(process.pid), currentApp, newApp, folder], { detached: true, stdio: "ignore" }).unref()
-        saveAndClose()
+        switchTo(newApp, currentApp, version)
     } catch (err) {
         console.error("Could not update:", err)
         status = { state: "error", error: "install" }
     }
+}
+
+// This covers the checksum, which the download is compared with before it's opened.
+// The checksum alone comes from GitHub, so it would also match files that someone else had put there.
+async function hasOurSignature(newVersion: Update) {
+    if (!newVersion.signatureUrl) return false
+
+    const response = await fetch(newVersion.signatureUrl, { signal: AbortSignal.timeout(CHECK_TIMEOUT) })
+    if (!response.ok) throw new Error(`Signature answered ${response.status}`)
+    return isSigned(newVersion, await response.text())
+}
+
+/** The version that was replaced by the last update (or by switching back), when it is still here */
+export async function getPreviousVersion(): Promise<string | null> {
+    if (process.platform !== "darwin" || !app.isPackaged) return null
+
+    try {
+        return await getPlistValue(await findApp(previousFolder()), "CFBundleShortVersionString")
+    } catch {
+        return null // nothing has been replaced yet
+    }
+}
+
+export async function goBack() {
+    if (isBusy()) return
+
+    const currentApp = getMacBundlePath(process.execPath)
+    if (!currentApp || !(await canReplace(currentApp))) {
+        status = { state: "error", error: "location" }
+        return
+    }
+
+    status = { state: "installing" }
+    try {
+        const previousApp = await findApp(previousFolder())
+        await checkApp(previousApp, currentApp)
+        const version = await getPlistValue(previousApp, "CFBundleShortVersionString")
+
+        await rm(workFolder(), { recursive: true, force: true })
+        await mkdir(workFolder(), { recursive: true })
+
+        switchTo(previousApp, currentApp, version)
+    } catch (err) {
+        console.error("Could not switch back:", err)
+        status = { state: "error", error: "go_back" }
+    }
+}
+
+// Saves, copies the shows and settings, then closes. The screens stay on until the copy is done.
+function switchTo(newApp: string, currentApp: string, version: string) {
+    status = { state: "installing", version }
+
+    saveAndClose(async () => {
+        const copy = await startBackup({ safetyCopyBefore: version })
+        if (!copy) {
+            status = { state: "error", error: "copy" }
+            return false
+        }
+
+        // the running app can't replace itself, so this waits for it to close, then swaps and reopens
+        spawn("/bin/sh", ["-c", MAC_SWAP_SCRIPT, "update", String(process.pid), currentApp, newApp, workFolder(), previousFolder()], { detached: true, stdio: "ignore" }).unref()
+        return true
+    })
 }
 
 function isBusy() {
@@ -133,18 +206,25 @@ async function unpack(zipPath: string, folder: string, currentApp: string) {
     const unpacked = path.join(folder, "new")
     await run("/usr/bin/ditto", ["-x", "-k", zipPath, unpacked])
 
-    const appName = (await readdir(unpacked)).find((name) => name.endsWith(".app"))
-    if (!appName) throw new Error("No app in the download")
-    const newApp = path.join(unpacked, appName)
-
-    await run("/usr/bin/codesign", ["--verify", "--deep", "--strict", newApp])
-    const [newId, currentId] = await Promise.all([getBundleId(newApp), getBundleId(currentApp)])
-    if (newId !== currentId) throw new Error(`Unexpected app: ${newId}`)
-
+    const newApp = await findApp(unpacked)
+    await checkApp(newApp, currentApp)
     return newApp
 }
 
-async function getBundleId(appPath: string) {
-    const { stdout } = await run("/usr/bin/plutil", ["-extract", "CFBundleIdentifier", "raw", path.join(appPath, "Contents", "Info.plist")])
+async function findApp(folder: string) {
+    const appName = (await readdir(folder)).find((name) => name.endsWith(".app"))
+    if (!appName) throw new Error(`No app in ${folder}`)
+    return path.join(folder, appName)
+}
+
+// complete, and the same app as this one
+async function checkApp(newApp: string, currentApp: string) {
+    await run("/usr/bin/codesign", ["--verify", "--deep", "--strict", newApp])
+    const [newId, currentId] = await Promise.all([getPlistValue(newApp, "CFBundleIdentifier"), getPlistValue(currentApp, "CFBundleIdentifier")])
+    if (newId !== currentId) throw new Error(`Unexpected app: ${newId}`)
+}
+
+async function getPlistValue(appPath: string, key: string) {
+    const { stdout } = await run("/usr/bin/plutil", ["-extract", key, "raw", path.join(appPath, "Contents", "Info.plist")])
     return stdout.trim()
 }

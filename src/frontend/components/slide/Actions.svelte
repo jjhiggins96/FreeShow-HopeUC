@@ -19,8 +19,9 @@
     export let index = -1
     export let templateId = ""
     export let actions: any
+    export let slideShowId = "" // the opened show if not set
 
-    $: showId = $activeShow?.id || ""
+    $: showId = slideShowId || $activeShow?.id || ""
     $: currentShow = $showsCache[showId] || {}
 
     // highlight slide shortcut or next group shortcut

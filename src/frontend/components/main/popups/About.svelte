@@ -112,7 +112,6 @@
     }
 
     .links :global(a) {
-        opacity: 0.9;
         text-decoration: none;
     }
 </style>

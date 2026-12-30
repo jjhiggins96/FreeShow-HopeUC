@@ -130,7 +130,6 @@
         flex-direction: column;
         align-items: center;
         gap: 12px;
-        opacity: 0.8;
     }
 
     .placeholder {

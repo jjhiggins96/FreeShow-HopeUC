@@ -108,7 +108,6 @@
         position: relative;
         font-size: 1.1rem;
         color: var(--text);
-        opacity: 0.9;
         z-index: 1;
         user-select: none;
         pointer-events: none;
@@ -163,12 +162,12 @@
     }
 
     .togglefield:has(.hidden-input:checked) .switch {
-        background-color: var(--secondary);
+        background-color: var(--control);
         opacity: 1;
     }
     .togglefield:has(.hidden-input:checked) .switch .thumb {
         transform: translateX(18px);
-        background-color: var(--primary-darker);
+        background-color: var(--control-text);
     }
     .togglefield.small:has(.hidden-input:checked) .switch .thumb {
         transform: translateX(14px);
@@ -204,7 +203,6 @@
 
     .data {
         font-size: 0.7em;
-        opacity: 0.5;
     }
 
     label {

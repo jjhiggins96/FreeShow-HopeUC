@@ -19,7 +19,7 @@
     import MaterialToggleSwitch from "../inputs/MaterialToggleSwitch.svelte"
     import Tip from "../main/Tip.svelte"
     import { areScreensOn, getScreens, toggleScreens, type ScreenGroup } from "../menuBar/menuBar"
-    import { openSettings } from "./openSettings"
+    import { openScreenOptions } from "./openSettings"
     import OutputDetails from "./screens/OutputDetails.svelte"
     import ScreenCanvas from "./screens/ScreenCanvas.svelte"
     import ScreenMenu, { type ScreenMenuItem } from "./screens/ScreenMenu.svelte"
@@ -217,7 +217,7 @@
                         </div>
                     {/if}
                 {/key}
-                <MaterialButton icon="settings" title="screen_configuration.more" on:click={() => openSettings("display_settings")} />
+                <MaterialButton icon="settings" title="screen_configuration.more" on:click={() => openScreenOptions(selectedId)} />
             </div>
 
             <div class="arrangement">
@@ -366,20 +366,17 @@
     }
     .screen .size {
         font-size: 0.8em;
-        opacity: 0.7;
     }
 
     .empty {
         padding: 8px;
         font-size: 0.9em;
-        opacity: 0.6;
     }
 
     .identifyLabel {
         padding: 6px 10px 0;
         border-top: 1px solid var(--primary-lighter);
         font-size: 0.8em;
-        opacity: 0.7;
     }
     .identify {
         display: flex;
@@ -420,7 +417,6 @@
     }
     .title .name p {
         font-size: 0.8em;
-        opacity: 0.7;
     }
 
     .title .color {

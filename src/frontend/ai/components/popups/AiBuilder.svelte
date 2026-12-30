@@ -277,7 +277,6 @@
     }
     .hint {
         font-size: 0.8em;
-        opacity: 0.7;
     }
     .error {
         color: #ff8080;
@@ -367,7 +366,6 @@
     }
     .status {
         font-size: 0.75em;
-        opacity: 0.7;
     }
     .status.warning {
         color: #ffb84d;

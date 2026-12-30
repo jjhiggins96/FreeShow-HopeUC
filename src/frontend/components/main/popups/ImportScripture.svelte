@@ -226,7 +226,6 @@
         top: 8px;
         padding: 10px 20px;
         font-size: 0.7em;
-        opacity: 0.3;
     }
 
     .existingBiblesList {

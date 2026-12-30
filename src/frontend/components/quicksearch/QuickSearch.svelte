@@ -319,7 +319,6 @@
         font-weight: bold;
         text-transform: uppercase;
         color: var(--text);
-        opacity: 0.4;
         padding: 10px 10px 5px 10px;
         margin-top: 5px;
         border-bottom: 1px solid var(--primary-lighter);
@@ -345,7 +344,6 @@
     }
     .description {
         font-size: 0.8em;
-        opacity: 0.6;
     }
     .description :global(mark) {
         background: var(--secondary-opacity);
@@ -396,7 +394,6 @@
 
         padding: 2px;
         border-radius: 50%;
-        opacity: 0.8;
 
         transition: all 0.2s ease;
     }

@@ -118,6 +118,5 @@
     .title p {
         font-weight: 500;
         font-size: 0.8rem;
-        opacity: 0.8;
     }
 </style>

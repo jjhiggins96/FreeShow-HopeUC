@@ -1,4 +1,5 @@
 import { createScreenTheme, openScreenTheme } from "../themes/openThemes"
+import { openScreenOptions } from "../settings/openSettings"
 import { get } from "svelte/store"
 import { uid } from "uid"
 import { sendMain } from "../../IPC/main"
@@ -14,7 +15,6 @@ import {
     audioFolders,
     audioPlaylists,
     categories,
-    currentOutputSettings,
     disabledServers,
     editMode,
     focusMode,
@@ -336,9 +336,7 @@ const triggerActions = {
         addStageItem(id)
     },
     settings_output: (id: string) => {
-        currentOutputSettings.set(id)
-        settingsTab.set("display_settings")
-        activePage.set("settings")
+        openScreenOptions(id)
     },
     settings_styles: (id: string) => {
         openScreenTheme(id)
@@ -418,6 +416,7 @@ const triggerActions = {
         if (data?.settingsTab) {
             settingsTab.set(data.settingsTab)
             activePage.set("settings")
+            if (id === "output") openScreenOptions()
         }
 
         if (id === "overlay" || id === "template" || id === "effect") {
@@ -659,10 +658,10 @@ const settings = [
         id: "general",
         name: "settings.general",
         icon: "general",
-        aliases: ["settings.theme", "settings.language", "settings.use24hClock", "settings.disable_labels", "settings.full_colors", "settings.slide_number_keys", "settings.auto_shortcut_first_letter"]
+        aliases: ["settings.language", "settings.use24hClock", "settings.disable_labels", "settings.full_colors", "settings.slide_number_keys", "settings.auto_shortcut_first_letter"]
     },
     { id: "display_settings", name: "settings.display_settings", icon: "display_settings", aliases: ["theming.theme", "settings.output_screen", "settings.always_on_top", "NDI®", "OMT", "WebRTC", "RTMP", "-Livestream", "-Stage", "-HDMI"] },
-    { id: "connection", name: "settings.connection", icon: "connection", aliases: ["Planning Center", "ChurchApps", "-Network", "-LAN"] },
+    { id: "connection", name: "settings.connection", icon: "connection", aliases: ["-Network", "-LAN"] },
     {
         id: "files",
         name: "settings.files",
@@ -742,7 +741,6 @@ const faq = [
     { id: "https://youtu.be/ZLS5HgBsSaM", name: "Fireworks Effect", icon: "youtube" },
     { id: "https://youtu.be/2KnCfvXBabQ", name: "Countdown Timer Setup", icon: "youtube" },
     { id: "https://youtu.be/lxPHFwQEZWM", name: "How to Backup and Restore", icon: "youtube" },
-    { id: "https://youtu.be/h0nCm2D2dCg", name: "How to Use Chords", icon: "youtube" },
     { id: "https://youtu.be/vxMqvUrVMo4", name: "Pre Record Shows for Easy Playback", icon: "youtube" },
     { id: "https://youtu.be/YT5Dil_54Rw", name: "Get MIDI Signals Into FreeShow", icon: "youtube" },
     { id: "https://youtu.be/moCy2bjWpvo", name: "Gradients and SFX", icon: "youtube" },

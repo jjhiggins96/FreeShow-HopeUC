@@ -28,16 +28,20 @@
 }
 
 :root {
-    --primary: #141414;
-    --primary-lighter: #242424;
-    --primary-darker: #0a0a0a;
-    --primary-darkest: #000000;
+    --primary: #292929;
+    --primary-lighter: #3a3a3a;
+    --primary-darker: #1e1e1e;
+    --primary-darkest: #121212;
     --text: #ffffff;
     --textInvert: #131313;
     --secondary: #ffffff;
     --secondary-opacity: rgba(255, 255, 255, 0.4);
-    --secondary-text: #000000;
-    --transparent: #141414;
+    --secondary-text: #131313;
+    --transparent: #292929;
+
+    /* toggles & dropdowns */
+    --control: #1f6feb;
+    --control-text: #ffffff;
 
     --accent: #90caf9;
 

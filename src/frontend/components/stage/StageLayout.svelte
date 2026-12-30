@@ -1,6 +1,7 @@
 <script lang="ts">
+    import { openScreenOptions } from "../settings/openSettings"
     import { onDestroy, setContext } from "svelte"
-    import { activePage, activeStage, allOutputs, currentOutputSettings, outputs, settingsTab, stageShows, toggleOutputEnabled } from "../../stores"
+    import { activeStage, allOutputs, outputs, stageShows, toggleOutputEnabled } from "../../stores"
     import { getAccess } from "../../utils/profile"
     import ItemAddMenu from "../edit/ItemAddMenu.svelte"
     import { getSortedStageItems, shouldItemBeShown } from "../edit/scripts/itemHelpers"
@@ -137,9 +138,7 @@
         toggleOutputEnabled.set(true)
         setTimeout(() => {
             let id = enableStageOutput({ stageOutput: stageLayoutId, name: layout?.name || "" })
-            currentOutputSettings.set(id)
-            settingsTab.set("display_settings")
-            activePage.set("settings")
+            openScreenOptions(id)
         }, 100)
     }
 </script>

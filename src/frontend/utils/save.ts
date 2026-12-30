@@ -47,7 +47,6 @@ import {
     effects,
     effectsLibrary,
     emitters,
-    errorHasOccurred,
     events,
     folders,
     formatNewShow,
@@ -56,9 +55,11 @@ import {
     globalTags,
     groupNumbers,
     groups,
+    guideActive,
     interactions,
     labelsDisabled,
     language,
+    loaded,
     lockedOverlays,
     maxConnections,
     media,
@@ -74,6 +75,7 @@ import {
     overlays,
     playerTags,
     playerVideos,
+    popupData,
     ports,
     profiles,
     projectTemplates,
@@ -119,6 +121,8 @@ import type { SaveActions, SaveData, SaveList, SaveListSettings, SaveListSyncedS
 import { isSyncing, socketDisconnect, syncWithCloud } from "./cloudSync"
 import { newToast, setStatus, startAutosave } from "./common"
 import { syncDrive } from "./drive"
+import { saveForResume } from "./resume"
+import { disablePopupClose } from "./shortcuts"
 import { autoDisableRemoteController, stopRemoteController } from "./remoteController"
 
 let savePromise: Promise<void> | null = null
@@ -364,14 +368,31 @@ export async function saveComplete({ closeWhenFinished, customTriggers }: { clos
 }
 
 export function initializeClosing(skipPopup = false) {
-    // don't save automatically if an error has happened in case it breaks something
-    if (!skipPopup && (get(special).showClosePopup || get(errorHasOccurred))) activePopup.set("unsaved")
+    // already closing, or still setting up the app or in the guide, which covers the question
+    const popup = get(activePopup)
+    const isClosing = popup === "alert" && get(alertMessage) === "actions.closing"
+    const canAsk = get(loaded) && !get(guideActive) && !isClosing && !disablePopupClose.includes(popup || "")
+
+    if (!skipPopup && canAsk) {
+        popupData.set({})
+        activePopup.set("unsaved")
+    } else saveAndQuit(skipPopup)
+}
+
+export function saveAndQuit(alwaysSave = false) {
     // "saved" does not count for all minor changes, but should be fine
-    else if (get(saved) && get(statusIndicator) !== "saving") saveComplete({ closeWhenFinished: true })
+    // before switching to another version, everything is saved to be sure
+    if (!alwaysSave && get(saved) && get(statusIndicator) !== "saving") saveComplete({ closeWhenFinished: true })
     else save(true)
 }
 
 export async function closeApp() {
+    try {
+        saveForResume()
+    } catch (e) {
+        console.error("Could not save what is on the screens:", e)
+    }
+
     try {
         const timeout = <T>(promise: Promise<T>, ms: number): Promise<T | void> => {
             return Promise.race([promise, new Promise<void>((resolve) => setTimeout(resolve, ms))])
