@@ -13,9 +13,10 @@
     import MaterialButton from "../../inputs/MaterialButton.svelte"
     import Center from "../../system/Center.svelte"
     import SelectElem from "../../system/SelectElem.svelte"
+    import ActionTile from "./ActionTile.svelte"
 
     export let searchValue
-    /** the narrow right column */
+    /** big coloured tiles, in the narrow right column */
     export let compact = false
 
     const profile = getAccess("actions")
@@ -30,6 +31,20 @@
     $: filteredActionsTags = sortedActions.filter((a) => !$activeActionTagFilter.length || (a.tags?.length && !$activeActionTagFilter.some((tagId) => !a.tags?.includes(tagId)))).filter((a) => !a.tags?.some((tagId) => profile[tagId] === "none"))
     $: filteredActionsSearch = searchValue.length > 1 ? filteredActionsTags.filter((a) => a.name.toLowerCase().includes(searchValue.toLowerCase())) : filteredActionsTags
 
+    function play(e: any, action: any) {
+        if (e.ctrlKey || e.metaKey) return
+        // space and the arrow keys should still change the slide after a click
+        if (compact && e.detail) e.currentTarget?.blur()
+
+        if (action.shows?.length) {
+            receivedMidi({ id: action.id, bypass: true })
+            return
+        }
+
+        runAction(action, { source: "click" })
+        timelineRecordingAction.set({ id: "run_action", data: { id: action.id } })
+    }
+
     // GRID VIEW
 
     $: gridCentered = filteredActionsSearch.length > 0 && filteredActionsSearch.length <= 12
@@ -37,7 +52,7 @@
     let showGrid = false
     $: if ($activeActionTagFilter) shouldShowGrid()
     function shouldShowGrid() {
-        if (compact || $activeActionTagFilter.length !== 1) {
+        if ($activeActionTagFilter.length !== 1) {
             showGrid = false
             return
         }
@@ -79,25 +94,28 @@
 <svelte:window on:keydown={keydown} />
 
 <div class="context #actions{readOnly ? '_readonly' : ''}" style="position: relative;height: 100%;overflow-y: auto;display: flex;flex-direction: column;">
-    {#if filteredActionsSearch.length}
-        <div class:compact class="actions{showGrid ? ' grid' : ''}{showGrid && gridCentered ? ' grid-centered' : ''}">
+    {#if filteredActionsSearch.length && compact}
+        <div class="tiles" data-testid="action_tiles">
+            {#each filteredActionsSearch as action (action.id)}
+                {@const isReadOnly = readOnly || action.tags?.some((tagId) => profile[tagId] === "read")}
+
+                <div class="context #action{isReadOnly ? '_readonly' : ''}" style="min-width: 0;">
+                    <SelectElem id="action" data={action} draggable>
+                        <ActionTile {action} on:click={(e) => play(e, action)} />
+                    </SelectElem>
+                </div>
+            {/each}
+        </div>
+    {:else if filteredActionsSearch.length}
+        <div class="actions{showGrid ? ' grid' : ''}{showGrid && gridCentered ? ' grid-centered' : ''}">
             {#each filteredActionsSearch as action}
                 {@const isReadOnly = readOnly || action.tags?.some((tagId) => profile[tagId] === "read")}
 
-                <div class:deactivated={compact && action.enabled === false} class="action context #action{isReadOnly ? '_readonly' : ''}{showGrid ? ' grid-item' : ''}">
+                <div class="action context #action{isReadOnly ? '_readonly' : ''}{showGrid ? ' grid-item' : ''}">
                     <SelectElem id="action" data={action} style={showGrid ? "display: block; width: 100%; height: 100%;" : "display: flex; flex: 1;"} draggable>
                         <Button
                             title="{translateText('media.play')}: <b>{action.name}</b>"
-                            on:click={(e) => {
-                                if (e.ctrlKey || e.metaKey) return
-                                if (action.shows?.length) {
-                                    receivedMidi({ id: action.id, bypass: true })
-                                    return
-                                }
-
-                                runAction(action, { source: "click" })
-                                timelineRecordingAction.set({ id: "run_action", data: { id: action.id } })
-                            }}
+                            on:click={(e) => play(e, action)}
                             outline={$runningActions.includes(action.id)}
                             bold={false}
                             dark
@@ -128,7 +146,7 @@
                                     </span>
                                 </span>
 
-                                {#if !showGrid && !compact}
+                                {#if !showGrid}
                                     <p style="opacity: 0.8;display: flex;gap: 20px;" class:deactivated={action.enabled === false}>
                                         {#if action.customActivation || action.startupEnabled}
                                             <span>
@@ -172,7 +190,7 @@
                             {/if}
 
                             <!-- tags -->
-                            {#if $activeActionTagFilter.length && !showGrid && !compact}
+                            {#if $activeActionTagFilter.length && !showGrid}
                                 <span class="tags">
                                     {#each action.tags as tagId}
                                         {@const tag = $actionTags[tagId]}
@@ -219,8 +237,12 @@
 
         padding-bottom: 60px;
     }
-    .actions.compact {
-        padding-bottom: 0;
+
+    .tiles {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+        gap: 4px;
+        padding: 6px;
     }
     .actions :global(.action:nth-child(even)) {
         background-color: rgb(0 0 20 / 0.08);

@@ -100,7 +100,7 @@ test.afterAll(async () => {
 })
 
 test("Tells how to add a stage screen when there is none", async () => {
-    await expect(tools().locator(".tabs button svg")).toHaveCount(5) // 4 tabs, and the "new" button
+    await expect(tools().locator(".tabs button svg")).toHaveCount(5)
     await expect(tools().locator(".tabs")).toHaveText("")
 
     await tab("Stage layouts").click()
@@ -170,7 +170,7 @@ test("The keyboard still changes slides after choosing a layout", async () => {
 })
 
 test("Opens the layouts to edit them", async () => {
-    await tools().locator(".tabs button").last().click()
+    await tools().locator(".heading button").click()
     await expect(main.getByText("New layout").first()).toBeVisible()
     await main.locator(".top").getByText("Show", { exact: true }).click()
     await expect(layouts()).toHaveCount(3)

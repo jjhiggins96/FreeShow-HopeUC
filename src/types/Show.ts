@@ -470,6 +470,7 @@ export interface Media {
 export interface Action {
     name: string
     customIcon?: string // file path
+    color?: string // of the tile, otherwise one is picked from the id
     triggers: string[]
     actionValues?: any
     conditions?: { [key: string]: Condition }

@@ -2,14 +2,14 @@
     import { onDestroy } from "svelte"
     import type { Overlay } from "../../../../types/Show"
     import { addProjectItem } from "../../../converters/project"
-    import { activeEdit, activePage, activeShow, labelsDisabled, mediaOptions, outLocked, outputs, overlayCategories, overlays, styles, timelineRecordingAction } from "../../../stores"
+    import { activeEdit, activePage, activeShow, labelsDisabled, mediaOptions, outputs, overlayCategories, overlays, styles } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import { getAccess } from "../../../utils/profile"
-    import { runAction } from "../../actions/actions"
     import { clone, keysToID, sortByName } from "../../helpers/array"
     import { history } from "../../helpers/history"
     import Icon from "../../helpers/Icon.svelte"
-    import { findMatchingOut, getResolution, setOutput } from "../../helpers/output"
+    import { findMatchingOut, getResolution } from "../../helpers/output"
+    import { toggleOverlay } from "../../helpers/overlays"
     import T from "../../helpers/T.svelte"
     import FloatingInputs from "../../input/FloatingInputs.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
@@ -99,20 +99,10 @@
     }
 
     function overlayClick(e: any, id: string) {
-        if ($outLocked || e.ctrlKey || e.metaKey) return
+        if (e.ctrlKey || e.metaKey) return
         if (e.target?.closest?.(".edit") || e.target?.closest?.(".icons")) return
 
-        const isActive = findMatchingOut(id, $outputs) !== null
-
-        if (!isActive) {
-            // run actions - before starting overlay
-            if (Array.isArray($overlays[id]?.actions)) $overlays[id].actions.forEach((a) => runAction(a, { source: "overlay" }))
-        }
-
-        setOutput("overlays", id, true)
-
-        if (isActive) timelineRecordingAction.set({ id: "clear_overlay", data: { id } })
-        else timelineRecordingAction.set({ id: "id_select_overlay", data: { id } })
+        toggleOverlay(id)
     }
 
     function keydown(e: KeyboardEvent) {

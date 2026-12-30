@@ -2075,6 +2075,9 @@
         "save_go_live": "Save and go live",
         "save_update_live": "Save and update live slide"
     },
+    "overlays": {
+        "edit": "Edit overlays"
+    },
     "looks": {
         "hint": "A look decides what each screen shows. Save a few, then switch every screen at once with one click.",
         "default": "Default",
