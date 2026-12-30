@@ -255,6 +255,20 @@ test("Pressing an item in the event list scrolls to it", async () => {
     expect(await live()).toContain("3-1")
 })
 
+test("The slide size slider changes the slides of every song", async () => {
+    const slider = main.getByTestId("slide_size").locator("input")
+    const width = async (index: number) => (await slides(index).first().boundingBox())!.width
+    const [before, size] = [await width(3), await slider.inputValue()]
+    expect(await width(8)).toBeCloseTo(before, 0)
+
+    await slider.fill("4")
+    await expect.poll(() => width(3)).toBeLessThan(before * 0.8)
+    expect(await width(8)).toBeCloseTo(await width(3), 0)
+
+    await slider.fill(size)
+    await expect.poll(() => width(8)).toBeCloseTo(before, 0)
+})
+
 test("A picture is shown with one click", async () => {
     await scrollTo(6)
     await expect(item(7).locator("img").first()).toBeVisible()

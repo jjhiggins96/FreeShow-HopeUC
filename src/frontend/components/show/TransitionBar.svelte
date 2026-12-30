@@ -135,6 +135,12 @@
         accent-color: var(--secondary);
         cursor: pointer;
     }
+    /* keeps everything on one row on a MacBook Air */
+    @container (max-width: 980px) {
+        .speed input {
+            width: 80px;
+        }
+    }
     .speed.disabled input {
         cursor: default;
     }

@@ -57,5 +57,8 @@
         .text {
             display: none;
         }
+        input {
+            width: 80px;
+        }
     }
 </style>
