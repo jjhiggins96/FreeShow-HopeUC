@@ -3,6 +3,7 @@ import fs from "fs"
 import path from "path"
 import { _electron as electron, type ElectronApplication } from "playwright"
 import tmp from "tmp"
+import { turnOffVolunteerMode, turnOnVolunteerMode } from "./volunteerMode"
 
 // Main layout: Bibles is a page in the top bar, timers & actions are in the right column.
 // Requires a build: npm run build
@@ -250,8 +251,7 @@ test("Bibles is a page in the top bar", async () => {
 })
 
 test("Service mode has Bibles, but not timers and actions", async () => {
-    await main.locator('.top button[data-title*="volunteers"]').click()
-    await expect(main.getByText("Exit service mode")).toBeVisible()
+    await turnOnVolunteerMode(app, main)
     await expect(tools()).toHaveCount(0)
     await expect(drawerTabs().locator("button")).toHaveText(["Library"])
 
@@ -263,7 +263,7 @@ test("Service mode has Bibles, but not timers and actions", async () => {
 
     await main.getByText("Service order").click()
     await expect(main.locator(".drawer")).toBeVisible()
-    await main.getByText("Exit service mode").click()
+    await turnOffVolunteerMode(app, main)
     await expect(tools()).toBeVisible()
 })
 

@@ -18,13 +18,14 @@
     import Settings from "./Settings.svelte"
     import SettingsCalendar from "./SettingsCalendar.svelte"
     import SettingsTabs from "./SettingsTabs.svelte"
+    import VolunteerMode from "./VolunteerMode.svelte"
     import Looks from "./tabs/Looks.svelte"
-    import { centerArea, fitArea, type Area } from "./settingsWindow"
+    import { centerArea, fitArea, messageArea, type Area } from "./settingsWindow"
 
     // Floats over the current page, so the slides & previews can be seen and used at the same time
 
-    const titles = { settings: "menu.settings", calendar: "menu.settings", screens: "popup.screen_configuration", looks: "settings.looks", advanced: "advanced_settings.title" }
-    const icons = { settings: "settings", calendar: "settings", screens: "display_settings", looks: "looks", advanced: "options" }
+    const titles = { settings: "menu.settings", calendar: "menu.settings", screens: "popup.screen_configuration", looks: "settings.looks", advanced: "advanced_settings.title", volunteer: "service_mode.volunteer_mode" }
+    const icons = { settings: "settings", calendar: "settings", screens: "display_settings", looks: "looks", advanced: "options", volunteer: "lock" }
 
     let layerWidth = 0
     let layerHeight = 0
@@ -32,14 +33,15 @@
 
     $: if (!$settingsArea && layerWidth && layerHeight) settingsArea.set(centerArea(layer))
     // keep it visible when the app window is made smaller
-    $: area = $settingsArea ? fitArea($settingsArea, layer) : null
+    $: isMessage = $settingsWindow === "volunteer"
+    $: area = isMessage ? messageArea(layer) : $settingsArea ? fitArea($settingsArea, layer) : null
 
     // MOVE / RESIZE
 
     let drag: { type: "move" | "resize"; x: number; y: number; area: Area } | null = null
 
     function startDrag(e: PointerEvent, type: "move" | "resize") {
-        if (e.button !== 0 || !area || (e.target as HTMLElement).closest("button")) return
+        if (e.button !== 0 || !area || isMessage || (e.target as HTMLElement).closest("button")) return
 
         drag = { type, x: e.clientX, y: e.clientY, area }
         ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
@@ -84,7 +86,7 @@
 <div class="layer" bind:clientWidth={layerWidth} bind:clientHeight={layerHeight}>
     {#if area && $settingsWindow}
         <div class="window" class:focused={$settingsFocused} data-testid="settings_window" bind:this={windowElem} style="left: {area.x}px;top: {area.y}px;width: {area.width}px;height: {area.height}px;">
-            <div class="bar" role="none" on:pointerdown={(e) => startDrag(e, "move")} on:pointermove={moveDrag} on:pointerup={stopDrag} on:pointercancel={stopDrag}>
+            <div class="bar" class:fixed={isMessage} role="none" on:pointerdown={(e) => startDrag(e, "move")} on:pointermove={moveDrag} on:pointerup={stopDrag} on:pointercancel={stopDrag}>
                 <Icon id={icons[$settingsWindow]} white />
                 <p>{translateText(titles[$settingsWindow], $dictionary)}</p>
                 {#if $settingsWindow === "looks"}
@@ -100,6 +102,8 @@
                     <div class="single"><Looks /></div>
                 {:else if $settingsWindow === "advanced"}
                     <div class="single"><AdvancedSettings /></div>
+                {:else if $settingsWindow === "volunteer"}
+                    <div class="single"><VolunteerMode /></div>
                 {:else if $settingsWindow === "calendar"}
                     <SettingsCalendar />
                 {:else}
@@ -110,7 +114,9 @@
                 {/if}
             </div>
 
-            <div class="resize" role="none" on:pointerdown={(e) => startDrag(e, "resize")} on:pointermove={moveDrag} on:pointerup={stopDrag} on:pointercancel={stopDrag} />
+            {#if !isMessage}
+                <div class="resize" role="none" on:pointerdown={(e) => startDrag(e, "resize")} on:pointermove={moveDrag} on:pointerup={stopDrag} on:pointercancel={stopDrag} />
+            {/if}
         </div>
     {/if}
 </div>
@@ -155,6 +161,9 @@
         cursor: grab;
         user-select: none;
         touch-action: none;
+    }
+    .bar.fixed {
+        cursor: default;
     }
     .bar p {
         flex: 1;

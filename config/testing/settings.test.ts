@@ -3,6 +3,7 @@ import fs from "fs"
 import path from "path"
 import { _electron as electron, type ElectronApplication } from "playwright"
 import tmp from "tmp"
+import { serviceOrder } from "./volunteerMode"
 
 // Settings pages: which ones are listed, the theme dropdown & the update button in General.
 // Requires a build: npm run build
@@ -116,30 +117,31 @@ test("Each page starts at the top", async () => {
     await screenshot("opened")
 })
 
-test("The volunteer mode padlock can be hidden, and the way out always shows", async () => {
-    const padlock = main.locator(".top button[data-title*='simple presenting screen']")
-    const toggle = settingsWindow().locator("[role=switch]", { hasText: "Show the volunteer mode padlock" })
+test("Volunteer mode is turned on and off in the settings only", async () => {
+    await expect(main.locator(".top button[data-title*='simple presenting screen']")).toHaveCount(0)
     await tab("General").click()
-    await expect(padlock).toBeVisible()
-
+    const toggle = settingsWindow().locator("[role=switch]", { hasText: "Turn on volunteer mode" })
+    await settingsWindow().getByText("To turn it off again").scrollIntoViewIfNeeded()
+    await screenshot("volunteer_general")
     await toggle.click()
-    await expect(padlock).toHaveCount(0)
-    await toggle.scrollIntoViewIfNeeded()
-    await screenshot("padlock_hidden")
-
-    // turned on beside it: the exit button still shows
-    await settingsWindow().locator("[role=switch]", { hasText: "Turn on volunteer mode" }).click()
     await expect(settingsWindow()).toHaveCount(0)
-    const exit = main.locator(".top button", { hasText: "Exit service mode" })
-    await expect(exit).toBeVisible()
-    await exit.click()
-    await expect(exit).toHaveCount(0)
-    await expect(padlock).toHaveCount(0)
+    await expect(serviceOrder(main)).toBeVisible()
+    await expect(main.locator(".top").first()).not.toContainText("volunteer")
+    await screenshot("volunteer_on")
 
+    // with the button and the keyboard shortcut
     await openSettings()
-    await tab("General").click()
-    await toggle.click()
-    await expect(padlock).toBeVisible()
+    await expect(settingsWindow()).toContainText("settings are locked")
+    await expect(main.locator(".settingsTabs")).toHaveCount(0)
+    await main.keyboard.press("Escape")
+    await expect(settingsWindow()).toHaveCount(0)
+    await main.keyboard.press("4")
+    await screenshot("volunteer_off")
+    await settingsWindow().getByText("Turn off volunteer mode").click()
+    await expect(settingsWindow()).toHaveCount(0)
+    await expect(serviceOrder(main)).toHaveCount(0)
+    await openSettings()
+    await expect(tab("General")).toBeVisible()
 })
 
 test("Finds a page by what is on it", async () => {

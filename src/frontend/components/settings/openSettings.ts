@@ -16,7 +16,10 @@ export const settingsDisabled = derived([profiles, activeProfile], ([$profiles, 
 
 /** from the macOS menu bar, which can be clicked at any time */
 export function openSettings(tab: SettingsTabs | null = null) {
-    if (get(serviceMode) || get(settingsDisabled) || get(activePopup)) return
+    if (get(activePopup)) return
+    // the way out has to be there for every profile
+    if (get(serviceMode)) return openWindow("volunteer")
+    if (get(settingsDisabled)) return
 
     if (tab) {
         if (get(profiles)[get(activeProfile) || ""]?.access.settings?.[tab] === "none") return
@@ -76,7 +79,7 @@ export async function openAdvancedSettings() {
     openWindow("advanced")
 }
 
-function openWindow(id: "settings" | "calendar" | "screens" | "looks" | "advanced") {
+function openWindow(id: "settings" | "calendar" | "screens" | "looks" | "advanced" | "volunteer") {
     settingsWindow.set(id)
     settingsFocused.set(true)
 }
@@ -95,12 +98,11 @@ export function initSettingsWindow() {
         }
 
         activePage.set(currentPage === "settings" ? "show" : currentPage)
-        if (!get(serviceMode)) openWindow("settings")
+        openWindow(get(serviceMode) ? "volunteer" : "settings")
     })
 
-    serviceMode.subscribe((active) => {
-        if (active) settingsWindow.set(null)
-    })
+    // turned on in the settings, or off in the window shown in place of them
+    serviceMode.subscribe(() => settingsWindow.set(null))
 
     // another profile might not have access
     activeProfile.subscribe((id) => {

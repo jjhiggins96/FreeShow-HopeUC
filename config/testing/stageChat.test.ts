@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test"
 import { _electron as electron, type ElectronApplication } from "playwright"
 import tmp from "tmp"
+import { turnOnVolunteerMode } from "./volunteerMode"
 
 // The stage chat: typed in the main window, and shown on stage screens connected to this computer.
 // Requires a build: npm run build
@@ -157,8 +158,7 @@ test("Messages from the stage are counted, and clearing removes everything from 
     await screenshot("incoming")
 
     // also available to volunteers
-    await main.locator('.top button[data-title*="volunteers"]').click()
-    await expect(main.getByText("Exit service mode")).toBeVisible()
+    await turnOnVolunteerMode(app, main)
     await main.locator("#chat_button").click()
     await expect(main.locator("#chat_button .unread")).toHaveCount(0)
     await expect(chat()).toContainText("Need more monitor")

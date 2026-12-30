@@ -39,7 +39,7 @@ const live = { service: true, popup: true }
 
 const actions: { [id: string]: MenuBarAction } = {
     // app
-    settings: { run: (tab) => openSettings((tab as SettingsTabs) || null) },
+    settings: { run: (tab) => openSettings((tab as SettingsTabs) || null), service: true },
     update: { run: () => activePopup.set("app_update") },
 
     // file

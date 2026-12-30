@@ -3,6 +3,7 @@ import fs from "fs"
 import path from "path"
 import { _electron as electron, type ElectronApplication } from "playwright"
 import tmp from "tmp"
+import { turnOnVolunteerMode } from "./volunteerMode"
 
 // Media bin: dropped files are copied into the app's folder & stay available.
 // Requires a build: npm run build
@@ -161,8 +162,7 @@ test("Remove files, and add files in service mode", async () => {
     await expect(card("offering")).toHaveCount(0)
     expect(binFiles()).toEqual(["walk-in.wav", "welcome.webp"])
 
-    await main.locator('[data-title*="simple presenting screen"]').first().click()
-    await expect(main.getByText("Exit service mode")).toBeVisible()
+    await turnOnVolunteerMode(app, main)
     await dragFiles([createImage("volunteer.webp")], ["dragover", "drop"])
     await expect(card("volunteer")).toBeVisible()
     await delay(1_000)

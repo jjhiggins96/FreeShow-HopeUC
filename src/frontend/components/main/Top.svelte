@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { activeEdit, activePage, activeProfile, activeProject, activeShow, cloudUsers, drawer, os, profiles, saved, shows, special } from "../../stores"
+    import { activeEdit, activePage, activeProfile, activeProject, activeShow, cloudUsers, drawer, os, profiles, saved, shows } from "../../stores"
     import { getCloudUsers } from "../../utils/cloudSync"
     import { translateText } from "../../utils/language"
     import { getAccess } from "../../utils/profile"
@@ -17,7 +17,7 @@
     import ServiceModeBar from "./ServiceModeBar.svelte"
     import { screenThemesHidden, themesMenuOpen } from "../themes/openThemes"
     import ThemesMenu from "../themes/ThemesMenu.svelte"
-    import { enterServiceMode, serviceMode } from "./serviceMode"
+    import { serviceMode } from "./serviceMode"
 
     export let isWindows = false
 
@@ -113,17 +113,9 @@
                 <span class="unread">{unreadCount > 99 ? "99+" : unreadCount}</span>
             {/if}
         </MaterialButton>
-        {#if !$serviceMode}
-            <!-- can be hidden in Settings > General -->
-            {#if $special.serviceModeButton !== false}
-                <MaterialButton style="border-radius: 0;" title="service_mode.enter_tip" on:click={enterServiceMode}>
-                    <Icon id="lock" size={1.3} white />
-                </MaterialButton>
-            {/if}
-            <!-- opened from the menu bar on macOS (see menuTemplate.ts) -->
-            {#if !$settingsDisabled && $os.platform !== "darwin"}
-                <TopButton id="settings" hideLabel />
-            {/if}
+        <!-- opened from the menu bar on macOS (see menuTemplate.ts), and also the way out of volunteer mode -->
+        {#if ($serviceMode || !$settingsDisabled) && $os.platform !== "darwin"}
+            <TopButton id="settings" hideLabel />
         {/if}
 
         <ScreenToggles />

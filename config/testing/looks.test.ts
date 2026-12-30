@@ -3,6 +3,7 @@ import fs from "fs"
 import path from "path"
 import { _electron as electron, type ElectronApplication } from "playwright"
 import tmp from "tmp"
+import { turnOffVolunteerMode, turnOnVolunteerMode } from "./volunteerMode"
 
 // Looks: what each screen shows, switched all at once.
 // Requires a build: npm run build
@@ -275,8 +276,7 @@ test("Backgrounds can be on one screen only", async () => {
     await expect(previews).toHaveCount(2)
 
     // volunteers can switch, but not edit
-    await main.locator('.top button[data-title*="volunteers"]').click()
-    await expect(main.getByText("Exit service mode")).toBeVisible()
+    await turnOnVolunteerMode(app, main)
     await clickMenu("edit_looks")
     await delay(500)
     await expect(settingsWindow()).toHaveCount(0)
@@ -284,7 +284,7 @@ test("Backgrounds can be on one screen only", async () => {
     await useLook("Default")
     await expect.poll(textOnScreens).toBe(2)
     await useLook("Video wall")
-    await main.getByText("Exit service mode").click()
+    await turnOffVolunteerMode(app, main)
 })
 
 test("Looks are kept after a restart, and can be deleted", async () => {

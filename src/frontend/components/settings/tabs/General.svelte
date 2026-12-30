@@ -12,6 +12,7 @@
     import MaterialTextInput from "../../inputs/MaterialTextInput.svelte"
     import MaterialToggleSwitch from "../../inputs/MaterialToggleSwitch.svelte"
     import AppUpdate from "../AppUpdate.svelte"
+    import Tip from "../../main/Tip.svelte"
     import { enterServiceMode, serviceMode } from "../../main/serviceMode"
     import { openCalendar } from "../openSettings"
     import { defaultThemes } from "./defaultThemes"
@@ -93,10 +94,10 @@
 
 <Title label="service_mode.volunteer_mode" icon="lock" />
 
-<!-- closes the settings, and can be turned off again with "Exit service mode" in the top bar -->
+<!-- closes the settings, and can be turned off again by opening them (see VolunteerMode.svelte) -->
 <MaterialToggleSwitch label="service_mode.turn_on" title="service_mode.enter_tip" checked={$serviceMode} on:change={(e) => (e.detail ? enterServiceMode() : null)} />
 <MaterialTextInput label="service_mode.pin" title="service_mode.pin_tip" type="password" value={$special.serviceModePin || ""} defaultValue="" on:change={(e) => updateSpecial(e.detail, "serviceModePin")} />
-<MaterialToggleSwitch label="service_mode.show_button" title="service_mode.show_button_tip" checked={$special.serviceModeButton !== false} defaultValue={true} on:change={(e) => updateSpecial(e.detail, "serviceModeButton", true)} />
+<Tip type="info" value="service_mode.turn_off_hint" top={8} />
 
 <!-- SLIDES -->
 

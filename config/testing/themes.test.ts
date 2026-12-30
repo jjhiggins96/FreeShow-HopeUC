@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test"
 import { _electron as electron, type ElectronApplication } from "playwright"
 import tmp from "tmp"
+import { turnOnVolunteerMode } from "./volunteerMode"
 
 // Themes: the menu & page in the top bar, and choosing a theme for each screen in Looks.
 // Requires a build: npm run build
@@ -446,8 +447,7 @@ test("A theme has several slides, made in the theme editor", async () => {
 
 test("Volunteers can't change themes", async () => {
     await topTab("Show").click()
-    await main.locator('.top button[data-title*="volunteers"]').click()
-    await expect(main.getByText("Exit service mode")).toBeVisible()
+    await turnOnVolunteerMode(app, main)
     await expect(topTab("Themes")).toHaveCount(0)
     await main.keyboard.press("6")
     await expect(menu()).toHaveCount(0)

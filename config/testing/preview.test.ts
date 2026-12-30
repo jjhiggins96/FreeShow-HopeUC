@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test"
 import { _electron as electron, type ElectronApplication } from "playwright"
 import tmp from "tmp"
+import { turnOnVolunteerMode } from "./volunteerMode"
 
 // Preview mode: slides & edits should stay in the preview until "Go live" is pressed.
 // Requires a build: npm run build
@@ -121,8 +122,7 @@ test("Preview slides and edits before they go live", async () => {
 
     // service mode
     await main.locator(".top").getByText("Show", { exact: true }).click()
-    await main.locator('.top button[data-title*="volunteers"]').click()
-    await expect(main.getByText("Exit service mode")).toBeVisible()
+    await turnOnVolunteerMode(app, main)
     await slides().nth(1).click()
     await expect(preview()).toContainText("second slide text")
     await delay(1_000)
