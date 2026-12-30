@@ -369,7 +369,8 @@
 
 <svelte:window on:keydown={checkInput} on:keydown|capture={handleKeydown} on:mousedown={mousedown} on:dragenter={dragStart} on:dragstart={dragStart} on:dragend={dragEnd} on:drop={dragEnd} on:mouseup={dragEnd} />
 
-<div class="main" class:focusMode={$focusMode}>
+<!-- the list of events has a heading in focus mode as well -->
+<div class="main" class:noHeader={$focusMode && (projectActive || recentlyUsedList.length)}>
     <span class="tabs">
         {#if projectActive || recentlyUsedList.length}
             {#if !$focusMode}
@@ -691,7 +692,7 @@
     /* #projectsArea :global(.scroll) {
         padding-top: 33px;
     } */
-    .main:not(.focusMode) :global(.scroll .droparea) {
+    .main:not(.noHeader) :global(.scroll .droparea) {
         padding-top: 30px;
     }
 
