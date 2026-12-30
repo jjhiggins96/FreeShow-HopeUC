@@ -4,7 +4,7 @@
     import { OUTPUT } from "../../../types/Channels"
     import { Main } from "../../../types/IPC/Main"
     import { sendMain } from "../../IPC/main"
-    import { focusMode, outputs, playerVideos, styles } from "../../stores"
+    import { outputs, playerVideos, styles } from "../../stores"
     import { destroy, receive } from "../../utils/request"
     import Icon from "../helpers/Icon.svelte"
     import { findMatchingOut, getResolution } from "../helpers/output"
@@ -15,6 +15,9 @@
     import MaterialZoom from "../inputs/MaterialZoom.svelte"
     import WebsiteMirror from "../output/WebsiteMirror.svelte"
     import Center from "../system/Center.svelte"
+    import { itemControls } from "./flow/serviceFlow"
+
+    const controls = itemControls()
 
     export let id: string
 
@@ -132,7 +135,7 @@
         </div>
     </div>
 
-    {#if !$focusMode}
+    {#if $controls}
         <FloatingInputs side="left">
             <MaterialButton title="media.previous" disabled={!canGoBack} on:click={() => capture({ action: "nav", nav: "back" })}>
                 <Icon id="previous" white />

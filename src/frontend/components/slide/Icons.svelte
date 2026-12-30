@@ -23,6 +23,7 @@
     export let columns: number
     export let index: number
     export let style: string
+    export let slideShowId = "" // the opened show if not set
 
     $: videoDuration = duration ? joinTime(secondsToTime(duration)) : null
     $: isVideo = background?.path ? videoExtensions.includes(getExtension(background.path)) : false
@@ -32,7 +33,7 @@
     $: nextTimer = (layoutSlide.nextTimer || 0) > 0 ? (layoutSlide.nextTimer! > 59 ? joinTime(secondsToTime(layoutSlide.nextTimer!)) : layoutSlide.nextTimer + "s") : null
     $: transition = layoutSlide?.transition || layoutSlide?.mediaTransition
 
-    $: currentShow = $shows[$activeShow?.id || ""] || {}
+    $: currentShow = $shows[slideShowId || $activeShow?.id || ""] || {}
 
     function hasAccess() {
         if (currentShow.locked) {
@@ -102,7 +103,7 @@
         })
     }
 
-    $: audio = layoutSlide.audio?.length ? _show().get()?.media?.[layoutSlide.audio[0]] || {} : {}
+    $: audio = layoutSlide.audio?.length ? _show(slideShowId || "active").get()?.media?.[layoutSlide.audio[0]] || {} : {}
     $: audioPath = audio.path
 
     $: zoom = 4 / columns
@@ -236,7 +237,7 @@
                     <Icon id="audio" size={0.9} white />
                 </Button>
             </div>
-            <span style="white-space: nowrap;text-overflow: ellipsis;" data-title={layoutSlide.audio.reduce((acc, audioId) => acc + removeExtension(getFileName(_show().get()?.media?.[audioId]?.path)) + ", ", "").slice(0, -2)}>
+            <span style="white-space: nowrap;text-overflow: ellipsis;" data-title={layoutSlide.audio.reduce((acc, audioId) => acc + removeExtension(getFileName(_show(slideShowId || "active").get()?.media?.[audioId]?.path)) + ", ", "").slice(0, -2)}>
                 {#if layoutSlide.audio.length === 1}
                     {#await AudioPlayer.getDuration(audioPath || "")}
                         <p>00:00</p>

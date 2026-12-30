@@ -123,7 +123,7 @@ test("Clicking a group adds it above the section with the text cursor", async ()
     await delay(500)
     await main.locator(".top").getByText("Show", { exact: true }).click()
     await expect(main.locator(".grid > .main")).toHaveCount(3)
-    for (const name of ["Verse", "Chorus", "Tag"]) await expect(main.locator(".grid")).toContainText(name)
+    for (const name of ["Verse", "Chorus", "Tag"]) await expect(main.locator(".flowItem.isActive .grid")).toContainText(name)
     await screenshot("slides")
 })
 

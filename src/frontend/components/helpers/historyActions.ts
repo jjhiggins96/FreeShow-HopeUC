@@ -604,7 +604,9 @@ function handleTemplate(obj, data, initializing) {
     data = (deleting ? obj.oldData : obj.newData) || {}
 
     if (initializing) {
-        data.remember = { showId: get(activeShow)?.id, layout: _show().get("settings.activeLayout") }
+        // the opened show, if no other show is set
+        const showId = obj.location?.show?.id || get(activeShow)?.id
+        data.remember = { showId, layout: obj.location?.layout || _show(showId).get("settings.activeLayout") }
     }
 
     let show = get(showsCache)[data.remember.showId]

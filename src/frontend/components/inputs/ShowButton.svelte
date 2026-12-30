@@ -16,6 +16,7 @@
     import { joinTime, secondsToTime } from "../helpers/time"
     import { clearSlide } from "../output/clear"
     import { previewMode, stageShowSlide } from "../output/preview/slidePreview"
+    import { scrollToFlowItem } from "../show/flow/serviceFlow"
     import { getTextSnippet, highlightText } from "../quicksearch/searchHighlight"
     import HiddenInput from "./HiddenInput.svelte"
     import MaterialButton from "./MaterialButton.svelte"
@@ -102,7 +103,12 @@
     let editActive = false
     function click(e: ClickEvent) {
         const { ctrl, shift, target } = e.detail
-        if (editActive || ctrl || shift || isActive || target.closest("input")) return
+        if (editActive || ctrl || shift || target.closest("input")) return
+        if (isActive) {
+            // it might be scrolled away
+            if (isProject) scrollToFlowItem(index)
+            return
+        }
 
         // set active show
         let pos = index

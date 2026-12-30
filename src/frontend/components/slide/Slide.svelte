@@ -283,8 +283,8 @@
     {/if}
     <!-- icons -->
     {#if icons && !altKeyPressed && viewMode !== "simple" && !$focusMode}
-        <Icons {slide} {timer} {layoutSlide} {background} {backgroundCount} {duration} {columns} {index} style={viewMode === "lyrics" ? "padding-top: 23px;" : ""} />
-        <Actions {slide} {columns} {index} actions={layoutSlide.actions || {}} />
+        <Icons {slide} {timer} {layoutSlide} {background} {backgroundCount} {duration} {columns} {index} slideShowId={showId} style={viewMode === "lyrics" ? "padding-top: 23px;" : ""} />
+        <Actions {slide} {columns} {index} slideShowId={showId} actions={layoutSlide.actions || {}} />
     {/if}
     <!-- content -->
     <div class="slide context #{isFake ? 'slideFake' : isLocked ? 'default' : $focusMode ? 'slideFocus' : name === null ? 'slideChild' : 'slide'}" class:disabled={layoutSlide.disabled} class:afterEnd={endIndex !== null && index > endIndex} class:isDeleteHighlighted style="{style};{isDeleteHighlighted ? `--highlight-color: ${highlightColor};--highlight-bg: ${fadeColor(highlightColor, 0.35)};` : ''}" role="none" on:click>

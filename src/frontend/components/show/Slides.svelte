@@ -26,6 +26,8 @@
     export let showId: string
     export let layout = ""
     export let projectIndex = -1
+    export let inFlow = false // part of a longer list, that has the header and does the scrolling (ServiceFlow.svelte)
+    export let paused = false // only show placeholders (when it's far away in the list)
 
     $: currentShow = $showsCache[showId]
     $: activeLayout = layout || $showsCache[showId]?.settings?.activeLayout
@@ -82,7 +84,7 @@
     let offset = -1
     $: setTimeout(() => updateOffset({ $outputs, showId }))
     async function updateOffset(_updater: any) {
-        if (!scrollElem) return
+        if (!scrollElem || inFlow) return
         if (await hasNewerUpdate("SHOWS_SCROLL_OFFSET", 10)) return
 
         let output = $outputs[activeOutputs[0]]
@@ -213,7 +215,7 @@
             createItems = true
         }
 
-        history({ id: "TEMPLATE", save: false, newData: { id: currentTemplate, data: { createItems } }, location: { page: "show" } })
+        history({ id: "TEMPLATE", save: false, newData: { id: currentTemplate, data: { createItems } }, location: { page: "show", show: { id: showId }, layout: activeLayout } })
     }
 
     $: if (showId && $special.capitalize_words) capitalizeWords()
@@ -373,7 +375,7 @@
     // reset loading when changing view modes
     $: if (showId || activeLayout) loaded = false
 
-    $: if (!loaded && !lazyLoading && layoutSlides?.length) {
+    $: if (!loaded && !lazyLoading && !paused && layoutSlides?.length) {
         lazyLoading = true
         lazyLoader = 0
         startLazyLoader()
@@ -385,7 +387,7 @@
     // let currentTries: number = 0
     let lessonsTimeout: NodeJS.Timeout | null = null
 
-    $: if (isLessons && $lessonsLoaded) startLazyLoader()
+    $: if (isLessons && $lessonsLoaded && !paused) startLazyLoader()
 
     let lazyLoading = false
     function startLazyLoader() {
@@ -513,10 +515,10 @@
 <svelte:window on:keydown={keydown} on:keyup={keyup} on:mousedown={keyup} on:blur={blurred} />
 
 <div class="main" class:padding={!$focusMode} style="display: contents;">
-    <Autoscroll class={$focusMode || isLocked ? "" : "context #shows__close"} {offset} disabled={disableAutoScroll} {shouldSkipSmooth} bind:scrollElem style="display: flex;">
+    <Autoscroll class={$focusMode || isLocked ? "" : "context #shows__close"} {offset} disabled={disableAutoScroll || inFlow} {shouldSkipSmooth} bind:scrollElem style="display: flex;">
         <DropArea id="all_slides" selectChildren>
             <DropArea id="slides" hoverTimeout={0} selectChildren>
-                {#if !$focusMode}
+                {#if !$focusMode && !inFlow}
                     <ShowHeader {showId} hideOptions={!layoutSlides?.length} />
                 {/if}
 
@@ -529,7 +531,7 @@
                         {/if}
                     </Center>
                 {:else}
-                    <div class="grid" style={$focusMode ? "" : "padding-bottom: 60px;"}>
+                    <div class="grid" style={$focusMode || inFlow ? "" : "padding-bottom: 60px;"}>
                         {#if layoutSlides.length}
                             {#each layoutSlides as slide, i}
                                 {@const currentSlide = currentShow?.slides?.[slide.id] || (slide.id === "fake_empty" ? { group: null, color: null, settings: {}, notes: "", items: [] } : undefined)}
@@ -538,7 +540,7 @@
                                     <div class="group-break" />
                                 {/if}
 
-                                {#if hasMounted && (loaded || i < lazyLoader)}
+                                {#if hasMounted && !paused && (loaded || i < lazyLoader)}
                                     {#if currentSlide && (mode === "grid" || mode === "groups" || mode === "grouped" || !slide.disabled) && (mode !== "groups" || currentSlide.group !== null || activeSlides[i] !== undefined)}
                                         <Slide {showId} slide={currentSlide} show={currentShow} {layoutSlides} layoutSlide={slide} index={i} color={slide.color} output={activeSlides[i]} active={activeSlides[i] !== undefined} staged={stagedIndex === i} {endIndex} list={!gridMode} columns={$slidesOptions.columns} icons {altKeyPressed} disableThumbnails={isLessons && !loaded} centerPreview on:click={(e) => slideClick(e, i)} />
                                     {/if}
@@ -551,8 +553,8 @@
                                 <T id="empty.slides" />
                             </Center>
                         {:else}
-                            <Center absolute>
-                                <span style="opacity: 0.5;font-size: 2em;margin-bottom: 10px;"><T id="empty.slides" /></span>
+                            <Center absolute={!inFlow} style={inFlow ? "min-height: 140px;" : ""}>
+                                <span style="opacity: 0.5;font-size: {inFlow ? 1.4 : 2}em;margin-bottom: 10px;"><T id="empty.slides" /></span>
 
                                 <MaterialButton variant="outlined" disabled={isLocked} icon="add" title="tooltip.project" style="justify-content: start;padding: 8px 14px;" on:click={createSlide}>
                                     <T id="new.slide" />
