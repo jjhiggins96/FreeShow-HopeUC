@@ -99,6 +99,10 @@
 
     $: resolution = getResolution(null, [$outputs, $styles], false, outputId, previewOut?.scene?.style)
     $: isUpdate = isSameSlide($stagedSlide?.slide, $outputs[outputId]?.out?.slide)
+
+    $: canGoLive = !!$stagedSlide && !$outLocked
+    // the edit page always has a slide in the preview, so a pulse would never stop there
+    $: isReady = canGoLive && !!previewOut && !editSlide
 </script>
 
 <div class="slidePreview" class:enabled={$previewMode}>
@@ -108,7 +112,7 @@
     </MaterialButton>
 
     {#if $previewMode}
-        <div class="screen" class:canEdit data-testid="slide_preview" role="none" on:dblclick={quickEdit} style="aspect-ratio: {resolution.width}/{resolution.height};">
+        <div class="screen" class:canEdit class:ready={isReady} data-testid="slide_preview" role="none" on:dblclick={quickEdit} style="aspect-ratio: {resolution.width}/{resolution.height};">
             {#if $stagedSlide && previewOut}
                 {#key outputId}
                     <Output {outputId} style={getStyleResolution(resolution, resolution.width, resolution.height, "fit")} outOverride={previewOut} mirror />
@@ -127,7 +131,7 @@
             {/if}
         </div>
 
-        <button class="goLive" data-testid="slide_preview_go_live" disabled={!$stagedSlide || $outLocked} on:click={goLive}>
+        <button class="goLive" data-testid="slide_preview_go_live" disabled={!canGoLive} on:click={goLive}>
             <T id={isUpdate ? "slide_preview.update_live" : "slide_preview.go_live"} />
         </button>
 
@@ -191,6 +195,31 @@
         border: 2px solid var(--preview-green);
         pointer-events: none;
         z-index: 2;
+    }
+
+    /* soft pulse when "Go live" is ready to be pressed */
+    .screen.ready::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border: 3px solid #35c463;
+        box-shadow: inset 0 0 8px 1px rgb(53 196 99 / 0.5);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 3;
+        animation: readyPulse 1.2s ease-in-out infinite alternate;
+    }
+    @keyframes readyPulse {
+        to {
+            opacity: 1;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .screen.ready::before {
+            animation: none;
+            box-shadow: none;
+            opacity: 1;
+        }
     }
 
     .screen.canEdit {
