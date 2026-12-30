@@ -253,7 +253,9 @@ test("Moves to charcoal from another look, and turns Smart off, after a restart"
     // the old default screen color, and one that was chosen
     settings.outputs.default.color = "#F0008C"
     settings.outputs.chosen = { ...settings.outputs.default, name: "Chosen", color: "#00FF00", enabled: false }
-    delete settings.special.screenColorsUpdated
+    // made with the black and white look, and not changed by version 1.0.10
+    settings.outputs.white = { ...settings.outputs.default, name: "White", color: "#ffffff", enabled: false }
+    settings.special.screenColorsUpdated = true
     settings.ai = { ...settings.ai, enabled: true, scripture: { confidence: "ask" } }
     fs.writeFileSync(settingsPath, JSON.stringify(settings))
     const themesPath = path.join(storeFolder, "themes.json")
@@ -273,9 +275,9 @@ test("Moves to charcoal from another look, and turns Smart off, after a restart"
     await main.keyboard.press("Control+s")
     const savedColors = () => {
         const { outputs } = JSON.parse(fs.readFileSync(settingsPath, "utf8"))
-        return [outputs.default?.color, outputs.chosen?.color]
+        return [outputs.default?.color, outputs.white?.color, outputs.chosen?.color]
     }
-    await expect.poll(savedColors).toEqual(["#FF8A1F", "#00FF00"])
+    await expect.poll(savedColors).toEqual(["#FF8A1F", "#FF8A1F", "#00FF00"])
 })
 
 test("A connected content provider can still be disconnected", async () => {
