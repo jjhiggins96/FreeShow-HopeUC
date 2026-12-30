@@ -183,6 +183,15 @@
         border-radius: 4px;
         cursor: pointer;
     }
+    select {
+        appearance: none;
+        padding-inline-end: 34px;
+        /* the same arrow as in MaterialDropdown */
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Crect width='24' height='24' rx='5' fill='%231f6feb'/%3E%3Cpath d='M7 10l5 5 5-5' stroke='white' stroke-width='2'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 6px center;
+        background-size: 20px;
+    }
     input {
         cursor: text;
     }

@@ -1,9 +1,8 @@
 <script lang="ts">
-    import { dictionary, fullColors, groups, labelsDisabled, language, os, special, theme, themes, timeFormat } from "../../../stores"
+    import { dictionary, fullColors, groups, labelsDisabled, language, os, special, timeFormat } from "../../../stores"
     import { getLanguageList, setLanguage, translateText } from "../../../utils/language"
     import { getAccess, isGroupHidden } from "../../../utils/profile"
-    import { updateThemeValues } from "../../../utils/updateSettings"
-    import { clone, sortByName } from "../../helpers/array"
+    import { sortByName } from "../../helpers/array"
     import T from "../../helpers/T.svelte"
     import Title from "../../input/Title.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
@@ -14,7 +13,6 @@
     import AppUpdate from "../AppUpdate.svelte"
     import { enterServiceMode, serviceMode } from "../../main/serviceMode"
     import { openCalendar } from "../openSettings"
-    import { defaultThemes } from "./defaultThemes"
 
     function updateSpecial(value: any, key: string, allowEmpty = false) {
         special.update((a) => {
@@ -24,33 +22,6 @@
             return a
         })
     }
-
-    // THEME
-
-    $: themeOptions = getThemeOptions($theme, $dictionary)
-    function getThemeOptions(currentId: string, _updater: any) {
-        const options = [
-            { value: "default", label: translateText("themes.hope_uc") },
-            { value: "blue", label: translateText("themes.blue") },
-            { value: "charcoal", label: translateText("themes.charcoal") },
-            { value: "light", label: translateText("themes.light") }
-        ]
-
-        // a custom theme made earlier stays listed for as long as it's in use
-        if (!options.some((a) => a.value === currentId) && $themes[currentId]) options.push({ value: currentId, label: $themes[currentId].name })
-
-        return options
-    }
-
-    function changeTheme(id: string) {
-        // could have been deleted from the previous theme page
-        if (!$themes[id]) themes.update((a) => ({ ...a, [id]: clone(defaultThemes[id]) }))
-
-        theme.set(id)
-        updateThemeValues($themes[id])
-    }
-
-    /////
 
     // WIP set calendar starting day
     // WIP change date format (DD.MM.YYYY, YYYY-MM-DD)
@@ -78,7 +49,6 @@
 {/if}
 
 <MaterialDropdown label="settings.language" value={$language} options={getLanguageList()} on:change={(e) => setLanguage(e.detail)} flags />
-<MaterialDropdown label="settings.theme" value={$theme} options={themeOptions} on:change={(e) => changeTheme(e.detail)} />
 <MaterialToggleSwitch label="settings.use24hClock" checked={$timeFormat === "24"} on:change={(e) => timeFormat.set(e.detail ? "24" : "12")} />
 <MaterialToggleSwitch label="settings.disable_labels" checked={$labelsDisabled} defaultValue={false} on:change={(e) => labelsDisabled.set(e.detail)} />
 <MaterialToggleSwitch label="settings.full_colors" checked={$fullColors} defaultValue={false} on:change={(e) => fullColors.set(e.detail)} />

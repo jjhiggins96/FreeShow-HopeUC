@@ -283,7 +283,7 @@
     input[type="checkbox"] {
         width: 20px;
         height: 20px;
-        accent-color: var(--secondary);
+        accent-color: var(--control);
         cursor: pointer;
     }
     input:disabled {

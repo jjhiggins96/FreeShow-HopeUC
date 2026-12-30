@@ -573,7 +573,7 @@
         bottom: 0;
     }
     .highlight.active {
-        background-color: var(--secondary);
+        background-color: var(--control);
 
         box-shadow: 0 0 3px rgb(255 255 255 / 0.2);
     }

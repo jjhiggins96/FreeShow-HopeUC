@@ -141,8 +141,8 @@
     }
 
     .checkboxfield:has(.hidden-input:checked) .custom-checkbox {
-        background-color: var(--secondary);
-        border-color: var(--secondary);
+        background-color: var(--control);
+        border-color: var(--control);
     }
 
     .custom-checkbox .checkmark {
@@ -151,7 +151,7 @@
         top: 0;
         width: 100%;
         height: 100%;
-        color: var(--primary-darkest); /* var(--secondary-text) */
+        color: var(--control-text);
         opacity: 0;
         transition: opacity 0.12s ease;
     }
