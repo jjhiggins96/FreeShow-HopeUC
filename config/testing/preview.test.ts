@@ -69,6 +69,7 @@ const findOutputWindow = () => app.windows().find((w) => w !== main && w.url().i
 const slides = () => main.locator(".grid > .main")
 const live = () => outputWindow.locator("body") // the actual output window, not just its mirror in the main window
 const preview = () => main.getByTestId("slide_preview")
+const pulse = () => preview().evaluate((elem) => getComputedStyle(elem, "::before").animationName !== "none")
 const goLive = () => main.getByTestId("slide_preview_go_live")
 
 test("Preview slides and edits before they go live", async () => {
@@ -171,4 +172,39 @@ test("Preview slides and edits before they go live", async () => {
     await expect(preview()).toHaveCount(0)
     await slides().nth(0).click()
     await expect(live()).toContainText("typo fixed")
+})
+
+test("The preview pulses when a slide is ready to go live", async () => {
+    const setMode = async (on: boolean) => {
+        if ((await preview().count()) !== (on ? 1 : 0)) await main.getByText("Preview first").click()
+        await expect(preview()).toHaveCount(on ? 1 : 0)
+    }
+    await setMode(true)
+    await expect.poll(pulse).toBe(false)
+
+    // until it's live
+    await slides().nth(1).click()
+    await expect.poll(pulse).toBe(true)
+    await screenshot("pulse")
+    await goLive().click()
+    await expect.poll(pulse).toBe(false)
+
+    // until it's removed
+    await slides().nth(0).click()
+    await expect.poll(pulse).toBe(true)
+    await preview().locator(".tools button").last().click()
+    await expect.poll(pulse).toBe(false)
+
+    // steady for people who don't want motion
+    await slides().nth(0).click()
+    await main.emulateMedia({ reducedMotion: "reduce" })
+    await expect.poll(pulse).toBe(false)
+    expect(await preview().evaluate((elem) => getComputedStyle(elem, "::before").opacity)).toBe("1")
+    await main.emulateMedia({ reducedMotion: null })
+    await expect.poll(pulse).toBe(true)
+
+    // only in the preview, never in the output window
+    expect(await main.evaluate(() => document.querySelectorAll(".ready").length)).toBe(1)
+    expect(await outputWindow.evaluate(() => document.querySelectorAll(".ready, [data-testid='slide_preview']").length)).toBe(0)
+    await setMode(false)
 })
