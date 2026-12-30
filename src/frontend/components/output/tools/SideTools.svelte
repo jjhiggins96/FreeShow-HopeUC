@@ -3,8 +3,10 @@
     import { actions, actionTags, activeActionTagFilter, activePopup, activeSideTool, activeTimers, activeTimerTagFilter, activeVariableTagFilter, obsData, popupData, selected, special, timers, timerTags, variables, variableTags } from "../../../stores"
     import { getAccess } from "../../../utils/profile"
     import { actionTimeouts, stopAllActionTimeouts } from "../../actions/actions"
+    import { openDrawer } from "../../edit/scripts/edit"
     import OBSInfo from "../../drawer/info/OBSInfo.svelte"
     import AudioTool from "./AudioTool.svelte"
+    import OverlayTool from "./OverlayTool.svelte"
     import StageTool from "./StageTool.svelte"
     import { runMenuBarAction } from "../../menuBar/menuBar"
     import Actions from "../../drawer/pages/Actions.svelte"
@@ -18,13 +20,13 @@
     import Button from "../../inputs/Button.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
 
-    // Timers, actions, audio and stage layouts in the right column (these used to be in the drawer)
+    // Timers, actions, audio, overlays and stage layouts in the right column (these used to be in the drawer)
 
     /** height of the whole right column */
     export let availableHeight = 0
     export let fill = true // use the rest of the column
 
-    const access = { timer: getAccess("timers"), actions: getAccess("actions"), audio: getAccess("audio"), stage: getAccess("stage"), variables: getAccess("variables") }
+    const access = { timer: getAccess("timers"), actions: getAccess("actions"), audio: getAccess("audio"), overlays: getAccess("overlays"), stage: getAccess("stage"), variables: getAccess("variables") }
 
     // variables & OBS only appear when they're in use
     // a new installation has one unused number variable ("default")
@@ -34,6 +36,7 @@
         { id: "timer" as const, name: "tabs.timers", icon: "timer", show: true },
         { id: "actions" as const, name: "tabs.actions", icon: "actions", show: true },
         { id: "audio" as const, name: "tabs.audio", icon: "audio", show: true },
+        { id: "overlays" as const, name: "tabs.overlays", icon: "overlays", show: true },
         { id: "stage" as const, name: "stage.layouts", icon: "stage", show: true },
         { id: "variables" as const, name: "tabs.variables", icon: "variable", show: hasVariables },
         { id: "obs" as const, name: "OBS", icon: "player", show: !!$obsData.enabled }
@@ -56,6 +59,13 @@
         selected.set({ id: null, data: [] })
         if (active === "actions") popupData.set({})
         activePopup.set(active === "timer" ? "timer" : active === "actions" ? "action" : "variable")
+    }
+
+    // these are changed on another page
+    const editNames = { overlays: "overlays.edit", stage: "menu_bar.edit_layouts" }
+    function editItems() {
+        if (active === "stage") runMenuBarAction("edit_layouts")
+        else openDrawer("overlays")
     }
 
     // TAGS
@@ -83,15 +93,22 @@
                     <Icon id={tab.icon} size={1.2} white={isActive} />
                 </MaterialButton>
             {/each}
-
-            {#if !closed && newNames[active]}
-                <MaterialButton style="padding: 0.35em 0.6em;border-radius: 0;" icon="add" title={newNames[active]} disabled={access[active]?.global === "read"} on:click={createNew} />
-            {:else if !closed && active === "stage"}
-                <MaterialButton style="padding: 0.35em 0.6em;border-radius: 0;" icon="edit" title="menu_bar.edit_layouts" on:click={() => runMenuBarAction("edit_layouts")} />
-            {/if}
         </div>
 
         {#if !closed}
+            {#if newNames[active] || editNames[active]}
+                <div class="heading">
+                    <p>
+                        {#key active}<T id={tabs.find((a) => a.id === active)?.name || ""} />{/key}
+                    </p>
+                    {#if newNames[active]}
+                        <MaterialButton style="padding: 0.4em 0.6em;" icon="add" title={newNames[active]} disabled={access[active]?.global === "read"} on:click={createNew} />
+                    {:else}
+                        <MaterialButton style="padding: 0.4em 0.6em;" icon="edit" title={editNames[active]} on:click={editItems} />
+                    {/if}
+                </div>
+            {/if}
+
             {#if tags.length}
                 <div class="tags">
                     {#each tags as tag}
@@ -108,6 +125,8 @@
                         <Actions searchValue="" compact />
                     {:else if active === "audio"}
                         <AudioTool />
+                    {:else if active === "overlays"}
+                        <OverlayTool />
                     {:else if active === "stage"}
                         <StageTool />
                     {:else if active === "variables"}
@@ -158,6 +177,20 @@
         display: flex;
         flex-shrink: 0;
         background-color: var(--primary);
+    }
+
+    .heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-shrink: 0;
+        padding-inline-start: 10px;
+        border-bottom: 1px solid var(--primary-lighter);
+    }
+    .heading p {
+        font-size: 0.9em;
+        font-weight: bold;
+        opacity: 0.8;
     }
 
     .list {

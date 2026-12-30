@@ -115,7 +115,8 @@ test("Timers and actions are in the right column", async () => {
 
     // timers
     await toolTab("Timers").waitFor()
-    await tools().locator(".tabs button").last().click()
+    await expect(tools().locator(".tabs button")).toHaveCount(5) // no "new" button here
+    await tools().locator(".heading button").click()
     await main.locator(".popup").getByText("From start to end").click()
     await main.locator(".popup input").first().fill("Pre-service")
     await main.locator(".popup input").first().blur()
@@ -129,17 +130,77 @@ test("Timers and actions are in the right column", async () => {
 
     // actions
     await toolTab("Actions").click()
-    await tools().locator(".tabs button").last().click()
+    await tools().locator(".heading button").click()
     await expect(main.locator(".popup")).toContainText("action", { ignoreCase: true })
     await screenshot("new_action")
+    // named automatically
+    await main.locator(".popup").getByText("Choose action").first().click()
+    await main.locator(".popup").getByText("Clear slide", { exact: true }).click()
+    await main.locator(".popup .popup-close").click()
+    await expect(main.locator(".popup")).toHaveCount(0)
+
+    // a coloured tile, and the color can be changed
+    const tile = tools().getByTestId("action_tiles").locator(".tile").filter({ hasText: "Clear slide" })
+    const color = () => tile.locator(".box").evaluate((elem) => getComputedStyle(elem).backgroundColor)
+    await expect(tile).toBeVisible()
+    const before = await color()
+    await tile.click({ button: "right" })
+    await main.locator(".contextMenu").getByText("Change color").click()
+    await screenshot("action_color")
+    await main.locator(".popup .pickColor").nth(3).click()
+    await expect.poll(color).not.toBe(before)
     await main.locator(".popup .popup-close").click()
     await screenshot("actions")
+
+    // it does what it should
+    await slides().first().click()
+    await expect(slides().first()).toHaveClass(/active/)
+    await expect(live()).toContainText("first slide text")
+    await tile.click()
+    await expect(live()).not.toContainText("first slide text")
 
     // close & open the panel
     await toolTab("Actions").click()
     await expect(tools().locator(".list")).toHaveCount(0)
     await toolTab("Timers").click()
     await expect(tools().locator(".list")).toContainText("Pre-service")
+})
+
+test("Overlays can be put on the screens from the right column", async () => {
+    const overlay = tools().getByTestId("overlay_tool").locator(".overlay").filter({ hasText: "Clock" }).first()
+    const shown = () => outputWindow.locator(".item").count()
+
+    await slides().first().click()
+    await expect(slides().first()).toHaveClass(/active/)
+    await toolTab("Overlays").click()
+    await expect.poll(shown).toBe(1) // the lyrics
+    await overlay.click()
+    await expect(overlay).toHaveAttribute("aria-pressed", "true")
+    await expect.poll(shown).toBe(2)
+    await screenshot("overlays")
+
+    // the keyboard still changes slides
+    await main.keyboard.press("Space")
+    await expect(slides().nth(1)).toHaveClass(/active/)
+    await expect(overlay).toHaveAttribute("aria-pressed", "true")
+
+    await overlay.click()
+    await expect(overlay).toHaveAttribute("aria-pressed", "false")
+    await expect.poll(shown).toBe(1)
+    await slides().first().click()
+
+    // not while the screens are locked
+    await main.keyboard.press("Control+l")
+    await expect(overlay).toBeDisabled()
+    await main.keyboard.press("Control+l")
+    await expect(overlay).toBeEnabled()
+
+    // they are changed in the Library
+    await tools().locator(".heading button").click()
+    await expect(main.locator(".drawer").getByText("New overlay")).toBeVisible()
+    await screenshot("edit_overlays")
+    await main.getByTestId("library_overlays").click()
+    await toolTab("Timers").click()
 })
 
 test("Bibles is a page in the top bar", async () => {

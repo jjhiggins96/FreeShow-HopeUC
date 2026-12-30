@@ -257,6 +257,16 @@ export function slideHasAction(slideActions: any, key: string) {
     return slideActions?.slideActions?.find((a) => a.triggers?.includes(key))
 }
 
+// white is easy to read on all of these
+const actionColors = ["#3f7499", "#b3302a", "#3d8052", "#7a4fa3", "#b0651c", "#2a8080", "#a63d73", "#4f5fae"]
+/** the chosen color, or one that is always the same for this action */
+export function getActionColor(action: { id: string; color?: string }) {
+    if (action.color) return action.color
+
+    const sum = [...(action.id || "")].reduce((value, char) => (value * 31 + char.charCodeAt(0)) % 9973, 0)
+    return actionColors[sum % actionColors.length]
+}
+
 export function getActionIcon(id: string) {
     const actionTriggers = get(actions)[id]?.triggers || {}
     if (actionTriggers.length > 1) return "actions"
