@@ -69,7 +69,11 @@ const findOutputWindow = () => app.windows().find((w) => w !== main && w.url().i
 const slides = () => main.locator(".grid > .main")
 const live = () => outputWindow.locator("body") // the actual output window, not just its mirror in the main window
 const preview = () => main.getByTestId("slide_preview")
-const pulse = () => preview().evaluate((elem) => getComputedStyle(elem, "::before").animationName !== "none")
+// the preview & the "Go live" button always pulse together
+const pulse = async () => {
+    const [screen, button] = await Promise.all([preview(), goLive()].map((a) => a.evaluate((elem) => !["none", ""].includes(getComputedStyle(elem, "::before").animationName))))
+    return screen === button ? screen : `preview: ${screen}, button: ${button}`
+}
 const goLive = () => main.getByTestId("slide_preview_go_live")
 
 test("Preview slides and edits before they go live", async () => {
@@ -204,7 +208,7 @@ test("The preview pulses when a slide is ready to go live", async () => {
     await expect.poll(pulse).toBe(true)
 
     // only in the preview, never in the output window
-    expect(await main.evaluate(() => document.querySelectorAll(".ready").length)).toBe(1)
+    expect(await main.evaluate(() => document.querySelectorAll(".ready").length)).toBe(2)
     expect(await outputWindow.evaluate(() => document.querySelectorAll(".ready, [data-testid='slide_preview']").length)).toBe(0)
     await setMode(false)
 })

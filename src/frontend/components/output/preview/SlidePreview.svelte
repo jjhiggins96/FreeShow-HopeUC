@@ -131,7 +131,7 @@
             {/if}
         </div>
 
-        <button class="goLive" data-testid="slide_preview_go_live" disabled={!canGoLive} on:click={goLive}>
+        <button class="goLive" class:ready={isReady} data-testid="slide_preview_go_live" disabled={!canGoLive} on:click={goLive}>
             <T id={isUpdate ? "slide_preview.update_live" : "slide_preview.go_live"} />
         </button>
 
@@ -220,6 +220,9 @@
             box-shadow: none;
             opacity: 1;
         }
+        .goLive.ready::before {
+            animation: none;
+        }
     }
 
     .screen.canEdit {
@@ -258,6 +261,21 @@
         font-weight: bold;
         letter-spacing: 1px;
         cursor: pointer;
+    }
+    /* pulses in time with the preview */
+    .goLive.ready {
+        position: relative;
+        isolation: isolate;
+    }
+    .goLive.ready::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-color: #2cab50;
+        opacity: 0;
+        pointer-events: none;
+        z-index: -1;
+        animation: readyPulse 1.2s ease-in-out infinite alternate;
     }
     .goLive:hover:not(:disabled) {
         filter: brightness(1.15);
