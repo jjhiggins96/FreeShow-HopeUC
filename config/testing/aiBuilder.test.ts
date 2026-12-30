@@ -185,16 +185,16 @@ test("Build a service and slides with AI", async () => {
 
     // opens the song from the library
     await expect(main.locator(".flowItem.isActive .grid > .main")).toHaveCount(1)
-    await expect(main.locator(".grid")).toContainText("lyrics from the library")
+    await expect(main.locator(".flowItem.isActive .grid")).toContainText("lyrics from the library")
     await screenshot("event")
 
     // the slides & the text from the bible
     await eventItems().getByText("Announcements").last().click()
     await expect(main.locator(".flowItem.isActive .grid > .main")).toHaveCount(3)
-    await expect(main.locator(".grid")).toContainText("Friday 8pm")
+    await expect(main.locator(".flowItem.isActive .grid")).toContainText("Friday 8pm")
     await screenshot("slides")
     await eventItems().getByText("Romans 15,13").click()
-    await expect(main.locator(".grid")).toContainText("bible text of verse 13")
+    await expect(main.locator(".flowItem.isActive .grid")).toContainText("bible text of verse 13")
 
     // slides are added to the open event
     const count = await eventItems().locator("button").count()

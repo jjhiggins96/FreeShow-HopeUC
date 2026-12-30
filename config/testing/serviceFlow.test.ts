@@ -3,6 +3,7 @@ import fs from "fs"
 import path from "path"
 import { _electron as electron, type ElectronApplication } from "playwright"
 import tmp from "tmp"
+import { turnOffVolunteerMode, turnOnVolunteerMode } from "./volunteerMode"
 
 // Scrolling through the whole event in the main area (ServiceFlow.svelte).
 // Requires a build: npm run build
@@ -15,6 +16,8 @@ let app: ElectronApplication
 let main: Page
 const folders = [tmp.dirSync({ unsafeCleanup: true }), tmp.dirSync({ unsafeCleanup: true }), tmp.dirSync({ unsafeCleanup: true })]
 const storeFolder = folders[1].name
+
+const videoFile = path.join(folders[2].name, "Countdown.webm")
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const flow = () => main.getByTestId("service_flow")
@@ -73,7 +76,32 @@ function changeFile(name: string, change: (data: any) => void) {
     })
 }
 
-/** sections: Welcome (0), Worship (2), Message (6). Songs: 1, 3, 4, 5, 8. Image: 7. The first song again, with another arrangement: 9 */
+/** a short video to test with */
+async function recordVideo() {
+    const data = await main.evaluate(async () => {
+        const canvas = document.createElement("canvas")
+        canvas.width = 640
+        canvas.height = 360
+        const context = canvas.getContext("2d")!
+        const recorder = new MediaRecorder(canvas.captureStream(25), { mimeType: "video/webm" })
+        const parts: Blob[] = []
+        recorder.ondataavailable = (e) => parts.push(e.data)
+        const stopped = new Promise((resolve) => (recorder.onstop = resolve))
+        recorder.start()
+        for (let i = 0; i < 60; i++) {
+            context.fillStyle = `hsl(${i * 6} 60% 40%)`
+            context.fillRect(0, 0, 640, 360)
+            await new Promise((resolve) => setTimeout(resolve, 50))
+        }
+        recorder.stop()
+        await stopped
+        const bytes = new Uint8Array(await new Blob(parts).arrayBuffer())
+        return btoa(Array.from(bytes, (a) => String.fromCharCode(a)).join(""))
+    })
+    fs.writeFileSync(videoFile, Buffer.from(data, "base64"))
+}
+
+/** sections: Welcome (0), Worship (2), Message (6). Songs: 1, 3, 4, 5, 8. Image: 7. The first song again, with another arrangement: 9. Video: 10 */
 function addService() {
     const showFile = findFile("Flow Test.show")
     const [originalId, original] = read(showFile)
@@ -115,7 +143,7 @@ function addService() {
         project.name = "Sunday Morning"
         const song = (i: number) => ({ id: `song${i}`, type: "show" })
         const section = (id: string, name: string, color: string, more = {}) => ({ id, type: "section", name, color, ...more })
-        project.shows = [section("sec0", "Pre Service", "#4a90d9", { data: { time: "09:30" } }), { ...song(0), layout: "full" }, section("sec1", "Praise & Worship", "#d98b4a", { notes: "Band on stage two minutes before" }), song(1), song(2), song(3), section("sec2", "Preach", "#6fbf73"), { id: image, name: "Notices", type: "image" }, song(4), { ...song(0), layout: "short" }]
+        project.shows = [section("sec0", "Pre Service", "#4a90d9", { data: { time: "09:30" } }), { ...song(0), layout: "full" }, section("sec1", "Praise & Worship", "#d98b4a", { notes: "Band on stage two minutes before" }), song(1), song(2), song(3), section("sec2", "Preach", "#6fbf73"), { id: image, name: "Notices", type: "image" }, song(4), { ...song(0), layout: "short" }, { id: videoFile, name: "Countdown", type: "video" }]
     })
 }
 
@@ -135,6 +163,7 @@ test.beforeAll(async () => {
     await expect(main.locator(".grid > .main")).toHaveCount(2)
     await main.keyboard.press("Control+s")
     await delay(2_000)
+    await recordVideo()
     await quit()
 
     addService()
@@ -148,7 +177,7 @@ test.afterAll(async () => {
 })
 
 test("Every section and item is in one scroll", async () => {
-    await expect(flow().locator(".flowItem")).toHaveCount(10)
+    await expect(flow().locator(".flowItem")).toHaveCount(11)
     await expect(flow().locator("h3")).toHaveText(["Pre Service", "Praise & Worship", "Preach"])
     await expect(flow().locator(".grid > .main")).toHaveCount(SONGS.length * SLIDES + 3)
 
@@ -165,7 +194,7 @@ test("Every section and item is in one scroll", async () => {
         await main.mouse.wheel(0, 700)
         await delay(150)
     }
-    await expect(slides(9).last()).toBeInViewport()
+    await expect(item(10).locator("video").first()).toBeInViewport()
     await expect(slides(9).last()).toContainText("1-7")
 
     // this does not open or show anything
@@ -235,6 +264,21 @@ test("A picture is shown with one click", async () => {
     await expect(item(7)).toHaveClass(/isActive/)
     await expect.poll(() => Promise.all(app.windows().filter((w) => w !== main && w.url().includes("index.html")).map((w) => w.locator('img[src*="Notices"]').count())).then((a) => a.some(Boolean))).toBe(true)
     expect(Math.abs((await scrollTop()) - before)).toBeLessThan(3)
+})
+
+test("A video waits until it's pressed, and has its controls when opened", async () => {
+    await scrollTo(10)
+    const video = item(10).locator("video").first()
+    await delay(1_500)
+    expect(await video.evaluate((a: HTMLVideoElement) => a.paused)).toBe(true)
+    await expect(item(10).locator(".row")).toHaveCount(0)
+
+    await item(10).locator(".media").click()
+    await expect(item(10)).toHaveClass(/isActive/)
+    await expect.poll(() => Promise.all(app.windows().filter((w) => w !== main && w.url().includes("index.html")).map((w) => w.locator('video[src*="Countdown"]').count())).then((a) => a.some(Boolean))).toBe(true)
+    await screenshot("video")
+    await main.getByText("Clear all").first().click()
+    await expect(item(10).locator(".row").first()).toBeVisible()
 })
 
 test("Menus change the song that was pressed", async () => {
@@ -307,4 +351,21 @@ test("A picture is added to the slide it's dropped on", async () => {
         }, file)
     await expect(slides(5).nth(3).locator(".background:not(.ghost)")).toHaveCount(1)
     await expect(flow().locator(".grid > .main .background:not(.ghost)")).toHaveCount(1)
+})
+
+test("Volunteer mode has the whole event too, and it's all there afterwards", async () => {
+    await turnOnVolunteerMode(app, main)
+    await expect(main.locator(".focusId")).toHaveCount(11)
+    const song = main.locator(".focusId").nth(4)
+    await expect(song).toContainText("3-1")
+    await song.locator(".grid > .main").nth(1).click()
+    await expect.poll(live).toContain("3-2")
+    await main.keyboard.press("ArrowRight")
+    await expect.poll(live).toContain("3-3")
+
+    await turnOffVolunteerMode(app, main)
+    await expect(flow().locator(".flowItem")).toHaveCount(11)
+    // still on the screens
+    await expect(slides(4).nth(2)).toHaveClass(/active/)
+    expect(await live()).toContain("3-3")
 })
