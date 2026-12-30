@@ -191,14 +191,14 @@
                                         center
                                     >
                                         <Icon id="archive" size={0.8} white right />
-                                        <p style="display: flex;align-items: center;gap: 6px;"><T id="actions.show_archived" /> <span style="opacity: 0.4;font-size: 0.9em;">{archivedCount[project.parent].count}</span></p>
+                                        <p style="display: flex;align-items: center;gap: 6px;"><T id="actions.show_archived" /> <span style="font-size: 0.9em;">{archivedCount[project.parent].count}</span></p>
                                     </Button>
                                 </div>
                             {/if}
 
                             {#if shown && isEmpty && !isReadOnly}
                                 <div class:indented={project.parent !== "/"} style="margin-inline-start: {8 * ((project.index || 0) + 1)}px;display: flex;align-items: center;flex-direction: column;padding: 12px;">
-                                    <p style="opacity: 0.5;padding-bottom: 8px;"><T id="empty.general" /></p>
+                                    <p style="padding-bottom: 8px;"><T id="empty.general" /></p>
 
                                     <MaterialButton variant="outlined" icon="add" title="new.project" style="justify-content: start;padding: 6px 14px;" on:click={() => history({ id: "UPDATE", newData: { replace: { parent: project.id } }, location: { page: "show", id: "project" } })}>
                                         {#if !$labelsDisabled}<p><T id="new.project" /></p>{/if}
@@ -247,13 +247,11 @@
         font-weight: 500;
         padding: 4px 14px;
         font-size: 0.8rem;
-        opacity: 0.8;
         background: var(--primary-darkest);
         border-bottom: 1px solid var(--primary-lighter);
     }
 
     .count {
-        opacity: 0.5;
         font-size: 0.78em;
         min-width: 28px;
         text-align: end;

@@ -355,7 +355,6 @@
         left: 0.75rem;
 
         font-size: 1.1rem;
-        opacity: 0.8;
 
         transition: all 0.2s ease;
 

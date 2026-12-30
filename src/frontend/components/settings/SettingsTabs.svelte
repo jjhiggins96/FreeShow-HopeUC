@@ -118,13 +118,11 @@
     }
     .found {
         font-size: 0.75em;
-        opacity: 0.6;
         overflow: hidden;
         text-overflow: ellipsis;
     }
     .empty {
         padding: 10px;
-        opacity: 0.6;
     }
 
     .main {

@@ -52,7 +52,6 @@
     p {
         margin-bottom: 6px;
         font-size: 0.85em;
-        opacity: 0.8;
     }
 
     .list {

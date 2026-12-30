@@ -321,7 +321,7 @@
         {#if !searchActive && !searchValue.length}
             <Button class="search" style="border-bottom: 2px solid var(--secondary);" on:click={() => (searchActive = true)} title={translateText("tabs.search_tip [Ctrl+F]")} bold={false}>
                 <Icon id="search" size={1.4} white right={!$labelsDisabled && !$focusMode} />
-                {#if !$labelsDisabled && !$focusMode}<p style="opacity: 0.8;font-size: 1.1em;"><T id="main.search" /></p>{/if}
+                {#if !$labelsDisabled && !$focusMode}<p style="font-size: 1.1em;"><T id="main.search" /></p>{/if}
             </Button>
         {:else}
             <div class="clearSearch">

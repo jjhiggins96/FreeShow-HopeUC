@@ -525,7 +525,6 @@
     .title p {
         font-weight: 500;
         font-size: 0.8rem;
-        opacity: 0.8;
     }
 
     .title :global(button) {
@@ -582,7 +581,6 @@
 
     .tip {
         font-size: 0.8em;
-        opacity: 0.8;
         padding: 8px;
 
         text-align: center;
@@ -599,7 +597,6 @@
     /* Link */
     .tip :global(a) {
         color: var(--text);
-        opacity: 0.7;
     }
     .tip :global(a):hover {
         opacity: 0.75;

@@ -231,7 +231,6 @@
         border-radius: 50%;
 
         font-size: 0.65em;
-        opacity: 0.8;
 
         width: 18px;
         height: 18px;

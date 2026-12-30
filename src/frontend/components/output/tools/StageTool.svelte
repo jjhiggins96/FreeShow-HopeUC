@@ -83,6 +83,5 @@
     }
     .empty p {
         white-space: normal;
-        opacity: 0.7;
     }
 </style>

@@ -8,7 +8,7 @@ import type { Metadata, Themes } from "../../types/Settings"
 import { migrateAudioEffects } from "../audio/effects/audioEffectsHelpers"
 import { initAudioRouting } from "../audio/routing/audioRoutingInit"
 import { clone, keysToID } from "../components/helpers/array"
-import { checkFFmpeg, checkWindowCapture, setOutput, startScene, toggleOutputs } from "../components/helpers/output"
+import { checkFFmpeg, checkWindowCapture, DEFAULT_SCREEN_COLOR, setOutput, startScene, toggleOutputs } from "../components/helpers/output"
 import { migrateOutputsRtmp } from "../components/helpers/rtmpDestinations"
 import { defaultThemes } from "../components/settings/tabs/defaultThemes"
 import { sendMain } from "../IPC/main"
@@ -146,6 +146,14 @@ export function updateSettings(data: any) {
         if (!data.serverData.remote) data.serverData.remote = {}
         if (!data.serverData.remote.password) data.serverData.remote.password = data.remotePassword
         delete data.remotePassword
+    }
+
+    // the default screen color was pink (only once, so it can still be chosen)
+    if (data.outputs && !data.special?.screenColorsUpdated) {
+        Object.values(data.outputs).forEach((output: any) => {
+            if (output.color?.toLowerCase() === "#f0008c") output.color = DEFAULT_SCREEN_COLOR
+        })
+        data.special = { ...data.special, screenColorsUpdated: true }
     }
 
     Object.entries(data).forEach(([key, value]: any) => {

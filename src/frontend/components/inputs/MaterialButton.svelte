@@ -290,7 +290,6 @@
     }
 
     .info {
-        opacity: 0.7;
         font-size: 0.9em;
         margin-inline-start: 2px;
         font-weight: normal;

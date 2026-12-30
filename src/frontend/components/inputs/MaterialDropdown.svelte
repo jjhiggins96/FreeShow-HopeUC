@@ -511,7 +511,6 @@
         font-weight: normal;
 
         font-size: 0.85rem;
-        opacity: 0.9;
     }
 
     .remove {
@@ -538,7 +537,6 @@
 
     .not-found {
         font-style: italic;
-        opacity: 0.6;
     }
 
     .arrow {
@@ -566,7 +564,6 @@
         top: 0.75rem;
         font-size: 1.1rem;
         color: var(--text);
-        opacity: 0.8;
         transition: all 0.2s ease;
         pointer-events: none;
         z-index: 1;
@@ -695,7 +692,6 @@
 
     .dropdown .data {
         color: var(--text);
-        opacity: 0.5;
         font-size: 0.8em;
 
         max-width: 40%;

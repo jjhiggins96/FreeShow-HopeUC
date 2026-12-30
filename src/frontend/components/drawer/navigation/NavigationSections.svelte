@@ -165,7 +165,6 @@
         font-weight: 500;
         padding: 4px 14px;
         font-size: 0.8rem;
-        opacity: 0.8;
         background: var(--primary-darkest);
         border-bottom: 1px solid var(--primary-lighter);
     }
@@ -185,7 +184,6 @@
     .sepLabel {
         font-size: 0.6rem;
         color: var(--text);
-        opacity: 0.5;
         padding: 6px 14px;
         line-height: 1;
     }

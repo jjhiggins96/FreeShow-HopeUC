@@ -226,7 +226,6 @@
         display: flex;
         justify-content: center;
         padding: 3px 10px;
-        opacity: 0.8;
 
         outline: none !important;
         cursor: pointer;

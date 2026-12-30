@@ -66,7 +66,6 @@
 
     p :global(a) {
         color: var(--text);
-        opacity: 0.7;
 
         display: inline-flex;
         gap: 5px;

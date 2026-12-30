@@ -284,7 +284,6 @@
     .tip {
         padding: 8px 4px;
         font-size: 0.85em;
-        opacity: 0.7;
         white-space: normal;
     }
 </style>

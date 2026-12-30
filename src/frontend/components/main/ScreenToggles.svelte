@@ -97,9 +97,6 @@
         letter-spacing: 0;
         border-bottom: 2px solid transparent;
     }
-    .screens :global(button.toggle.off > *) {
-        opacity: 0.6;
-    }
     .screens :global(button.toggle.on) {
         background-color: rgb(109 255 133 / 0.18);
         border-bottom-color: #6dff85;

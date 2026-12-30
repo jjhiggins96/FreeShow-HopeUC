@@ -85,17 +85,11 @@
     .label {
         font-weight: 600;
     }
-    .table p span {
-        opacity: 0.8;
-    }
     .table p span:not(.label) {
-        opacity: 0.6;
-
         overflow: hidden;
         /* direction: rtl; */
     }
     .table p span.default {
         font-style: italic;
-        opacity: 0.6;
     }
 </style>

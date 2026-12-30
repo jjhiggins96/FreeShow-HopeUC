@@ -47,8 +47,6 @@ import {
     styles,
     syncedOutputs,
     templates,
-    theme,
-    themes,
     transitionData,
     usageLog
 } from "../../stores"
@@ -1157,11 +1155,14 @@ export function removeRtmpDestination(outputId: string, destinationId: string) {
 
 // settings
 
+// marks what is live: different from the blue of toggles, the green of the preview, and the red of "Clear all"
+export const DEFAULT_SCREEN_COLOR = "#FF8A1F"
+
 export const defaultOutput: Output = {
     enabled: true,
     active: true,
     name: "Output",
-    color: "#F0008C",
+    color: DEFAULT_SCREEN_COLOR,
     bounds: { x: 0, y: 0, width: 1920, height: 1080 }, // x: 1920 ?
     screen: null
 }
@@ -1180,7 +1181,6 @@ export function addOutput(onlyFirst = false, styleId = "", enabled = true, name 
     outputs.update((output) => {
         const id = uid()
         outputId = id
-        if (get(themes)[get(theme)]?.colors?.secondary) defaultOutput.color = get(themes)[get(theme)].colors.secondary!
         const belowApps = areScreensBelowApps(output)
         output[id] = clone(defaultOutput)
         if (belowApps) output[id].alwaysOnTop = false

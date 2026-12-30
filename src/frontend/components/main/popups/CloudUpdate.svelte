@@ -75,7 +75,6 @@
     }
 
     .count {
-        opacity: 0.5;
         font-size: 0.7em;
         padding-left: 5px;
     }

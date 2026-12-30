@@ -31,8 +31,6 @@
     .tip p {
         font-size: 0.75em;
         white-space: initial;
-
-        opacity: 0.7;
     }
 
     .tip :global(.tip-word) {

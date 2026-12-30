@@ -376,7 +376,6 @@
         align-items: center;
         justify-content: start;
 
-        opacity: 0.7;
         font-size: 0.7em;
         font-weight: normal;
         flex: 1;
@@ -395,7 +394,6 @@
 
     .notes :global(a) {
         color: var(--text);
-        opacity: 0.7;
 
         display: inline-flex;
         gap: 5px;

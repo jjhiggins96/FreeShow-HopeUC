@@ -1196,7 +1196,7 @@
                                     {@const showSuffixInPicker = isCollection && $scriptureSettings.showAllVersions ? true : showSplitSuffix}
                                     {@const verseLabel = buildVerseLabel(id, subverse, endNumber, showSuffixInPicker)}
                                     {@const isActive = activeReference.verses[activeReference.verses.length - 1]?.find((vid) => vid.toString() === content.id || vid.toString() === id.toString())}
-                                    {@const text = formatBibleText(content.text, true) || (isCollection ? '<span style="opacity: 0.6; font-size: 0.85em; margin: 0; padding: 0;">~</span>' : "")}
+                                    {@const text = formatBibleText(content.text, true) || (isCollection ? '<span style=" font-size: 0.85em; margin: 0; padding: 0;">~</span>' : "")}
                                     {@const collectionVerses = $scriptureSettings.showAllVersions && isCollection ? getCollectionVerses(content.id, $scriptures) : []}
 
                                     <!-- custom drag -->
@@ -1216,7 +1216,7 @@
                                         role="none"
                                     >
                                         <span class="v" style={endNumber && subverse && showSuffixInPicker ? "width: 60px;" : ""}
-                                            >{verseLabel.base}{#if verseLabel.suffix}<span style="padding: 0;color: var(--text);opacity: 0.5;font-size: 0.8em;">{verseLabel.suffix}</span>{/if}</span
+                                            >{verseLabel.base}{#if verseLabel.suffix}<span style="padding: 0;color: var(--text);font-size: 0.8em;">{verseLabel.suffix}</span>{/if}</span
                                         >
 
                                         {#if isCollection && $scriptureSettings.showAllVersions}
@@ -1227,7 +1227,7 @@
                                                         <span class="version-text">
                                                             <!-- && cv.text !== collectionVerses.reduce((acc, v) => acc + v.text, "") -->
                                                             {#if cv.isSplit}
-                                                                <span style="opacity: 0.6; font-size: 0.85em; margin: 0; padding: 0;">~</span>
+                                                                <span style=" font-size: 0.85em; margin: 0; padding: 0;">~</span>
                                                             {/if}
                                                             {@html sanitizeHtml(formatBibleText(cv.text, true))}
                                                         </span>
@@ -1267,7 +1267,7 @@
                 </MaterialButton>
             {:else}
                 {#if isApi}<Icon id="web" style="margin-right: 5px;" white />{/if}
-                <span style="opacity: 0.8;">{previewBibleData.name}:</span>
+                <span style="">{previewBibleData.name}:</span>
             {/if}
 
             {#key data}
@@ -1552,6 +1552,5 @@
         background-color: var(--primary-darkest);
         font-size: 0.7em;
         border-radius: 20px;
-        opacity: 0.9;
     }
 </style>

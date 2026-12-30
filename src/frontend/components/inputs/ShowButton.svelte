@@ -407,7 +407,6 @@
         white-space: nowrap;
         text-align: right;
         color: var(--text);
-        opacity: 0.75;
     }
 
     .cell .number {
@@ -432,7 +431,6 @@
     }
 
     .layout {
-        opacity: 0.8;
         font-size: 0.8em;
         padding-inline-start: 5px;
         white-space: nowrap;
@@ -516,7 +514,6 @@
 
     .main p.snippet {
         font-size: 0.8em;
-        opacity: 0.6;
         text-align: left;
         margin: -2px 5px 3px;
     }

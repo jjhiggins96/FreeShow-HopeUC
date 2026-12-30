@@ -106,7 +106,6 @@
         display: flex;
         align-items: center;
 
-        opacity: 0.9;
         font-size: 0.9em;
     }
 
@@ -116,7 +115,6 @@
 
     .notes :global(a) {
         color: var(--text);
-        opacity: 0.7;
 
         display: inline-flex;
         gap: 5px;

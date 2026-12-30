@@ -92,7 +92,6 @@
     .tip {
         font-size: 0.9em;
         white-space: normal;
-        opacity: 0.7;
     }
     .grid {
         display: flex;

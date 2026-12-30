@@ -271,7 +271,6 @@
         width: 130px;
         text-align: end;
         white-space: normal;
-        opacity: 0.8;
     }
     tbody tr {
         border-top: 1px solid var(--primary-lighter);
@@ -330,9 +329,6 @@
         white-space: nowrap;
         font-size: 0.9em;
     }
-    .theme small {
-        opacity: 0.6;
-    }
     .thumbnail {
         position: relative;
         display: flex;
@@ -349,6 +345,5 @@
         margin-bottom: 10px;
         font-size: 0.9em;
         white-space: normal;
-        opacity: 0.7;
     }
 </style>

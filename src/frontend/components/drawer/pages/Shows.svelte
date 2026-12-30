@@ -353,7 +353,6 @@
 
     .sort-header :global(button) {
         font-size: 0.72em;
-        opacity: 0.7;
     }
     .sort-header :global(button:not(:last-child)) {
         border-right: 1px solid var(--primary-lighter) !important;

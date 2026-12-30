@@ -29,7 +29,6 @@
 <style>
     p {
         margin-bottom: 15px;
-        opacity: 0.8;
         white-space: normal;
     }
 </style>

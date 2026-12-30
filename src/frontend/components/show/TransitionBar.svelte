@@ -97,9 +97,6 @@
     .label {
         font-weight: 600;
     }
-    .note {
-        opacity: 0.8;
-    }
 
     .buttons {
         display: flex;

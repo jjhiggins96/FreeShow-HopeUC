@@ -570,7 +570,6 @@
     .hint {
         padding: 0 10px 10px;
         font-size: 0.8em;
-        opacity: 0.5;
     }
 
     /* Stream destinations */

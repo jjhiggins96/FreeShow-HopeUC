@@ -144,7 +144,6 @@
 
     .slot-number {
         font-size: 0.6em;
-        opacity: 0.5;
         min-width: 16px;
         text-align: center;
     }

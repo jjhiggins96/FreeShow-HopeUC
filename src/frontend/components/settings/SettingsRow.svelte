@@ -35,7 +35,6 @@
         margin-top: 3px;
         font-size: 0.8em;
         line-height: 1.35;
-        opacity: 0.65;
     }
 
     .input {

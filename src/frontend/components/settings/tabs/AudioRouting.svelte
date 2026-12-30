@@ -43,7 +43,7 @@
         { id: "mic_default", name: translateText("live.microphones"), type: "mic" },
         { id: "metronome", name: translateText("audio.metronome"), type: "metronome" },
         { id: "desktop_default", name: translateText("audio.desktop_audio"), type: "desktop_audio" },
-        { id: "output_window", name: `${translateText("settings.display_settings")} <span style="font-size: 0.75em;opacity: 0.6;">(${translateText("category.videos")})</span>`, type: "output_window" }
+        { id: "output_window", name: `${translateText("settings.display_settings")} <span style="font-size: 0.75em;">(${translateText("category.videos")})</span>`, type: "output_window" }
     ]
 
     const fixedOutputs = [
@@ -571,7 +571,17 @@
                     {@const dy = Math.abs(line.y2 - line.y1)}
                     {@const dx = isBackward ? Math.max(120, dy * 0.7) : Math.max(20, Math.abs(line.x2 - line.x1) / 2)}
 
-                    <path d="M {line.x1} {line.y1} C {line.x1 + dx} {line.y1}, {line.x2 - dx} {line.y2}, {line.x2} {line.y2}" stroke={visual.color} class="connection-path" class:sidechain-path={isSidechain} class:disabled={visual.isDisabled} class:highlighted={isHighlighted} class:dimmed={isDimmed} style={isHighlighted ? "z-index: 10;" : isDimmed ? "z-index: 1;" : isSidechain ? "z-index: 4;" : ""} on:dblclick={() => removeConnection(line.fromId, line.toId, line.type, line.fromChannelIndex, line.toChannelIndex)} />
+                    <path
+                        d="M {line.x1} {line.y1} C {line.x1 + dx} {line.y1}, {line.x2 - dx} {line.y2}, {line.x2} {line.y2}"
+                        stroke={visual.color}
+                        class="connection-path"
+                        class:sidechain-path={isSidechain}
+                        class:disabled={visual.isDisabled}
+                        class:highlighted={isHighlighted}
+                        class:dimmed={isDimmed}
+                        style={isHighlighted ? "z-index: 10;" : isDimmed ? "z-index: 1;" : isSidechain ? "z-index: 4;" : ""}
+                        on:dblclick={() => removeConnection(line.fromId, line.toId, line.type, line.fromChannelIndex, line.toChannelIndex)}
+                    />
                 {/each}
 
                 {#if isConnecting && dragStartId}
