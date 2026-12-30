@@ -87,7 +87,6 @@ import {
     styles,
     templateCategories,
     theme,
-    themes,
     timeFormat,
     timecode,
     timeline,
