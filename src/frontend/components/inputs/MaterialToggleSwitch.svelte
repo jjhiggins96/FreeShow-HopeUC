@@ -163,12 +163,12 @@
     }
 
     .togglefield:has(.hidden-input:checked) .switch {
-        background-color: var(--secondary);
+        background-color: var(--control);
         opacity: 1;
     }
     .togglefield:has(.hidden-input:checked) .switch .thumb {
         transform: translateX(18px);
-        background-color: var(--primary-darker);
+        background-color: var(--control-text);
     }
     .togglefield.small:has(.hidden-input:checked) .switch .thumb {
         transform: translateX(14px);

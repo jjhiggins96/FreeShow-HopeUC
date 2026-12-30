@@ -137,6 +137,11 @@
         flex-direction: column;
         pointer-events: auto;
 
+        /* no near-black areas in here: the rows are lighter than the page behind them */
+        --primary-darkest: #363636;
+        --primary-darker: #242424;
+        --primary-lighter: #4a4a4a;
+
         background-color: var(--primary);
         color: var(--text);
         border: 1px solid var(--primary-lighter);

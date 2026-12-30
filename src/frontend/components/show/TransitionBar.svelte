@@ -114,8 +114,8 @@
         white-space: nowrap;
     }
     .buttons :global(button.isActive) {
-        color: var(--secondary-text) !important;
-        background-color: var(--secondary) !important;
+        color: var(--control-text) !important;
+        background-color: var(--control) !important;
     }
 
     .speed {

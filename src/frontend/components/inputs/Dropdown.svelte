@@ -206,8 +206,8 @@
         background-color: var(--hover);
     }
     span.active {
-        background-color: var(--focus);
-        color: var(--secondary);
+        background-color: var(--control);
+        color: var(--control-text);
     }
 
     .dropdown .extra {

@@ -129,6 +129,16 @@
         border-radius: 6px;
     }
 
+    .current > :global(svg:last-child) {
+        color: var(--control-text);
+        background-color: var(--control);
+        border-radius: 5px;
+    }
+    .menu button.active {
+        color: var(--control-text);
+        background-color: var(--control);
+    }
+
     .dot {
         flex-shrink: 0;
         width: 10px;

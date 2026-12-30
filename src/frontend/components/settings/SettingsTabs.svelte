@@ -144,6 +144,7 @@
     }
 
     .main :global(button.active) {
-        background-color: var(--primary-darker);
+        background-color: var(--primary-darkest);
+        box-shadow: inset 4px 0 0 var(--control);
     }
 </style>

@@ -484,9 +484,6 @@
     },
     "themes": {
         "default": "Default",
-        "hope_uc": "Hope UC (black and white)",
-        "blue": "Blue",
-        "charcoal": "Charcoal",
         "dark": "Dark",
         "light": "Light",
         "white": "White",
