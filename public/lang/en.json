@@ -1782,6 +1782,10 @@
         "slide": "Slide",
         "fade_in_offset": "Fade in offset"
     },
+    "slide_size": {
+        "label": "Slide size",
+        "tip": "Slide size: how big the slides are here. The screens don't change."
+    },
     "transition_bar": {
         "text": "Words",
         "text_tip": "How the words change from slide to slide",
