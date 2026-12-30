@@ -45,7 +45,7 @@ async function screenshot(name: string) {
 const bar = () => main.getByTestId("transition_bar")
 const option = (name: string) => bar().getByRole("button", { name, exact: true })
 const slide = (index: number) => main.locator(".grid > .main").nth(index)
-const setSpeed = (seconds: string) => bar().locator("input[type=range]").fill(seconds)
+const setSpeed = (seconds: string) => bar().locator(".speed input").fill(seconds)
 
 /** the actual output window, not the preview in the main window */
 const screen = () => app.windows().find((w) => w !== main && w.url().includes("index.html"))!
@@ -137,7 +137,7 @@ test("The chosen type and speed are used on the screens", async () => {
     await setSpeed("0.3")
     const fast = await changeTo(1)
     await option("Cut").click()
-    await expect(bar().locator("input[type=range]")).toBeDisabled()
+    await expect(bar().locator(".speed input")).toBeDisabled()
     const cut = await changeTo(0)
 
     expect(dissolve.duration).toBeGreaterThan(1_600)
@@ -151,7 +151,7 @@ test("The chosen type and speed are used on the screens", async () => {
 
 test("Arrow keys still change slide after using the bar", async () => {
     await option("Dissolve").click()
-    const range = bar().locator("input[type=range]")
+    const range = bar().locator(".speed input")
     await range.click()
     const speed = await range.inputValue()
     await main.keyboard.press("ArrowRight")
