@@ -5,11 +5,15 @@ import { shell } from "electron"
 import fs from "fs"
 import path from "path"
 import type { MediaBinFile, MediaBinResult } from "../../types/Main"
+import type { ReadyMadeVisuals } from "../../types/Visuals"
 import { getDataFolderPath, getExtension, sanitizeFileName } from "../utils/files"
 import { audioExtensions, imageExtensions, videoExtensions } from "./media"
 
 const binExtensions = [...imageExtensions, ...videoExtensions, ...audioExtensions]
 const PARTIAL_EXTENSION = ".part"
+
+// drawn by scripts/visuals/render.mjs
+const READY_MADE_FOLDER = path.join(__dirname, "../../../public/visuals")
 
 export function getMediaBinPath() {
     return getDataFolderPath("mediaBin")
@@ -21,6 +25,31 @@ export function addToMediaBin(files: MediaBinFile[]): Promise<MediaBinResult> {
     const result = queue.then(() => addFiles(files))
     queue = result.catch(() => null)
     return result
+}
+
+/** copied out of the app, so they work as any other media and don't move when the app is updated */
+export function addReadyMadeVisuals(sourceFolder = READY_MADE_FOLDER): Promise<ReadyMadeVisuals> {
+    const result = queue.then(async () => ({ backgrounds: await copyReadyMade(path.join(sourceFolder, "backgrounds")), effects: await copyReadyMade(path.join(sourceFolder, "effects")) }))
+    queue = result.catch(() => null)
+    return result
+}
+
+async function copyReadyMade(folder: string) {
+    const added: string[] = []
+    for (const name of await fs.promises.readdir(folder)) {
+        if (!videoExtensions.includes(getExtension(name))) continue
+
+        try {
+            // read & written, as copying straight out of the packaged app isn't supported everywhere
+            const content = await fs.promises.readFile(path.join(folder, name))
+            const { filePath, exists } = await getAvailablePath(getMediaBinPath(), name, (existing) => existing.size === content.length)
+            if (!exists) await writeSafely(filePath, (partialPath) => fs.promises.writeFile(partialPath, content))
+            added.push(filePath)
+        } catch (err) {
+            console.error("Could not add ready-made visual:", err)
+        }
+    }
+    return added
 }
 
 async function addFiles(files: MediaBinFile[]): Promise<MediaBinResult> {
@@ -58,7 +87,7 @@ async function copyIntoBin(binPath: string, sourcePath: string, name: string, st
     // dragged from the bin itself
     if (isInsideFolder(binPath, sourcePath)) return sourcePath
 
-    const { filePath, exists } = await getAvailablePath(binPath, name, stats)
+    const { filePath, exists } = await getAvailablePath(binPath, name, (existing) => existing.size === stats.size && Math.abs(existing.mtimeMs - stats.mtimeMs) < 2000)
     if (exists) return filePath
 
     await writeSafely(filePath, async (partialPath) => {
@@ -95,7 +124,7 @@ async function writeSafely(filePath: string, write: (tempPath: string) => Promis
 }
 
 // "video.mp4" > "video 2.mp4" if there's a different file with the same name
-async function getAvailablePath(binPath: string, name: string, stats?: fs.Stats) {
+async function getAvailablePath(binPath: string, name: string, isSame?: (existing: fs.Stats) => boolean) {
     const extension = path.extname(name)
     const baseName = path.basename(name, extension)
 
@@ -104,8 +133,7 @@ async function getAvailablePath(binPath: string, name: string, stats?: fs.Stats)
         const existing = await fs.promises.stat(filePath).catch(() => null)
         if (!existing) return { filePath, exists: false }
 
-        const isSameFile = stats && existing.size === stats.size && Math.abs(existing.mtimeMs - stats.mtimeMs) < 2000
-        if (isSameFile) return { filePath, exists: true }
+        if (isSame?.(existing)) return { filePath, exists: true }
     }
 }
 

@@ -430,7 +430,9 @@
 
     <!-- looping visuals, covers the background unless that was started later -->
     {#if layers.includes("background")}
-        <VisualsLayer data={sceneHideLayers || slide?.type === "pdf" || slide?.type === "ppt" ? null : out.visuals || null} />
+        {@const hideVisuals = sceneHideLayers || slide?.type === "pdf" || slide?.type === "ppt"}
+        <VisualsLayer data={hideVisuals ? null : out.visuals || null} />
+        <VisualsLayer data={hideVisuals ? null : out.visualsEffect || null} isEffect />
     {/if}
 
     <!-- colorbars for testing -->

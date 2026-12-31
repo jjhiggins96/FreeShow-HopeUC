@@ -3,13 +3,15 @@ export interface VisualClip {
     name: string
     path: string
     type: "video" | "image"
+    /** on a black background, and shown on top of the other clips */
+    isEffect?: boolean
 }
 
 export interface VisualMood {
     id: string
     name: string
     color: string
-    /** ids of clips, from the bottom layer to the top (only one is used for now) */
+    /** ids of clips: a background, and an effect on top (optional) */
     layers: string[]
 }
 
@@ -18,9 +20,17 @@ export interface Visuals {
     moods?: VisualMood[]
     /** seconds */
     fade?: number
+    /** the ready-made clips have been added */
+    readyMade?: boolean
 }
 
-/** what a screen is playing (output.out.visuals) */
+/** paths of the ready-made clips, after they're copied into the media bin */
+export interface ReadyMadeVisuals {
+    backgrounds: string[]
+    effects: string[]
+}
+
+/** what a screen is playing (output.out.visuals, and output.out.visualsEffect on top) */
 export interface OutVisuals {
     clipId: string
     moodId?: string

@@ -34,7 +34,7 @@ export interface ResumeData {
     item: { id: string; index: number } | null
     /** ids of the screens that were on */
     screensOn: string[]
-    live: { [outputId: string]: Pick<OutData, "background" | "visuals" | "slide" | "overlays" | "effects"> }
+    live: { [outputId: string]: Pick<OutData, "background" | "visuals" | "visualsEffect" | "slide" | "overlays" | "effects"> }
 }
 
 export interface OS {

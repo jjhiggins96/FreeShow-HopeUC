@@ -83,13 +83,13 @@ const clip = (name: string) => main.getByTestId("clips").locator(".clip", { hasT
 const quickMood = (name: string) => main.getByTestId("mood_buttons").locator("button", { hasText: name })
 
 /** names of the clips that can be seen on the actual screen */
-const shown = () =>
-    outputWindow.evaluate(() => {
-        const layer = document.querySelector<HTMLElement>("[data-testid=visuals_layer]")
+const shown = (id = "visuals_layer") =>
+    outputWindow.evaluate((id) => {
+        const layer = document.querySelector<HTMLElement>(`[data-testid=${id}]`)
         if (!layer || getComputedStyle(layer).opacity === "0") return []
         return [...layer.querySelectorAll<HTMLElement>("[data-path]")].filter((a) => Number(getComputedStyle(a).opacity) > 0.99).map((a) => a.dataset.path!.split(/[\\/]/).pop()!.split(".")[0])
-    })
-const expectShown = (names: string[]) => expect.poll(shown, { timeout: 10_000 }).toEqual(names)
+    }, id)
+const expectShown = (names: string[]) => expect.poll(() => shown(), { timeout: 10_000 }).toEqual(names)
 const isPlaying = () => outputWindow.evaluate(() => [...document.querySelectorAll<HTMLVideoElement>("[data-testid=visuals_layer] video")].some((a) => !a.paused && a.currentTime > 0))
 
 async function dropFiles(paths: string[]) {
@@ -325,6 +325,105 @@ test("An iPad or phone changes the visuals, with the password", async () => {
     } finally {
         await browser.close()
     }
+})
+
+const expectEffects = (names: string[]) => expect.poll(() => shown("visuals_effect_layer"), { timeout: 10_000 }).toEqual(names)
+
+/** 0 (black) to 255 */
+async function getBrightness() {
+    const image = (await outputWindow.screenshot({ type: "jpeg" })).toString("base64")
+    return main.evaluate(async (src) => {
+        const img = new Image()
+        img.src = src
+        await img.decode()
+        const canvas = Object.assign(document.createElement("canvas"), { width: 64, height: 36 })
+        const context = canvas.getContext("2d")!
+        context.drawImage(img, 0, 0, 64, 36)
+        const { data } = context.getImageData(0, 0, 64, 36)
+        return data.reduce((sum, value, i) => sum + (i % 4 === 3 ? 0 : value), 0) / (64 * 36 * 3)
+    }, "data:image/jpeg;base64," + image)
+}
+
+test("The ready-made clips fill the empty moods, and effects go on top", async () => {
+    test.setTimeout(120_000)
+    await tab("Visuals")
+    await main.getByText("Add ready-made clips").click()
+    const effect = (name: string) => main.getByTestId("effects").locator(".clip", { hasText: name })
+    await expect(main.getByTestId("clips").locator(".clip")).toHaveCount(4 + 18, { timeout: 30_000 })
+    await expect(main.getByTestId("effects").locator(".clip")).toHaveCount(8)
+    await expect(main.getByText("Add ready-made clips")).toHaveCount(0)
+
+    // a mood can have an effect
+    await mood("Welcome").click()
+    await expectShown(["Rainbow Waves"])
+    await expectEffects(["Confetti"])
+    await expect(effect("Confetti")).toHaveClass(/live/)
+    await expect(outputWindow.locator("body")).toContainText("second slide text")
+    await expect(main.locator(".mood img, .clip img")).toHaveCount(5 + 22 + 8, { timeout: 30_000 })
+    await delay(1_500)
+    await screenshot("ready-made")
+    if (SCREENSHOTS) await outputWindow.screenshot({ path: `${SCREENSHOTS}/output-welcome.png` })
+
+    // moods without one remove it
+    await mood("Sermon").click()
+    await expectShown(["Teal Drift"])
+    await expectEffects([])
+
+    // the black of an effect is see-through
+    await clip("Sunrise").locator(".play").click()
+    await expectShown(["Sunrise"])
+    const before = await getBrightness()
+    await effect("Dust").locator(".play").click()
+    await expectEffects(["Dust"])
+    expect(before).toBeGreaterThan(60)
+    expect(await getBrightness()).toBeGreaterThan(before * 0.9)
+
+    // it stays when the clip changes, and is removed with another click
+    await clip("Mono Cubes").locator(".play").click()
+    await expectShown(["Mono Cubes"])
+    await expectEffects(["Dust"])
+    await effect("Dust").locator(".play").click()
+    await expectEffects([])
+    await expectShown(["Mono Cubes"])
+
+    // choose one for a mood
+    await main.getByText("Set up moods").click()
+    await mood("Sermon").click()
+    await expect(clip("Teal Drift")).toHaveClass(/selected/)
+    await effect("Bokeh").locator(".play").click()
+    await expect(effect("Bokeh")).toHaveClass(/selected/)
+    await expect(clip("Teal Drift")).toHaveClass(/selected/)
+    await main.getByText("Done", { exact: true }).click()
+    await mood("Sermon").click()
+    await expectEffects(["Bokeh"])
+    await expectShown(["Teal Drift"])
+
+    // from the iPad
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined })
+    try {
+        await main.getByText("iPad & phone").click()
+        const password = /password:?\s*(\d{6})/i.exec(await main.locator(".popup").innerText())?.[1] || ""
+        await main.locator(".popup .popup-close").click()
+        const iPad = await (await browser.newContext({ viewport: { width: 1180, height: 820 }, deviceScaleFactor: 2, hasTouch: true })).newPage()
+        await iPad.goto("http://localhost:5510/visuals")
+        await iPad.getByLabel("Password").fill(password)
+        await iPad.getByText("Connect", { exact: true }).tap()
+        const iPadEffect = (name: string) => iPad.locator(".effects button", { hasText: name })
+        await expect(iPadEffect("Bokeh")).toHaveClass(/live/)
+        await iPad.locator(".moods button", { hasText: "Welcome" }).tap()
+        await expectEffects(["Confetti"])
+        await iPadEffect("White Shapes").tap()
+        await expectEffects(["White Shapes"])
+        await expect(iPad.locator(".clip img")).toHaveCount(22 + 8, { timeout: 30_000 })
+        await delay(2_500)
+        if (SCREENSHOTS) await iPad.screenshot({ path: `${SCREENSHOTS}/ipad-ready-made.png` })
+        await iPad.getByText("Fade visuals out").tap()
+        await expectEffects([])
+        await expectShown([])
+    } finally {
+        await browser.close()
+    }
+    await tab("Show")
 })
 
 test("Volunteers can change moods, and Clear All removes them", async () => {

@@ -70,7 +70,7 @@
         VISUALS: (data: VisualsRemoteState) => {
             state = data
             pending = ""
-            const ids = [...data.moods.map((a) => a.clipId), ...data.clips.map((a) => a.id)]
+            const ids = [...data.moods.map((a) => a.clipId), ...data.effects.map((a) => a.id), ...data.clips.map((a) => a.id)]
             ids.forEach((id) => {
                 if (requested.has(id)) return
                 requested.add(id)
@@ -151,6 +151,22 @@
                     <p class="empty">No moods yet. On the computer, open Visuals and press "Set up moods".</p>
                 {/each}
             </div>
+
+            {#if state.effects.length}
+                <section>
+                    <h2>Effects on top</h2>
+                    <div class="clips effects">
+                        {#each state.effects as effect (effect.id)}
+                            <button class="clip" class:live={state.liveEffect === effect.id} class:pending={pending === effect.id} {disabled} on:click={() => press("VISUALS_CLIP", effect.id)}>
+                                <div>
+                                    {#if thumbnails[effect.id]}<img src={thumbnails[effect.id]} alt="" />{/if}
+                                </div>
+                                <span>{effect.name}</span>
+                            </button>
+                        {/each}
+                    </div>
+                </section>
+            {/if}
 
             {#if state.clips.length}
                 <section>
@@ -323,6 +339,9 @@
         grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
         gap: 14px;
         padding-bottom: 6px;
+    }
+    .effects {
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
     }
     .clip {
         overflow: hidden;

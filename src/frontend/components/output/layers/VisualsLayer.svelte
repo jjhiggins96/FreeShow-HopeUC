@@ -7,6 +7,8 @@
     // Crossfades by fading the new clip in on top of the old one, so it never dips to black
 
     export let data: OutVisuals | null = null
+    /** black is see-through */
+    export let isEffect = false
 
     type Layer = { key: number; data: OutVisuals; ready: boolean; hidden: boolean }
     let layers: Layer[] = []
@@ -85,7 +87,7 @@
     }
 </script>
 
-<div class="visuals" class:covered={data?.covered} style="transition-duration: {fade}ms;" data-testid="visuals_layer">
+<div class="visuals" class:covered={data?.covered} class:effect={isEffect} style="transition-duration: {fade}ms;" data-testid={isEffect ? "visuals_effect_layer" : "visuals_layer"}>
     {#each layers as layer (layer.key)}
         <div class="layer" class:visible={layer.ready && !layer.hidden} style="transition-duration: {fade}ms;" data-path={layer.data.path}>
             {#if layer.data.type === "video"}
@@ -108,6 +110,10 @@
     }
     .visuals.covered {
         opacity: 0;
+    }
+
+    .visuals.effect {
+        mix-blend-mode: screen;
     }
 
     .layer {

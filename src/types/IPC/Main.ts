@@ -1,3 +1,4 @@
+import type { ReadyMadeVisuals } from "../Visuals"
 import type { Display } from "electron"
 import type { ChatMessage, ChatResponse } from "../Chat"
 import type { ExifData } from "exif"
@@ -157,6 +158,7 @@ export enum Main {
     GET_MEDIA_BIN_PATH = "GET_MEDIA_BIN_PATH",
     ADD_TO_MEDIA_BIN = "ADD_TO_MEDIA_BIN",
     REMOVE_FROM_MEDIA_BIN = "REMOVE_FROM_MEDIA_BIN",
+    ADD_READY_MADE_VISUALS = "ADD_READY_MADE_VISUALS",
     MEDIA_FOLDER_COPY = "MEDIA_FOLDER_COPY",
     READ_BIBLES_FOLDER = "READ_BIBLES_FOLDER",
     FILE_INFO = "FILE_INFO",
@@ -421,6 +423,7 @@ export interface MainReturnPayloads {
     [Main.GET_MEDIA_FOLDER_PATH]: string
     [Main.GET_MEDIA_BIN_PATH]: string
     [Main.ADD_TO_MEDIA_BIN]: Promise<MediaBinResult>
+    [Main.ADD_READY_MADE_VISUALS]: Promise<ReadyMadeVisuals>
     [Main.REMOVE_FROM_MEDIA_BIN]: Promise<{ removed: string[]; failed: string[] }>
     [Main.READ_BIBLES_FOLDER]: { path: string; name: string }[]
     [Main.FILE_INFO]: { path: string; stat: Stats; extension: string; folder: boolean } | null

@@ -14,7 +14,7 @@ export function getLive(outputs: Outputs, getVideoTime: (path: string, outputId:
 
     Object.entries(outputs).forEach(([id, { out }]) => {
         if (!out) return
-        const { background, visuals, slide, overlays, effects } = out
+        const { background, visuals, visualsEffect, slide, overlays, effects } = out
         const current: ResumeData["live"][string] = {}
 
         if (background) {
@@ -25,6 +25,7 @@ export function getLive(outputs: Outputs, getVideoTime: (path: string, outputId:
             if (time) current.background.startAt = time
         }
         if (visuals) current.visuals = visuals
+        if (visualsEffect) current.visualsEffect = visualsEffect
         // PowerPoint and Keynote have to be started again
         if (slide && slide.type !== "ppt") current.slide = slide
         if (overlays?.length) current.overlays = overlays

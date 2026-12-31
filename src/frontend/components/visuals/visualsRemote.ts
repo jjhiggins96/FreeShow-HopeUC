@@ -6,7 +6,7 @@ import { connections, outLocked, outputs, serverData, visuals } from "../../stor
 import { setConnectedState } from "../../utils/sendData"
 import { getBase64Path, mediaSize } from "../helpers/media"
 import { getActiveOutputs } from "../helpers/output"
-import { clearVisuals, getClips, getLiveVisuals, getMoodClip, getMoods, playClip, playMood } from "./visuals"
+import { clearVisuals, getClips, getLiveEffect, getLiveVisuals, getMoodClip, getMoods, playClip, playMood } from "./visuals"
 
 // The iPad & phone page (src/server/visuals). It uses the connection and password of RemoteShow,
 // but gets none of the songs, and never changes what is open on the computer.
@@ -16,14 +16,17 @@ export const VISUALS_PAGE = "visuals"
 export function getRemoteState(): VisualsRemoteState {
     const clips = getClips()
     const live = getLiveVisuals()
+    const effect = getLiveEffect()
 
     return {
         moods: getMoods()
             .map((a) => ({ id: a.id, name: a.name, color: a.color, clipId: getMoodClip(a, clips)?.id || "" }))
             .filter((a) => a.clipId),
-        clips: clips.map((a) => ({ id: a.id, name: a.name })),
+        clips: clips.filter((a) => !a.isEffect).map((a) => ({ id: a.id, name: a.name })),
+        effects: clips.filter((a) => a.isEffect).map((a) => ({ id: a.id, name: a.name })),
         live: live && !live.covered ? { clipId: live.clipId, moodId: live.moodId || "" } : null,
-        playing: !!live,
+        liveEffect: effect && !effect.covered ? effect.clipId : "",
+        playing: !!live || !!effect,
         locked: !!get(outLocked),
         outputId: getActiveOutputs(get(outputs), true, true, true)[0] || ""
     }

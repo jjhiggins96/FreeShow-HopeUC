@@ -13,7 +13,7 @@
     import { encodeFilePath, getFileName, loadThumbnail, mediaSize } from "../helpers/media"
     import T from "../helpers/T.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
-    import { addClips, addMood, clearVisuals, getClips, getFade, getLiveVisuals, getMoodClip, getMoods, playClip, playMood, removeClip, removeMood, setFade, updateMood } from "./visuals"
+    import { addClips, addMood, addReadyMade, clearVisuals, getClips, getFade, getLiveEffect, getLiveVisuals, getMoodClip, getMoodEffect, getMoods, playClip, playMood, removeClip, removeMood, setFade, setMoodClip, updateMood } from "./visuals"
     import { MAX_FADE, MOOD_COLORS } from "./visualsHelper"
 
     const PICKER_ID = "visuals"
@@ -23,6 +23,14 @@
     $: fade = getFade($visuals)
     $: live = getLiveVisuals($outputs)
     $: isLive = !!live && !live.covered
+    $: liveEffect = getLiveEffect($outputs)
+
+    $: backgrounds = clips.filter((a) => !a.isEffect)
+    $: effects = clips.filter((a) => a.isEffect)
+    const isClipLive = (clip: VisualClip, ..._updater: any[]) => {
+        const current = clip.isEffect ? liveEffect : live
+        return !!current && !current.covered && current.path === clip.path
+    }
 
     // SET UP: clicking changes the moods, and nothing on the screens
 
@@ -54,7 +62,7 @@
     function clickClip(e: MouseEvent, clip: VisualClip) {
         blur(e)
         if (!setup) playClip(clip)
-        else if (selected) updateMood(selected.id, { layers: [clip.id] })
+        else if (selected) setMoodClip(selected.id, clip)
     }
 
     function newMood() {
@@ -73,7 +81,16 @@
 
     // ADD CLIPS (copied into the media bin, so they can't go missing)
 
-    function pickClips() {
+    let adding = false
+    async function readyMade() {
+        adding = true
+        await addReadyMade()
+        adding = false
+    }
+
+    let pickingEffects = false
+    function pickClips(isEffect = false) {
+        pickingEffects = isEffect
         sendMain(Main.OPEN_FILE, { channel: "MEDIA", id: PICKER_ID, filter: { name: "Media files", extensions: [...videoExtensions, ...imageExtensions] }, multiple: true })
     }
     const pickListener = receiveToMain(ToMain.OPEN_FILE2, async (data) => {
@@ -82,7 +99,8 @@
             await addToMediaBin(
                 data.files.map((path) => ({ name: getFileName(path), path })),
                 false
-            )
+            ),
+            pickingEffects
         )
     })
     onDestroy(() => destroyMain(pickListener))
@@ -131,7 +149,8 @@
         moodOver = ""
         if (!draggedClip) return
         e.preventDefault()
-        updateMood(id, { layers: [draggedClip] })
+        const clip = clips.find((a) => a.id === draggedClip)
+        if (clip) setMoodClip(id, clip)
         draggedClip = ""
     }
 
@@ -147,7 +166,7 @@
             <span class="seconds">{fade}{translateText("visuals.seconds", $dictionary)}</span>
         </label>
         <MaterialButton icon="connection" variant="outlined" on:click={openDevices}><T id="visuals.devices" /></MaterialButton>
-        <MaterialButton icon="clear" variant="outlined" disabled={$outLocked || !live} on:click={clearVisuals}><T id="visuals.fade_out" /></MaterialButton>
+        <MaterialButton icon="clear" variant="outlined" disabled={$outLocked || (!live && !liveEffect)} on:click={clearVisuals}><T id="visuals.fade_out" /></MaterialButton>
     </div>
 
     <div class="scroll">
@@ -208,48 +227,64 @@
             </div>
         {/if}
 
-        <div class="heading">
-            <h3><T id="visuals.clips" /></h3>
-            <MaterialButton icon="add" variant="outlined" on:click={pickClips} small><T id="visuals.add_clips" /></MaterialButton>
-        </div>
-
-        {#if clips.length}
-            <div class="clips" data-testid="clips">
-                {#each clips as clip (clip.id)}
-                    <div class="clip" class:live={!setup && isLive && live?.path === clip.path} class:selected={selected?.layers[0] === clip.id}>
-                        <button
-                            class="play"
-                            draggable="true"
-                            disabled={$outLocked && !setup}
-                            data-title={clip.name}
-                            on:click={(e) => clickClip(e, clip)}
-                            on:mouseenter={() => (hovered = clip.id)}
-                            on:mouseleave={() => (hovered = "")}
-                            on:dragstart={(e) => {
-                                draggedClip = clip.id
-                                e.dataTransfer?.setData("text", clip.name)
-                            }}
-                            on:dragend={() => (draggedClip = "")}
-                        >
-                            {#await loadThumbnail(clip.path, mediaSize.slideSize) then src}
-                                <img src={encodeFilePath(src)} alt="" draggable="false" />
-                            {/await}
-                            {#if hovered === clip.id && clip.type === "video"}
-                                <video src={encodeFilePath(clip.path)} muted loop autoplay />
-                            {/if}
-                        </button>
-                        <p>{clip.name}</p>
-                        {#if setup}
-                            <div class="remove"><MaterialButton icon="delete" title="visuals.remove_clip" on:click={() => deleteClip(clip.id)} /></div>
+        {#each [{ id: "effects", items: effects }, { id: "clips", items: backgrounds }] as { id, items } (id)}
+            {#if id === "clips" || items.length}
+                <div class="heading">
+                    <h3><T id="visuals.{id}" /></h3>
+                    <div class="buttons">
+                        {#if id === "clips" && clips.length && (setup || !$visuals.readyMade)}
+                            <MaterialButton icon="visuals" variant="outlined" disabled={adding} on:click={readyMade} small><T id="visuals.ready_made" /></MaterialButton>
+                        {/if}
+                        {#if id === "clips" || setup}
+                            <MaterialButton icon="add" variant="outlined" on:click={() => pickClips(id === "effects")} small><T id="visuals.add_{id}" /></MaterialButton>
                         {/if}
                     </div>
-                {/each}
-            </div>
-        {:else}
-            <button class="empty" on:click={pickClips}>
+                </div>
+            {/if}
+
+            {#if items.length}
+                <div class="clips" class:small={id === "effects"} data-testid={id}>
+                    {#each items as clip (clip.id)}
+                        <div class="clip" class:live={!setup && isClipLive(clip, live, liveEffect)} class:selected={selected && (clip.isEffect ? getMoodEffect : getMoodClip)(selected, clips)?.id === clip.id}>
+                            <button
+                                class="play"
+                                draggable="true"
+                                disabled={$outLocked && !setup}
+                                data-title={clip.name}
+                                on:click={(e) => clickClip(e, clip)}
+                                on:mouseenter={() => (hovered = clip.id)}
+                                on:mouseleave={() => (hovered = "")}
+                                on:dragstart={(e) => {
+                                    draggedClip = clip.id
+                                    e.dataTransfer?.setData("text", clip.name)
+                                }}
+                                on:dragend={() => (draggedClip = "")}
+                            >
+                                {#await loadThumbnail(clip.path, mediaSize.slideSize) then src}
+                                    <img src={encodeFilePath(src)} alt="" draggable="false" />
+                                {/await}
+                                {#if hovered === clip.id && clip.type === "video"}
+                                    <video src={encodeFilePath(clip.path)} muted loop autoplay />
+                                {/if}
+                            </button>
+                            <p>{clip.name}</p>
+                            {#if setup}
+                                <div class="remove"><MaterialButton icon="delete" title="visuals.remove_clip" on:click={() => deleteClip(clip.id)} /></div>
+                            {/if}
+                        </div>
+                    {/each}
+                </div>
+            {/if}
+        {/each}
+
+        {#if !clips.length}
+            <div class="empty">
                 <Icon id="visuals" size={3} white />
+                <MaterialButton icon="add" variant="contained" disabled={adding} on:click={readyMade}>
+                    {#key adding}<T id={adding ? "visuals.adding" : "visuals.ready_made"} />{/key}
+                </MaterialButton>
                 <T id="visuals.empty" />
-            </button>
+            </div>
         {/if}
     </div>
 
@@ -312,7 +347,6 @@
 
     button.mood,
     button.play,
-    button.empty,
     button.color {
         font: inherit;
         color: inherit;
@@ -430,6 +464,13 @@
         grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
         gap: 12px;
     }
+    .clips.small {
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    }
+    .buttons {
+        display: flex;
+        gap: 8px;
+    }
     .clip {
         position: relative;
         overflow: hidden;
@@ -476,7 +517,6 @@
         gap: 10px;
         width: 100%;
         min-height: 180px;
-        background: none;
         border: 2px dashed var(--primary-lighter);
         border-radius: 10px;
     }
