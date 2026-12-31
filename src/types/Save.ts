@@ -19,6 +19,7 @@ export type SaveListSyncedSettings =
     | "timers"
     | "variables"
     | "scenes"
+    | "visuals"
     | "interactions"
     | "audioStreams"
     | "audioPlaylists"

@@ -91,6 +91,7 @@ const actions: { [id: string]: MenuBarAction } = {
     edit: { run: () => openPage("edit") },
     stage: { run: () => openPage("stage") },
     themes: { run: () => toggleThemesMenu(true) },
+    visuals: { run: () => openPage("visuals") },
     preview_first: { run: () => togglePreviewMode() },
     toggle_events: { run: () => toggleLeftPanel() },
     focus_mode: { run: () => menuClick("focus_mode") },

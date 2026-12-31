@@ -1,12 +1,13 @@
 <script lang="ts">
     import type { SideTools } from "../../../../types/Tabs"
-    import { actions, actionTags, activeActionTagFilter, activePopup, activeSideTool, activeTimers, activeTimerTagFilter, activeVariableTagFilter, obsData, popupData, selected, special, timers, timerTags, variables, variableTags } from "../../../stores"
+    import { actions, actionTags, activeActionTagFilter, activePage, activePopup, activeSideTool, activeTimers, activeTimerTagFilter, activeVariableTagFilter, obsData, popupData, selected, special, timers, timerTags, variables, variableTags } from "../../../stores"
     import { getAccess } from "../../../utils/profile"
     import { actionTimeouts, stopAllActionTimeouts } from "../../actions/actions"
     import { openDrawer } from "../../edit/scripts/edit"
     import OBSInfo from "../../drawer/info/OBSInfo.svelte"
     import AudioTool from "./AudioTool.svelte"
     import OverlayTool from "./OverlayTool.svelte"
+    import MoodButtons from "../../visuals/MoodButtons.svelte"
     import StageTool from "./StageTool.svelte"
     import Actions from "../../drawer/pages/Actions.svelte"
     import OBS from "../../drawer/pages/OBS.svelte"
@@ -37,6 +38,7 @@
         { id: "audio" as const, name: "tabs.audio", icon: "audio", show: true },
         { id: "overlays" as const, name: "tabs.overlays", icon: "overlays", show: true },
         { id: "stage" as const, name: "stage.layouts", icon: "stage", show: true },
+        { id: "visuals" as const, name: "menu.visuals", icon: "visuals", show: getAccess("media").global !== "none" },
         { id: "variables" as const, name: "tabs.variables", icon: "variable", show: hasVariables },
         { id: "obs" as const, name: "OBS", icon: "player", show: !!$obsData.enabled }
     ].filter((a) => a.show && access[a.id]?.global !== "none")
@@ -88,7 +90,7 @@
         </div>
 
         {#if !closed}
-            {#if newNames[active] || active === "overlays" || active === "stage"}
+            {#if newNames[active] || active === "overlays" || active === "stage" || active === "visuals"}
                 <div class="heading">
                     <p>
                         {#key active}<T id={tabs.find((a) => a.id === active)?.name || ""} />{/key}
@@ -97,6 +99,8 @@
                         <MaterialButton style="padding: 0.4em 0.6em;" icon="add" title={newNames[active]} disabled={access[active]?.global === "read"} on:click={createNew} />
                     {:else if active === "overlays"}
                         <MaterialButton style="padding: 0.4em 0.6em;" icon="edit" title="overlays.edit" on:click={() => openDrawer("overlays")} />
+                    {:else if active === "visuals"}
+                        <MaterialButton style="padding: 0.4em 0.6em;" icon="edit" title="visuals.open" on:click={() => activePage.set("visuals")} />
                     {/if}
                 </div>
             {/if}
@@ -121,6 +125,8 @@
                         <OverlayTool />
                     {:else if active === "stage"}
                         <StageTool />
+                    {:else if active === "visuals"}
+                        <MoodButtons />
                     {:else if active === "variables"}
                         <Variables searchValue="" compact />
                     {:else if active === "obs"}

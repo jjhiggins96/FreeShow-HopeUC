@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount } from "svelte"
-    import { actions, activePage, activePopup, activeShow, activeTimers, contextActive, focusMode, groups, guideActive, isOptimizedMode, outLocked, outputs, overlayTimers, playingAudio, playingMetronome, resized, slideTimers, special } from "../../../stores"
+    import { actions, activePage, activePopup, activeShow, activeTimers, contextActive, focusMode, groups, guideActive, isOptimizedMode, outLocked, outputs, overlayTimers, playingAudio, playingMetronome, resized, slideTimers, special, visuals } from "../../../stores"
     import { DEFAULT_WIDTH, isDarkTheme } from "../../../utils/common"
     import { formatSearch } from "../../../utils/search"
     import { getNormalizedKey, previewCtrlShortcuts, previewShortcuts } from "../../../utils/shortcuts"
@@ -32,6 +32,8 @@
     import SlidePreview from "./SlidePreview.svelte"
     import { previewMode } from "./slidePreview"
     import SpotifyController from "./SpotifyController.svelte"
+    import MoodButtons from "../../visuals/MoodButtons.svelte"
+    import { getClips, getMoodClip, getMoods } from "../../visuals/visuals"
 
     $: allActiveOutputs = getActiveOutputs($outputs, true, true, true)
     $: outputId = allActiveOutputs[0]
@@ -243,7 +245,10 @@
     $: linesIndex = maxLines !== null ? Math.floor(maxLines * linesPercentage) : 0
 
     // the clear buttons, audio etc. are also needed when finding Bible verses
-    $: isPresenting = $activePage === "show" || $activePage === "scripture"
+    $: isPresenting = $activePage === "show" || $activePage === "scripture" || $activePage === "visuals"
+
+    // the moods are the only tool volunteers get
+    $: hasMoods = getMoods($visuals).some((a) => getMoodClip(a, getClips($visuals)))
 
     // HIDE PREVIEW
 
@@ -344,6 +349,10 @@
         <SpotifyController />
         {#if $activePage === "show" && !$focusMode && !$serviceMode}
             <SideTools {availableHeight} fill={!compact} />
+        {:else if $serviceMode && hasMoods}
+            <div class="section">
+                <MoodButtons />
+            </div>
         {/if}
     {/if}
 </div>

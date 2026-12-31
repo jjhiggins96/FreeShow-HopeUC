@@ -376,6 +376,8 @@
         "example_text": "Text goes here"
     },
     "menu": {
+        "visuals": "Visuals",
+        "_title_visuals": "Moods and looping backgrounds",
         "themes": "Themes",
         "_title_themes": "Choose or edit themes",
         "show": "Show",
@@ -2106,7 +2108,32 @@
     "advanced_settings": {
         "title": "Advanced"
     },
+    "visuals": {
+        "moods": "Moods",
+        "clips": "Clips",
+        "crossfade": "Crossfade",
+        "fade_out": "Fade visuals out",
+        "open": "Open Visuals",
+        "setup": "Set up moods",
+        "done": "Done",
+        "add_clips": "Add clips",
+        "new_mood": "New mood",
+        "mood_name": "Name",
+        "remove_mood": "Remove mood",
+        "remove_clip": "Remove clip",
+        "remove_mood_confirm": "Remove this mood? The clip stays.",
+        "remove_clip_confirm": "Remove this clip from Visuals? The file stays in the media bin.",
+        "no_clip": "No clip yet",
+        "choose_clip": "Click a clip below to use it for this mood.",
+        "choose_mood": "Click a mood to change it, then choose its clip.",
+        "mood_empty": "This mood has no clip yet. Set it up on the Visuals page.",
+        "missing": "Could not find the file for this clip.",
+        "empty": "Drag looping videos or images here",
+        "drop": "Drop to add clips",
+        "seconds": "s"
+    },
     "menu_bar": {
+        "visuals": "Visuals",
         "advanced": "Advanced Settings…",
         "themes": "Themes",
         "live_look": "Live",

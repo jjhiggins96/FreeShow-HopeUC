@@ -25,6 +25,7 @@
     import Overlays from "./layers/Overlays.svelte"
     import PdfOutput from "./layers/PdfOutput.svelte"
     import SceneMedia from "./layers/SceneMedia.svelte"
+    import VisualsLayer from "./layers/VisualsLayer.svelte"
     import SlideContent from "./layers/SlideContent.svelte"
     import RepaintTick from "./RepaintTick.svelte"
     import Window from "./Window.svelte"
@@ -425,6 +426,11 @@
     <!-- background -->
     {#if (backgroundData?.isStandalone ? layers.includes("background") || !layers.includes("!standalone") : layers.includes("background")) && !sceneHideLayers && backgroundData}
         <Background data={backgroundData} {outputId} transition={transitions.media} {currentStyle} {slideFilter} {ratio} animationStyle={animationData.style?.background || ""} {mirror} />
+    {/if}
+
+    <!-- looping visuals, covers the background unless that was started later -->
+    {#if layers.includes("background")}
+        <VisualsLayer data={sceneHideLayers || slide?.type === "pdf" || slide?.type === "ppt" ? null : out.visuals || null} />
     {/if}
 
     <!-- colorbars for testing -->

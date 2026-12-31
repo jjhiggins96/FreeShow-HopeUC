@@ -1,0 +1,209 @@
+import { expect, test, type Page } from "@playwright/test"
+import { execFileSync } from "child_process"
+import fs from "fs"
+import path from "path"
+import { _electron as electron, type ElectronApplication } from "playwright"
+import tmp from "tmp"
+import { turnOnVolunteerMode } from "./volunteerMode"
+
+// Visuals: moods and looping clips behind the words. Requires a build (npm run build) and ffmpeg.
+
+const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+const SCREENSHOTS = process.env.VISUALS_SCREENSHOTS || ""
+
+let app: ElectronApplication
+let main: Page
+let outputWindow: Page
+let sourceFolder = ""
+let storeFolder = ""
+const folders: tmp.DirResult[] = []
+
+function tmpFolder() {
+    const folder = tmp.dirSync({ unsafeCleanup: true })
+    folders.push(folder)
+    return folder.name
+}
+
+async function screenshot(name: string) {
+    if (SCREENSHOTS) await main.screenshot({ path: `${SCREENSHOTS}/${name}.png` })
+}
+
+function createClip(name: string, colors: string[]) {
+    const filePath = path.join(sourceFolder, `${name}.mp4`)
+    const options = colors.map((color, i) => `c${i}=${color}`).join(":")
+    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "lavfi", "-i", `gradients=s=640x360:r=30:d=4:speed=0.02:n=${colors.length}:${options}:seed=${name.length}`, "-pix_fmt", "yuv420p", filePath])
+    return filePath
+}
+
+test.beforeAll(async () => {
+    storeFolder = tmpFolder()
+    app = await electron.launch({ args: [".", "--no-sandbox"], env: { ...process.env, NODE_ENV: "production", FS_MOCK_STORE_PATH: storeFolder } })
+
+    const dataFolder = tmpFolder()
+    sourceFolder = tmpFolder()
+    await app.evaluate(async ({ dialog }, folder) => {
+        dialog.showOpenDialog = async (): Promise<any> => ({ canceled: false, filePaths: [folder] })
+    }, dataFolder)
+
+    await expect.poll(() => app.windows().some((w) => w.url().includes("index.html")), { timeout: 30_000 }).toBe(true)
+    main = app.windows().find((w) => w.url().includes("index.html"))!
+
+    // first time setup
+    await main.locator(".popup button.start").waitFor({ timeout: 30_000 })
+    await main.locator(".popup .button-trigger").first().click()
+    await main.locator(".popup button.start").click()
+    await main.locator("#guideButtons").getByText("Skip").click()
+
+    await main.getByText("New event").first().click()
+    await main.getByText("New show").first().click()
+    await main.locator("#name").fill("Visuals Test")
+    await main.getByText("Quick Lyrics").click()
+    await main.getByPlaceholder("[Verse]").fill("[Verse]\nfirst slide text\n\n[Chorus]\nsecond slide text")
+    await main.getByTestId("create.show.popup.new.show").click()
+    await expect(slides()).toHaveCount(2)
+
+    await expect.poll(() => findOutputWindow(), { timeout: 20_000 }).toBeTruthy()
+    outputWindow = findOutputWindow()!
+})
+
+test.afterAll(async () => {
+    const electronProcess = app?.process()
+    await Promise.race([app?.close(), delay(5_000)]).catch(() => {})
+    if (electronProcess && !electronProcess.killed) electronProcess.kill("SIGKILL")
+    await delay(500)
+    folders.forEach((a) => a.removeCallback())
+})
+
+const findOutputWindow = () => app.windows().find((w) => w !== main && w.url().includes("index.html"))
+const slides = () => main.locator(".grid > .main")
+const tab = (name: string) => main.locator(".top").getByText(name, { exact: true }).click()
+const mood = (name: string) => main.getByTestId("moods").locator("button", { hasText: name })
+const clip = (name: string) => main.getByTestId("clips").locator(".clip", { hasText: name })
+const quickMood = (name: string) => main.getByTestId("mood_buttons").locator("button", { hasText: name })
+
+/** names of the clips that can be seen on the actual screen */
+const shown = () =>
+    outputWindow.evaluate(() => {
+        const layer = document.querySelector<HTMLElement>("[data-testid=visuals_layer]")
+        if (!layer || getComputedStyle(layer).opacity === "0") return []
+        return [...layer.querySelectorAll<HTMLElement>("[data-path]")].filter((a) => Number(getComputedStyle(a).opacity) > 0.99).map((a) => a.dataset.path!.split(/[\\/]/).pop()!.split(".")[0])
+    })
+const expectShown = (names: string[]) => expect.poll(shown, { timeout: 10_000 }).toEqual(names)
+const isPlaying = () => outputWindow.evaluate(() => [...document.querySelectorAll<HTMLVideoElement>("[data-testid=visuals_layer] video")].some((a) => !a.paused && a.currentTime > 0))
+
+async function dropFiles(paths: string[]) {
+    await main.evaluate(() => {
+        document.querySelector("#testFiles")?.remove()
+        const input = document.createElement("input")
+        Object.assign(input, { id: "testFiles", type: "file", multiple: true, hidden: true })
+        document.body.append(input)
+    })
+    await main.locator("#testFiles").setInputFiles(paths)
+    await main.evaluate(() => {
+        const dataTransfer = new DataTransfer()
+        ;[...document.querySelector<HTMLInputElement>("#testFiles")!.files!].forEach((file) => dataTransfer.items.add(file))
+        const page = document.querySelector("[data-testid=visuals_page]")!
+        ;["dragover", "drop"].forEach((type) => page.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer })))
+    })
+}
+
+test("Set up moods, and change the visuals behind the words", async () => {
+    test.setTimeout(120_000)
+
+    await slides().nth(0).click()
+    await tab("Visuals")
+    await expect(mood("Worship")).toBeVisible()
+    await screenshot("empty")
+
+    // ADD CLIPS
+    await dropFiles([createClip("Blue flow", ["0x04103a", "0x1f6feb", "0x0a2a6e", "0x7fd4ff"]), createClip("Ember", ["0x2a0500", "0xe8590c", "0x7a1500", "0xffc078"]), createClip("Violet haze", ["0x12002e", "0x8957e5", "0x3b0a6b", "0xf0a6ff"]), createClip("Forest light", ["0x001a10", "0x2da44e", "0x0b4f3a", "0xd3f9a0"])])
+    await expect(main.getByTestId("clips").locator(".clip")).toHaveCount(4)
+
+    // SET UP, without changing the screens
+    await main.getByText("Set up moods").click()
+    for (const [name, file] of [
+        ["Worship", "Blue flow"],
+        ["Upbeat", "Ember"],
+        ["Prayer", "Violet haze"]
+    ]) {
+        await mood(name).click()
+        await clip(file).locator(".play").click()
+        await expect(clip(file)).toHaveClass(/selected/)
+    }
+    await main.getByLabel("Name", { exact: true }).fill("Quiet")
+    await expect(mood("Quiet")).toBeVisible()
+    await delay(500)
+    await screenshot("setup")
+    expect(await shown()).toEqual([])
+    await main.getByText("Done", { exact: true }).click()
+
+    // moods and clips are saved
+    await main.keyboard.press("Control+s")
+    await expect.poll(() => fs.readdirSync(storeFolder, { recursive: true, encoding: "utf8" }).some((a) => a.endsWith(".json") && /"visuals":\s*\{[^]*Quiet/.test(fs.readFileSync(path.join(storeFolder, a), "utf8")))).toBe(true)
+
+    // PLAY
+    await mood("Worship").click()
+    await expectShown(["Blue flow"])
+    expect(await isPlaying()).toBe(true)
+    await expect(mood("Worship")).toHaveClass(/live/)
+    await expect(outputWindow.locator("body")).toContainText("first slide text")
+    await delay(1_000)
+    await screenshot("live")
+
+    // crossfade: the old clip stays until the new one is all the way in
+    await mood("Upbeat").click()
+    await expect.poll(() => outputWindow.locator("[data-testid=visuals_layer] [data-path]").count(), { intervals: [50] }).toBe(2)
+    await expectShown(["Ember"])
+    await clip("Forest light").locator(".play").click()
+    await expectShown(["Forest light"])
+    await expect(clip("Forest light")).toHaveClass(/live/)
+})
+
+test("The visuals keep playing when the slide changes", async () => {
+    await tab("Show")
+    await slides().nth(1).click()
+    await expect(outputWindow.locator("body")).toContainText("second slide text")
+    await expectShown(["Forest light"])
+
+    // from the right column
+    await main.getByTestId("side_tools").locator(".tabs button").nth(5).click()
+    await quickMood("Worship").click()
+    await expectShown(["Blue flow"])
+    await delay(500)
+    await screenshot("right-column")
+
+    // fade out leaves the words
+    await quickMood("Fade visuals out").click()
+    await expectShown([])
+    await expect(outputWindow.locator("body")).toContainText("second slide text")
+})
+
+test("Media started later covers the visuals", async () => {
+    await quickMood("Quiet").click()
+    await expectShown(["Violet haze"])
+
+    await main.locator(".drawer #shows").click()
+    await main.getByTestId("library_media").click()
+    const zone = main.getByTestId("media_bin_drop_zone")
+    await zone.getByText("Media bin", { exact: true }).click()
+    await zone.locator(".selectElem", { hasText: "Ember" }).locator(".over").click()
+    await expectShown([])
+    await expect(quickMood("Quiet")).toHaveAttribute("aria-pressed", "false")
+
+    // tapping a mood again shows it
+    await quickMood("Quiet").click()
+    await expectShown(["Violet haze"])
+})
+
+test("Volunteers can change moods, and Clear All removes them", async () => {
+    await turnOnVolunteerMode(app, main)
+    await quickMood("Upbeat").click()
+    await expectShown(["Ember"])
+    await delay(800)
+    await screenshot("volunteer")
+    await main
+        .locator("button.clearAll", { hasText: /clear all/i })
+        .first()
+        .click()
+    await expectShown([])
+})

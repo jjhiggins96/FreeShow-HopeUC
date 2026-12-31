@@ -70,7 +70,7 @@ export interface DrawerTabs {
 
 export type DrawerTabIds = "shows" | "media" | "overlays" | "audio" | "scripture" | "calendar" | "timers" | "templates" | "functions"
 /** tabs in the tools panel at the bottom of the right column (show page) */
-export type SideTools = "timer" | "actions" | "audio" | "overlays" | "stage" | "variables" | "obs"
+export type SideTools = "timer" | "actions" | "audio" | "overlays" | "stage" | "visuals" | "variables" | "obs"
 export type SettingsTabs = "general" | "files" | "display_settings" | "looks" | "audio" | "styles" | "connection" | "profiles" | "theme" | "ai" | "other" // "calendar"
 
 // "theme" & "ai" are hidden: theme is a dropdown in "general", and Smart features are turned off (see updateSettings.ts)
@@ -79,5 +79,5 @@ export type SettingsTabs = "general" | "files" | "display_settings" | "looks" | 
 // "styles" are called screen themes, and are on the Themes page (components/themes)
 export const settingsTabs: SettingsTabs[] = ["general", "display_settings", "audio", "connection", "files", "profiles"]
 
-export type TopViews = "show" | "edit" | "reflow" | "draw" | "stage" | "scripture" | "calendar" | "themes" | "settings"
+export type TopViews = "show" | "edit" | "reflow" | "draw" | "stage" | "scripture" | "calendar" | "themes" | "visuals" | "settings"
 export type EditMode = "default" | "chords" | "text_edit"
