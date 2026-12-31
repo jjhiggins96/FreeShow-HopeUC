@@ -83,14 +83,14 @@ const clip = (name: string) => main.getByTestId("clips").locator(".clip", { hasT
 const quickMood = (name: string) => main.getByTestId("mood_buttons").locator("button", { hasText: name })
 
 /** names of the clips that can be seen on the actual screen */
-const shown = (id = "visuals_layer") =>
-    outputWindow.evaluate((id) => {
-        const layer = document.querySelector<HTMLElement>(`[data-testid=${id}]`)
-        if (!layer || getComputedStyle(layer).opacity === "0") return []
+const shown = (index = 1) =>
+    outputWindow.evaluate((index) => {
+        const layer = document.querySelector<HTMLElement>(`[data-testid=visuals_layer_${index}]`)
+        if (!layer) return []
         return [...layer.querySelectorAll<HTMLElement>("[data-path]")].filter((a) => Number(getComputedStyle(a).opacity) > 0.99).map((a) => a.dataset.path!.split(/[\\/]/).pop()!.split(".")[0])
-    }, id)
+    }, index)
 const expectShown = (names: string[]) => expect.poll(() => shown(), { timeout: 10_000 }).toEqual(names)
-const isPlaying = () => outputWindow.evaluate(() => [...document.querySelectorAll<HTMLVideoElement>("[data-testid=visuals_layer] video")].some((a) => !a.paused && a.currentTime > 0))
+const isPlaying = () => outputWindow.evaluate(() => [...document.querySelectorAll<HTMLVideoElement>("[data-testid^=visuals_layer] video")].some((a) => !a.paused && a.currentTime > 0))
 
 async function dropFiles(paths: string[]) {
     await main.evaluate(() => {
@@ -153,7 +153,7 @@ test("Set up moods, and change the visuals behind the words", async () => {
 
     // crossfade: the old clip stays until the new one is all the way in
     await mood("Upbeat").click()
-    await expect.poll(() => outputWindow.locator("[data-testid=visuals_layer] [data-path]").count(), { intervals: [50] }).toBe(2)
+    await expect.poll(() => outputWindow.locator("[data-testid=visuals_layer_1] [data-path]").count(), { intervals: [50] }).toBe(2)
     await expectShown(["Ember"])
     await clip("Forest light").locator(".play").click()
     await expectShown(["Forest light"])
@@ -327,7 +327,7 @@ test("An iPad or phone changes the visuals, with the password", async () => {
     }
 })
 
-const expectEffects = (names: string[]) => expect.poll(() => shown("visuals_effect_layer"), { timeout: 10_000 }).toEqual(names)
+const expectEffects = (names: string[]) => expect.poll(() => shown(2), { timeout: 10_000 }).toEqual(names)
 
 /** 0 (black) to 255 */
 async function getBrightness() {
@@ -413,7 +413,8 @@ test("The ready-made clips fill the empty moods, and effects go on top", async (
         await iPad.locator(".moods button", { hasText: "Welcome" }).tap()
         await expectEffects(["Confetti"])
         await iPadEffect("White Shapes").tap()
-        await expectEffects(["White Shapes"])
+        await expect.poll(() => shown(3), { timeout: 10_000 }).toEqual(["White Shapes"])
+        await expectEffects(["Confetti"])
         await expect(iPad.locator(".clip img")).toHaveCount(22 + 8, { timeout: 30_000 })
         await delay(2_500)
         if (SCREENSHOTS) await iPad.screenshot({ path: `${SCREENSHOTS}/ipad-ready-made.png` })
@@ -423,6 +424,127 @@ test("The ready-made clips fill the empty moods, and effects go on top", async (
     } finally {
         await browser.close()
     }
+})
+
+/** average of the red, green and blue on the actual screen */
+async function getColor() {
+    const image = (await outputWindow.screenshot({ type: "jpeg" })).toString("base64")
+    return main.evaluate(async (src) => {
+        const img = new Image()
+        img.src = src
+        await img.decode()
+        const canvas = Object.assign(document.createElement("canvas"), { width: 64, height: 36 })
+        const context = canvas.getContext("2d")!
+        context.drawImage(img, 0, 0, 64, 36)
+        const { data } = context.getImageData(0, 0, 64, 36)
+        return [0, 1, 2].map((channel) => data.filter((_, i) => i % 4 === channel).reduce((sum, value) => sum + value, 0) / (64 * 36))
+    }, "data:image/jpeg;base64," + image)
+}
+
+test("Build a look with layers, and save it as a mood", async () => {
+    test.setTimeout(150_000)
+    const layer = (index: number) => main.getByTestId(`layer_${index}`)
+    const settings = main.getByTestId("layer_settings")
+    const styleOf = (index: number) => outputWindow.locator(`[data-testid=visuals_layer_${index}] [data-path]`).last().getAttribute("style")
+    const slideTo = (name: string, value: number) => settings.getByLabel(name).fill(String(value))
+    const effect = (name: string) => main.getByTestId("effects").locator(".clip", { hasText: name })
+
+    // one clip in each layer
+    await layer(1).locator(".select").click()
+    await clip("Mono Cubes").locator(".play").click()
+    await expectShown(["Mono Cubes"])
+    const [red, green, blue] = await getColor()
+    expect(Math.max(red, green, blue) - Math.min(red, green, blue)).toBeLessThan(6)
+
+    // everything in one color, right away on the screens
+    await settings.locator(".tint").nth(2).click()
+    await delay(600)
+    const tinted = await getColor()
+    expect(tinted[2]).toBeGreaterThan(tinted[0] * 1.8)
+
+    await layer(2).locator(".select").click()
+    await clip("Neon Tunnel").locator(".play").click()
+    await expect.poll(() => shown(2), { timeout: 10_000 }).toEqual(["Neon Tunnel"])
+    await expectShown(["Mono Cubes"])
+    expect(await styleOf(2)).toContain("mix-blend-mode: screen")
+    await layer(2).locator("select").selectOption("difference")
+    await expect.poll(() => styleOf(2)).toContain("mix-blend-mode: difference")
+    await layer(2).locator("select").selectOption("screen")
+
+    await slideTo("Speed", 2)
+    await slideTo("Zoom", 1.5)
+    await slideTo("Blur", 0.2)
+    await slideTo("Shift colours", 90)
+    await expect.poll(() => styleOf(2)).toContain("hue-rotate(90deg)")
+    await expect.poll(() => styleOf(2)).toContain("blur(")
+    const speed = () => outputWindow.evaluate(() => document.querySelector<HTMLVideoElement>("[data-testid=visuals_layer_2] video")!.playbackRate)
+    expect(await speed()).toBeGreaterThan(1.7)
+
+    await layer(1).locator(".select").click()
+    await effect("White Shapes").locator(".play").click()
+    await expect.poll(() => shown(3), { timeout: 10_000 }).toEqual(["White Shapes"])
+    await layer(3).locator(".opacity").fill("0.5")
+    await expect.poll(() => styleOf(3)).toContain("opacity: 0.5")
+
+    // hide & show
+    await layer(2).locator("[data-title='Hide layer']").first().click()
+    await expect.poll(() => styleOf(2)).toContain("opacity: 0;")
+    await layer(2).locator("[data-title='Show layer']").first().click()
+    await expect.poll(() => styleOf(2)).toContain("opacity: 1;")
+    await layer(2).locator(".select").click()
+    await slideTo("Blur", 0)
+    await delay(800)
+    await screenshot("layers")
+    if (SCREENSHOTS) await outputWindow.screenshot({ path: `${SCREENSHOTS}/output-layers.png` })
+
+    // SAVE
+    await main.getByText("Save as a mood").click()
+    await main.getByLabel("Name", { exact: true }).fill("Cube party")
+    await expect(main.getByTestId("mood_preview").locator("video")).toHaveCount(3)
+
+    // changes to the mood stay off the screens
+    await slideTo("Shift colours", 200)
+    await delay(500)
+    expect(await styleOf(2)).toContain("hue-rotate(90deg)")
+    await screenshot("layers-setup")
+    await main.getByText("Done", { exact: true }).click()
+
+    // it can be started again, as it was saved
+    await main.locator(".header").getByText("Fade visuals out").click()
+    await expectShown([])
+    await mood("Cube party").click()
+    await expectShown(["Mono Cubes"])
+    await expect.poll(() => styleOf(2)).toContain("hue-rotate(200deg)")
+    expect(await styleOf(1)).toContain("url(")
+
+    // from the iPad
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined })
+    try {
+        await main.getByText("iPad & phone").click()
+        const password = /password:?\s*(\d{6})/i.exec(await main.locator(".popup").innerText())?.[1] || ""
+        await main.locator(".popup .popup-close").click()
+        const iPad = await (await browser.newContext({ viewport: { width: 1180, height: 820 }, deviceScaleFactor: 2, hasTouch: true })).newPage()
+        await iPad.goto("http://localhost:5510/visuals")
+        await iPad.getByLabel("Password").fill(password)
+        await iPad.getByText("Connect", { exact: true }).tap()
+        await iPad.locator(".tab", { hasText: "Layer 2" }).tap()
+        await iPad.getByLabel("Shift colours").fill("300")
+        await expect.poll(() => styleOf(2)).toContain("hue-rotate(300deg)")
+        await iPad.locator(".clips button", { hasText: "Triangles" }).tap()
+        await expect.poll(() => shown(2), { timeout: 10_000 }).toEqual(["Triangles"])
+        await expectShown(["Mono Cubes"])
+        await expect(iPad.locator(".clip img")).toHaveCount(22 + 8, { timeout: 30_000 })
+        await delay(2_500)
+        if (SCREENSHOTS) await iPad.screenshot({ path: `${SCREENSHOTS}/ipad-layers.png` })
+        await iPad.setViewportSize({ width: 820, height: 1180 })
+        if (SCREENSHOTS) await iPad.screenshot({ path: `${SCREENSHOTS}/ipad-layers-upright.png` })
+        await iPad.getByText("Empty", { exact: true }).tap()
+        await expect.poll(() => shown(2), { timeout: 10_000 }).toEqual([])
+        await expectShown(["Mono Cubes"])
+    } finally {
+        await browser.close()
+    }
+    await layer(1).locator(".select").click()
     await tab("Show")
 })
 

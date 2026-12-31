@@ -62,14 +62,14 @@ export async function resumeLiveContent() {
 
     live.forEach(([id, out]) => {
         // something else has been started already
-        if (get(outputs)[id]?.out?.slide || get(outputs)[id]?.out?.background || get(outputs)[id]?.out?.visuals || get(outputs)[id]?.out?.visualsEffect) return
+        if (get(outputs)[id]?.out?.slide || get(outputs)[id]?.out?.background || get(outputs)[id]?.out?.visuals) return
 
         if (out.background) setOutput("background", out.background, false, id)
 
         // after the background, as that covers the visuals
-        if (out.visuals || out.visualsEffect) {
+        if (out.visuals?.layers) {
             outputs.update((a) => {
-                a[id].out = { ...a[id].out, visuals: out.visuals, visualsEffect: out.visualsEffect }
+                a[id].out = { ...a[id].out, visuals: out.visuals }
                 return a
             })
         }

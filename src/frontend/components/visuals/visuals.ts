@@ -1,8 +1,8 @@
-import { get } from "svelte/store"
+import { get, writable } from "svelte/store"
 import { uid } from "uid"
 import { Main } from "../../../types/IPC/Main"
 import type { Outputs } from "../../../types/Output"
-import type { OutVisuals, VisualClip, VisualMood } from "../../../types/Visuals"
+import type { OutVisuals, VisualClip, VisualLayer, VisualLayerSettings, VisualMood } from "../../../types/Visuals"
 import { requestMain } from "../../IPC/main"
 import { outLocked, outputs, visuals } from "../../stores"
 import { newToast } from "../../utils/common"
@@ -11,7 +11,7 @@ import { clone } from "../helpers/array"
 import { doesMediaExist, getExtension, getFileName, getMediaType, removeExtension } from "../helpers/media"
 import { getActiveOutputs, getAllActiveOutputIds } from "../helpers/output"
 import { clearBackground } from "../output/clear"
-import { DEFAULT_FADE, fillMoods, getDefaultMoods, MOOD_COLORS, sortReadyMade } from "./visualsHelper"
+import { DEFAULT_FADE, fillMoods, getDefaultMoods, getMoodLayers, getOutLayers, LAYERS, MOOD_COLORS, placeClip, sortReadyMade } from "./visualsHelper"
 
 // Visuals: looping backgrounds behind the words, that keep playing when the slide changes.
 // A mood is a button that starts one of them.
@@ -20,71 +20,81 @@ export const getMoods = (data = get(visuals)): VisualMood[] => data.moods || get
 export const getClips = (data = get(visuals)): VisualClip[] => data.clips || []
 export const getFade = (data = get(visuals)) => data.fade ?? DEFAULT_FADE
 
-export const getMoodClip = (mood: VisualMood, clips: VisualClip[]) => clips.find((a) => !a.isEffect && mood.layers.includes(a.id))
-export const getMoodEffect = (mood: VisualMood, clips: VisualClip[]) => clips.find((a) => a.isEffect && mood.layers.includes(a.id))
+/** the clip of its lowest layer */
+export const getMoodClip = (mood: VisualMood, clips: VisualClip[]) => getMoodLayers(mood).flatMap((layer) => clips.find((a) => a.id === layer?.clipId) || [])[0]
 
 /** what the first active screen is playing */
 export function getLiveVisuals(updater: Outputs = get(outputs)): OutVisuals | null {
-    return updater[getScreenId(updater)]?.out?.visuals || null
+    const id = getActiveOutputs(updater, true, true, true)[0]
+    return updater[id]?.out?.visuals || null
 }
-export function getLiveEffect(updater: Outputs = get(outputs)): OutVisuals | null {
-    return updater[getScreenId(updater)]?.out?.visualsEffect || null
-}
-const getScreenId = (updater: Outputs) => getActiveOutputs(updater, true, true, true)[0]
+export const getLiveLayers = (live: OutVisuals | null) => (live && !live.covered && live.layers) || EMPTY_LAYERS
+const EMPTY_LAYERS = Array.from({ length: LAYERS }, () => null)
+
+/** the layer that a clip is put into */
+export const selectedLayer = writable(0)
 
 // PLAY
 
-/** an effect goes on top of what is playing, and is removed by playing it again */
-export async function playClip(clip: VisualClip) {
-    if (!clip.isEffect) return play({ visuals: clip })
-
-    const live = getLiveEffect()
-    play({ visualsEffect: live?.clipId === clip.id && !live.covered ? null : clip })
-}
-
-/** a mood is the whole look, so the effect of the previous one is removed */
-export function playMood(mood: VisualMood) {
-    const clip = getMoodClip(mood, getClips())
-    if (clip) play({ visuals: clip, visualsEffect: getMoodEffect(mood, getClips()) || null }, mood.id)
-    else newToast("visuals.mood_empty")
-}
-
-type PlayData = { visuals?: VisualClip; visualsEffect?: VisualClip | null }
-async function play(clips: PlayData, moodId = "") {
+export async function playClip(clip: VisualClip, layer = get(selectedLayer)) {
     if (get(outLocked)) return
-
-    // the background can be shown without its effect
-    if (clips.visuals && !(await doesMediaExist(clips.visuals.path))) return newToast("visuals.missing")
-    if (clips.visualsEffect && !(await doesMediaExist(clips.visualsEffect.path))) {
+    if (!(await doesMediaExist(clip.path))) {
         newToast("visuals.missing")
-        if (!clips.visuals) return
-        clips.visualsEffect = null
+        return
     }
 
+    const replacesBackground = !clip.isEffect && layer === 0
+    updateLive((layers) => placeClip(layers, clip, layer), { moodId: clip.isEffect ? undefined : "", replacesBackground })
+}
+
+/** a mood is the whole look, so all layers are changed */
+export async function playMood(mood: VisualMood) {
+    if (get(outLocked)) return
+
+    const clips = getClips()
+    if (!getMoodClip(mood, clips)) {
+        newToast("visuals.mood_empty")
+        return
+    }
+
+    const layers = await Promise.all(
+        getMoodLayers(mood).map(async (layer) => {
+            const clip = clips.find((a) => a.id === layer?.clipId)
+            if (!layer || !clip) return null
+            if (await doesMediaExist(clip.path)) return layer
+            newToast("visuals.missing")
+            return null
+        })
+    )
+    // the others can be shown without the missing one
+    if (layers.some(Boolean)) updateLive(() => layers, { moodId: mood.id, replacesBackground: true })
+}
+
+type Layers = (VisualLayer | null)[]
+function updateLive(change: (layers: Layers) => Layers, { moodId, replacesBackground = false }: { moodId?: string; replacesBackground?: boolean } = {}) {
+    if (get(outLocked)) return
+
+    const ids = getAllActiveOutputIds()
+    const previous = new Map(ids.map((id) => [id, get(outputs)[id]?.out?.visuals]))
+
     // full screen videos (and their sound) are replaced
-    if (clips.visuals) {
-        getAllActiveOutputIds().forEach((id) => {
+    if (replacesBackground) {
+        ids.forEach((id) => {
             const background = get(outputs)[id]?.out?.background
             if (background?.isStandalone || background?.muted === false) clearBackground(id)
         })
     }
 
-    const ids = getAllActiveOutputIds()
     const now = Date.now()
-    const fade = getFade() * 1000
-
+    const clips = getClips()
     outputs.update((a) => {
         ids.forEach((id) => {
             if (!a[id]) return
-            const out = { ...a[id].out }
-            ;(["visuals", "visualsEffect"] as const).forEach((key) => {
-                const clip = clips[key]
-                if (clip === undefined) return
-                // no restart if it's already playing
-                const startedAt = out[key]?.path === clip?.path ? out[key]?.startedAt || now : now
-                out[key] = clip && { clipId: clip.id, moodId, path: clip.path, type: clip.type, startedAt, fade }
-            })
-            a[id].out = out
+            const current = previous.get(id) || null
+            const currentLayers = getLiveLayers(current)
+            const layers = getOutLayers(change(currentLayers), clips, currentLayers, now)
+            const isEmpty = !layers.some(Boolean)
+            a[id].out = { ...a[id].out, visuals: isEmpty ? null : { moodId: moodId ?? (current?.covered ? "" : current?.moodId || ""), layers, fade: getFade() * 1000 } }
         })
         return a
     })
@@ -93,14 +103,39 @@ async function play(clips: PlayData, moodId = "") {
 export function clearVisuals() {
     if (get(outLocked)) return
 
-    const isPlaying = (id: string) => !!(get(outputs)[id]?.out?.visuals || get(outputs)[id]?.out?.visualsEffect)
-    const ids = getAllActiveOutputIds().filter(isPlaying)
+    const ids = getAllActiveOutputIds().filter((id) => get(outputs)[id]?.out?.visuals)
     if (!ids.length) return
 
     outputs.update((a) => {
-        ids.forEach((id) => (a[id].out = { ...a[id].out, visuals: null, visualsEffect: null }))
+        ids.forEach((id) => (a[id].out = { ...a[id].out, visuals: null }))
         return a
     })
+}
+
+// LAYERS (of what is live, or of a mood when setting it up)
+
+export function changeLayers(moodId: string, change: (layers: Layers) => Layers) {
+    if (!moodId) {
+        updateLive(change)
+        return
+    }
+
+    const mood = getMoods().find((a) => a.id === moodId)
+    if (mood) updateMood(moodId, { layers: change(getMoodLayers(mood)) })
+}
+
+export function changeLayer(moodId: string, index: number, settings: VisualLayerSettings) {
+    changeLayers(moodId, (layers) => layers.map((layer, i) => (layer && i === index ? { ...layer, ...settings } : layer)))
+}
+
+/** a new mood of what is live */
+export function saveAsMood(name: string) {
+    const layers = getLiveLayers(getLiveVisuals()).map((layer) => {
+        if (!layer) return null
+        const { path: _path, type: _type, startedAt: _startedAt, ...saved } = layer
+        return saved
+    })
+    return addMood(name, layers)
 }
 
 // EDIT
@@ -136,23 +171,12 @@ export async function addReadyMade() {
     mediaBinUpdated.update((a) => a + 1)
 }
 
-/** changes one layer of the mood, and removes the effect if it already had it */
-export function setMoodClip(id: string, clip: VisualClip) {
-    const mood = getMoods().find((a) => a.id === id)
-    if (!mood) return
-
-    const background = clip.isEffect ? getMoodClip(mood, getClips()) : clip
-    const currentEffect = getMoodEffect(mood, getClips())
-    const effect = !clip.isEffect ? currentEffect : currentEffect?.id === clip.id ? undefined : clip
-    updateMood(id, { layers: [background, effect].flatMap((a) => (a ? [a.id] : [])) })
-}
-
 /** the file stays in the media bin */
 export function removeClip(id: string) {
     visuals.update((a) => ({
         ...a,
         clips: getClips(a).filter((clip) => clip.id !== id),
-        moods: getMoods(a).map((mood) => ({ ...mood, layers: mood.layers.filter((clipId) => clipId !== id) }))
+        moods: getMoods(a).map((mood) => ({ ...mood, layers: getMoodLayers(mood).map((layer) => (layer?.clipId === id ? null : layer)) }))
     }))
 }
 
@@ -160,11 +184,11 @@ export function updateMood(id: string, data: Partial<VisualMood>) {
     visuals.update((a) => ({ ...a, moods: getMoods(a).map((mood) => (mood.id === id ? { ...mood, ...data } : mood)) }))
 }
 
-export function addMood(name: string) {
+export function addMood(name: string, layers: VisualMood["layers"] = []) {
     const moods = clone(getMoods())
     const color = MOOD_COLORS.find((a) => !moods.some((mood) => mood.color === a)) || MOOD_COLORS[0]
     const id = uid()
-    visuals.update((a) => ({ ...a, moods: [...moods, { id, name, color, layers: [] }] }))
+    visuals.update((a) => ({ ...a, moods: [...moods, { id, name, color, layers }] }))
     return id
 }
 

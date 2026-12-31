@@ -1,76 +1,143 @@
 <script lang="ts">
     import { onDestroy } from "svelte"
-    import type { OutVisuals } from "../../../../types/Visuals"
+    import { uid } from "uid"
+    import type { OutVisualsLayer } from "../../../../types/Visuals"
     import { encodeFilePath } from "../../helpers/media"
     import { getDrift } from "../../visuals/visualsHelper"
 
-    // Crossfades by fading the new clip in on top of the old one, so it never dips to black
+    // One layer of the visuals. The clips are mixed with everything under them, so nothing around them
+    // can have its own opacity, filter or transform.
 
-    export let data: OutVisuals | null = null
-    /** black is see-through */
-    export let isEffect = false
+    export let data: OutVisualsLayer | null = null
+    export let covered = false
+    /** milliseconds */
+    export let fade = 0
+    export let index = 0
 
-    type Layer = { key: number; data: OutVisuals; ready: boolean; hidden: boolean }
-    let layers: Layer[] = []
+    // changes with a slider
+    const SETTINGS_FADE = 200
+
+    type Item = { key: number; id: string; data: OutVisualsLayer; ready: boolean; leaving: boolean }
+    let items: Item[] = []
     let keys = 0
-    let fade = 0
 
     let timeouts: NodeJS.Timeout[] = []
     const later = (callback: () => void, time: number) => timeouts.push(setTimeout(callback, time))
     onDestroy(() => timeouts.forEach(clearTimeout))
 
+    // the slow fade is only for new clips
+    let changing = 0
+    function change() {
+        changing++
+        later(() => changing--, fade + 100)
+    }
+
+    let wasCovered = false
+    $: if (covered !== wasCovered) {
+        wasCovered = covered
+        change()
+    }
+
     let previousPath = ""
     $: update(data)
-    function update(newData: OutVisuals | null) {
-        if (newData) fade = newData.fade
+    function update(newData: OutVisualsLayer | null) {
         const path = newData?.path || ""
-        if (path === previousPath) return
+        if (path === previousPath) {
+            // new settings
+            const last = items[items.length - 1]
+            if (newData && last && last.data !== newData) items = [...items.slice(0, -1), { ...last, data: newData }]
+            return
+        }
         previousPath = path
 
         if (!newData) {
-            const clearing = layers.map((a) => a.key)
-            layers = layers.map((a) => ({ ...a, hidden: true }))
-            later(() => (layers = layers.filter((a) => !clearing.includes(a.key))), fade + 100)
+            const clearing = items.map((a) => a.key)
+            items = items.map((a) => ({ ...a, leaving: true }))
+            change()
+            later(() => (items = items.filter((a) => !clearing.includes(a.key))), fade + 100)
             return
         }
 
         // skip the ones that never got shown
-        layers = [...layers.filter((a) => a.ready), { key: ++keys, data: newData, ready: false, hidden: false }]
+        items = [...items.filter((a) => a.ready), { key: ++keys, id: `tint-${uid()}`, data: newData, ready: false, leaving: false }]
     }
 
+    const isSolid = ({ data }: Item) => (data.blend || "normal") === "normal" && (data.opacity ?? 1) === 1 && !data.hidden
+
     function loaded(key: number) {
-        const layer = layers.find((a) => a.key === key)
-        if (!layer || layer.ready) return
+        const item = items.find((a) => a.key === key)
+        if (!item || item.ready) return
 
         // the first frame has to be drawn at opacity 0
         later(() => {
-            layers = layers.map((a) => (a.key === key ? { ...a, ready: true } : a))
-            // everything under it is covered now
+            change()
+            // a solid clip fades in on top of the old one, so it never dips to black
+            const isCovering = items.some((a) => a.key === key && isSolid(a))
+            items = items.map((a) => (a.key === key ? { ...a, ready: true } : { ...a, leaving: a.leaving || !(isCovering && isSolid(a)) }))
             later(() => {
-                if (layers.some((a) => a.key === key && !a.hidden)) layers = layers.filter((a) => a.key >= key)
+                if (items.some((a) => a.key === key && !a.leaving)) items = items.filter((a) => a.key >= key)
             }, fade + 100)
         }, 30)
+    }
+
+    // LOOK
+
+    let width = 0
+    const blurSize = (data: OutVisualsLayer) => (data.blur || 0) * width * 0.04
+
+    function getStyle({ id, data, ready, leaving }: Item, covered: boolean, changing: number, _width: number) {
+        const filters: string[] = []
+        if (data.tint) filters.push(`url(#${id})`)
+        else if (data.hue) filters.push(`hue-rotate(${data.hue}deg)`)
+        if ((data.brightness ?? 1) !== 1) filters.push(`brightness(${data.brightness})`)
+        if (data.blur) filters.push(`blur(${blurSize(data)}px)`)
+
+        const opacity = ready && !leaving && !covered && !data.hidden ? (data.opacity ?? 1) : 0
+        return `opacity: ${opacity};transition-duration: ${changing ? fade : SETTINGS_FADE}ms;mix-blend-mode: ${data.blend || "normal"};filter: ${filters.join(" ") || "none"};`
+    }
+
+    function getTransform(data: OutVisualsLayer, width: number) {
+        // the edges of a blurred clip are see-through
+        const scale = (data.zoom || 1) * (width ? 1 + (blurSize(data) * 5) / width : 1)
+        return scale === 1 && !data.mirror ? "" : `transform: scale(${data.mirror ? -scale : scale}, ${scale});`
+    }
+
+    /** every color becomes a shade of this one */
+    function getTintMatrix(color: string) {
+        const row = (start: number) => {
+            const value = parseInt(color.slice(start, start + 2), 16) / 255
+            // white keeps the brightness, and the others get a bit more
+            const amount = value * (color === "#ffffff" ? 1 : 1.4)
+            return `${0.2126 * amount} ${0.7152 * amount} ${0.0722 * amount} 0 0`
+        }
+        return `${row(1)} ${row(3)} ${row(5)} 0 0 0 1 0`
     }
 
     // every screen follows the same clock, so a loop across several screens lines up
     let videos: { [key: number]: HTMLVideoElement | null } = {}
     function sync() {
-        layers.forEach(({ key, data }) => {
+        items.forEach(({ key, data }) => {
             const video = videos[key]
             if (!video || video.readyState < 2 || video.seeking) return
-            const drift = getDrift(video.currentTime, video.duration, data.startedAt, Date.now())
+            const speed = data.speed || 1
+            const drift = getDrift(video.currentTime, video.duration, data.startedAt, Date.now(), speed)
             if (Math.abs(drift) > 1) {
                 video.currentTime = Math.max(0, Math.min(video.duration, video.currentTime + drift))
-                video.playbackRate = 1
-            } else video.playbackRate = Math.abs(drift) > 0.04 ? 1 + Math.max(-0.1, Math.min(0.1, drift / 2)) : 1
+                video.playbackRate = speed
+            } else video.playbackRate = Math.abs(drift) > 0.04 ? speed * (1 + Math.max(-0.1, Math.min(0.1, drift / 2))) : speed
         })
     }
     const interval = setInterval(sync, 1000)
     onDestroy(() => clearInterval(interval))
 
-    function start(e: Event, startedAt: number) {
+    // right away when the speed is changed
+    $: speed = data?.speed || 1
+    $: if (speed) sync()
+
+    function start(e: Event, { startedAt, speed = 1 }: OutVisualsLayer) {
         const video = e.target as HTMLVideoElement
-        const drift = getDrift(0, video.duration, startedAt, Date.now())
+        const drift = getDrift(0, video.duration, startedAt, Date.now(), speed)
+        video.playbackRate = speed
         // a new clip starts from the beginning
         if (Math.abs(drift) > 1) video.currentTime = drift < 0 ? video.duration + drift : drift
     }
@@ -87,14 +154,17 @@
     }
 </script>
 
-<div class="visuals" class:covered={data?.covered} class:effect={isEffect} style="transition-duration: {fade}ms;" data-testid={isEffect ? "visuals_effect_layer" : "visuals_layer"}>
-    {#each layers as layer (layer.key)}
-        <div class="layer" class:visible={layer.ready && !layer.hidden} style="transition-duration: {fade}ms;" data-path={layer.data.path}>
-            {#if layer.data.type === "video"}
+<div class="visuals" bind:clientWidth={width} data-testid="visuals_layer_{index + 1}">
+    {#each items as item (item.key)}
+        {#if item.data.tint}
+            <svg width="0" height="0"><filter id={item.id} color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values={getTintMatrix(item.data.tint)} /></filter></svg>
+        {/if}
+        <div class="clip" style={getStyle(item, covered, changing, width)} data-path={item.data.path}>
+            {#if item.data.type === "video"}
                 <!-- data-animated: keeps the page busy (MainOutput.svelte) -->
-                <video use:release bind:this={videos[layer.key]} src={encodeFilePath(layer.data.path)} muted loop autoplay playsinline data-animated on:loadedmetadata={(e) => start(e, layer.data.startedAt)} on:canplay={() => loaded(layer.key)} />
+                <video use:release bind:this={videos[item.key]} src={encodeFilePath(item.data.path)} style={getTransform(item.data, width)} muted loop autoplay playsinline data-animated on:loadedmetadata={(e) => start(e, item.data)} on:canplay={() => loaded(item.key)} />
             {:else}
-                <img src={encodeFilePath(layer.data.path)} alt="" draggable="false" on:load={() => loaded(layer.key)} />
+                <img src={encodeFilePath(item.data.path)} style={getTransform(item.data, width)} alt="" draggable="false" on:load={() => loaded(item.key)} />
             {/if}
         </div>
     {/each}
@@ -102,25 +172,17 @@
 
 <style>
     .visuals,
-    .layer {
+    .clip {
         position: absolute;
         inset: 0;
         pointer-events: none;
+    }
+    .clip {
+        overflow: hidden;
         transition: opacity linear;
     }
-    .visuals.covered {
-        opacity: 0;
-    }
-
-    .visuals.effect {
-        mix-blend-mode: screen;
-    }
-
-    .layer {
-        opacity: 0;
-    }
-    .layer.visible {
-        opacity: 1;
+    svg {
+        position: absolute;
     }
 
     video,

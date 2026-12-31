@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { onDestroy } from "svelte"
+    import { onDestroy, tick } from "svelte"
     import { Main } from "../../../types/IPC/Main"
     import { ToMain } from "../../../types/IPC/ToMain"
     import type { VisualClip, VisualMood } from "../../../types/Visuals"
@@ -13,8 +13,9 @@
     import { encodeFilePath, getFileName, loadThumbnail, mediaSize } from "../helpers/media"
     import T from "../helpers/T.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
-    import { addClips, addMood, addReadyMade, clearVisuals, getClips, getFade, getLiveEffect, getLiveVisuals, getMoodClip, getMoodEffect, getMoods, playClip, playMood, removeClip, removeMood, setFade, setMoodClip, updateMood } from "./visuals"
-    import { MAX_FADE, MOOD_COLORS } from "./visualsHelper"
+    import { addClips, addMood, addReadyMade, changeLayers, clearVisuals, getClips, getFade, getLiveLayers, getLiveVisuals, getMoodClip, getMoods, playClip, playMood, removeClip, removeMood, saveAsMood, selectedLayer, setFade, updateMood } from "./visuals"
+    import LayersPanel from "./LayersPanel.svelte"
+    import { getMoodLayers, MAX_FADE, MOOD_COLORS, placeClip } from "./visualsHelper"
 
     const PICKER_ID = "visuals"
 
@@ -23,20 +24,16 @@
     $: fade = getFade($visuals)
     $: live = getLiveVisuals($outputs)
     $: isLive = !!live && !live.covered
-    $: liveEffect = getLiveEffect($outputs)
 
     $: backgrounds = clips.filter((a) => !a.isEffect)
     $: effects = clips.filter((a) => a.isEffect)
-    const isClipLive = (clip: VisualClip, ..._updater: any[]) => {
-        const current = clip.isEffect ? liveEffect : live
-        return !!current && !current.covered && current.path === clip.path
-    }
 
     // SET UP: clicking changes the moods, and nothing on the screens
 
     let setup = false
     let selectedId = ""
     $: selected = setup ? moods.find((a) => a.id === selectedId) : undefined
+    $: usedClips = (selected ? getMoodLayers(selected) : setup ? [] : getLiveLayers(live)).map((a) => a?.clipId)
 
     function toggleSetup() {
         setup = !setup
@@ -62,13 +59,23 @@
     function clickClip(e: MouseEvent, clip: VisualClip) {
         blur(e)
         if (!setup) playClip(clip)
-        else if (selected) setMoodClip(selected.id, clip)
+        else if (selected) changeLayers(selected.id, (layers) => placeClip(layers, clip, $selectedLayer))
     }
 
     function newMood() {
         setup = true
         selectedId = addMood(translateText("visuals.new_mood", $dictionary))
     }
+
+    // what is live, then choose a name
+    async function saveMood() {
+        const id = saveAsMood(translateText("visuals.new_mood", $dictionary))
+        setup = true
+        selectedId = id
+        await tick()
+        nameInput?.select()
+    }
+    let nameInput: HTMLInputElement | undefined
 
     async function deleteMood() {
         const id = selectedId
@@ -150,7 +157,7 @@
         if (!draggedClip) return
         e.preventDefault()
         const clip = clips.find((a) => a.id === draggedClip)
-        if (clip) setMoodClip(id, clip)
+        if (clip) changeLayers(id, (layers) => placeClip(layers, clip, 0))
         draggedClip = ""
     }
 
@@ -166,7 +173,7 @@
             <span class="seconds">{fade}{translateText("visuals.seconds", $dictionary)}</span>
         </label>
         <MaterialButton icon="connection" variant="outlined" on:click={openDevices}><T id="visuals.devices" /></MaterialButton>
-        <MaterialButton icon="clear" variant="outlined" disabled={$outLocked || (!live && !liveEffect)} on:click={clearVisuals}><T id="visuals.fade_out" /></MaterialButton>
+        <MaterialButton icon="clear" variant="outlined" disabled={$outLocked || !live} on:click={clearVisuals}><T id="visuals.fade_out" /></MaterialButton>
     </div>
 
     <div class="scroll">
@@ -213,7 +220,7 @@
         {#if setup}
             <div class="setup" data-testid="mood_setup">
                 {#if selected}
-                    <input class="moodName edit" type="text" aria-label={translateText("visuals.mood_name", $dictionary)} value={selected.name} on:input={(e) => updateMood(selectedId, { name: e.currentTarget.value })} />
+                    <input bind:this={nameInput} class="moodName edit" type="text" aria-label={translateText("visuals.mood_name", $dictionary)} value={selected.name} on:input={(e) => updateMood(selectedId, { name: e.currentTarget.value })} />
                     <div class="colors">
                         {#each MOOD_COLORS as color}
                             <button class="color" class:active={selected.color === color} style="background-color: {color};" aria-label={color} on:click={() => updateMood(selectedId, { color })} />
@@ -225,6 +232,16 @@
                     <p><T id="visuals.choose_mood" /></p>
                 {/if}
             </div>
+        {/if}
+
+        {#if clips.length && (!setup || selected)}
+            <div class="heading">
+                <h3><T id="visuals.layers" /></h3>
+                {#if !setup}
+                    <MaterialButton icon="add" variant="outlined" disabled={!usedClips.some(Boolean)} on:click={saveMood} small><T id="visuals.save_mood" /></MaterialButton>
+                {/if}
+            </div>
+            <LayersPanel mood={selected} draggedClip={clips.find((a) => a.id === draggedClip)} />
         {/if}
 
         {#each [{ id: "effects", items: effects }, { id: "clips", items: backgrounds }] as { id, items } (id)}
@@ -245,7 +262,7 @@
             {#if items.length}
                 <div class="clips" class:small={id === "effects"} data-testid={id}>
                     {#each items as clip (clip.id)}
-                        <div class="clip" class:live={!setup && isClipLive(clip, live, liveEffect)} class:selected={selected && (clip.isEffect ? getMoodEffect : getMoodClip)(selected, clips)?.id === clip.id}>
+                        <div class="clip" class:live={!setup && usedClips.includes(clip.id)} class:selected={setup && usedClips.includes(clip.id)}>
                             <button
                                 class="play"
                                 draggable="true"

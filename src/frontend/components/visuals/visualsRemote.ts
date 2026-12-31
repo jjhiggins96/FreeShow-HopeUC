@@ -6,7 +6,8 @@ import { connections, outLocked, outputs, serverData, visuals } from "../../stor
 import { setConnectedState } from "../../utils/sendData"
 import { getBase64Path, mediaSize } from "../helpers/media"
 import { getActiveOutputs } from "../helpers/output"
-import { clearVisuals, getClips, getLiveEffect, getLiveVisuals, getMoodClip, getMoods, playClip, playMood } from "./visuals"
+import { changeLayer, changeLayers, clearVisuals, getClips, getLiveLayers, getLiveVisuals, getMoodClip, getMoods, playClip, playMood } from "./visuals"
+import { getValidSettings, LAYERS } from "./visualsHelper"
 
 // The iPad & phone page (src/server/visuals). It uses the connection and password of RemoteShow,
 // but gets none of the songs, and never changes what is open on the computer.
@@ -16,7 +17,6 @@ export const VISUALS_PAGE = "visuals"
 export function getRemoteState(): VisualsRemoteState {
     const clips = getClips()
     const live = getLiveVisuals()
-    const effect = getLiveEffect()
 
     return {
         moods: getMoods()
@@ -24,9 +24,9 @@ export function getRemoteState(): VisualsRemoteState {
             .filter((a) => a.clipId),
         clips: clips.filter((a) => !a.isEffect).map((a) => ({ id: a.id, name: a.name })),
         effects: clips.filter((a) => a.isEffect).map((a) => ({ id: a.id, name: a.name })),
-        live: live && !live.covered ? { clipId: live.clipId, moodId: live.moodId || "" } : null,
-        liveEffect: effect && !effect.covered ? effect.clipId : "",
-        playing: !!live || !!effect,
+        layers: getLiveLayers(live).map((layer) => layer && { ...getValidSettings(layer), clipId: layer.clipId, name: clips.find((a) => a.id === layer.clipId)?.name || "" }),
+        liveMood: live && !live.covered ? live.moodId || "" : "",
+        playing: !!live,
         locked: !!get(outLocked),
         outputId: getActiveOutputs(get(outputs), true, true, true)[0] || ""
     }
@@ -77,14 +77,23 @@ export function connectVisualsPage(msg: ClientMessage) {
     return null
 }
 
+const getLayerIndex = (value: any) => (Number.isInteger(value) && value >= 0 && value < LAYERS ? (value as number) : 0)
+
 export const receiveVisuals = {
     VISUALS_MOOD: (msg: ClientMessage) => {
         const mood = getMoods().find((a) => a.id === msg.data)
         if (mood) playMood(mood)
     },
     VISUALS_CLIP: (msg: ClientMessage) => {
-        const clip = getClips().find((a) => a.id === msg.data)
-        if (clip) playClip(clip)
+        const clip = getClips().find((a) => a.id === msg.data?.id)
+        if (clip) playClip(clip, getLayerIndex(msg.data.layer))
+    },
+    VISUALS_LAYER: (msg: ClientMessage) => {
+        changeLayer("", getLayerIndex(msg.data?.layer), getValidSettings(msg.data?.settings))
+    },
+    VISUALS_REMOVE_LAYER: (msg: ClientMessage) => {
+        const index = getLayerIndex(msg.data)
+        changeLayers("", (layers) => layers.map((layer, i) => (i === index ? null : layer)))
     },
     VISUALS_FADE_OUT: () => {
         clearVisuals()

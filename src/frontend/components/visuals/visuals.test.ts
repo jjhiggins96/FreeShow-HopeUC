@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest"
-import type { OutVisuals } from "../../../types/Visuals"
-import { coverVisuals, fillMoods, getDefaultMoods, getDrift, sortReadyMade } from "./visualsHelper"
+import type { OutVisuals, VisualClip } from "../../../types/Visuals"
+import { coverVisuals, fillMoods, getDefaultMoods, getDrift, getMoodLayers, getOutLayers, getValidSettings, placeClip, sortReadyMade } from "./visualsHelper"
 
-const visuals: OutVisuals = { clipId: "a", path: "/a.mp4", type: "video", startedAt: 0, fade: 0 }
+const visuals: OutVisuals = { layers: [{ clipId: "a", path: "/a.mp4", type: "video", startedAt: 0 }], fade: 0 }
 
 describe("coverVisuals", () => {
     test("a new background covers the visuals", () => {
@@ -41,7 +41,45 @@ describe("ready-made clips", () => {
         const own = clip("Own")
         const readyMade = [clip("Aurora"), clip("Light Rays 2"), clip("Party Shapes"), clip("Teal Drift")]
         const moods = getDefaultMoods().map((a) => (a.id === "upbeat" ? { ...a, layers: [own.id] } : a))
-        const layers = fillMoods([...moods, { id: "x", name: "Mine", color: "", layers: [] }], [own, ...readyMade], readyMade).map((a) => a.layers)
-        expect(layers).toEqual([["id Aurora", "id Light Rays 2"], ["id Own"], [], ["id Teal Drift"], [], []])
+        const layers = fillMoods([...moods, { id: "x", name: "Mine", color: "", layers: [] }], [own, ...readyMade], readyMade).map((a) => getMoodLayers(a).map((layer) => layer?.clipId || ""))
+        expect(layers).toEqual([
+            ["id Aurora", "id Light Rays 2", ""],
+            ["id Own", "", ""],
+            ["", "", ""],
+            ["id Teal Drift", "", ""],
+            ["", "", ""],
+            ["", "", ""]
+        ])
+    })
+})
+
+describe("layers", () => {
+    const clip = (id: string, isEffect = false): VisualClip => ({ id, name: id, path: `/${id}.mp4`, type: "video", isEffect })
+    const [a, b, dust, haze, bokeh] = [clip("a"), clip("b"), clip("dust", true), clip("haze", true), clip("bokeh", true)]
+    const ids = (layers: any[]) => layers.map((layer) => layer?.clipId || "")
+
+    test("effects are stacked on top, and removed when used again", () => {
+        let layers = placeClip([null, null, null], a)
+        layers = placeClip(layers, dust)
+        layers = placeClip(layers, haze)
+        expect(ids(layers)).toEqual(["a", "dust", "haze"])
+        expect(layers.map((layer) => layer?.blend)).toEqual([undefined, "screen", "screen"])
+        expect(ids(placeClip(layers, bokeh))).toEqual(["a", "dust", "bokeh"])
+        expect(ids(placeClip(layers, dust))).toEqual(["a", "", "haze"])
+    })
+    test("a clip goes in the selected layer, and keeps its settings", () => {
+        const layers = placeClip([{ clipId: "a" }, { clipId: "dust", blend: "normal", hue: 40, hidden: true }, null], b, 1)
+        expect(layers[1]).toEqual({ clipId: "b", blend: "normal", hue: 40, hidden: false })
+        expect(placeClip(layers, haze, 1)[1]?.blend).toBe("screen")
+    })
+    test("a change of speed continues from the same place", () => {
+        const [before] = getOutLayers([{ clipId: "a" }], [a], [null], 1000)
+        const [after] = getOutLayers([{ clipId: "a", speed: 2 }], [a], [before], 5000)
+        // 4 seconds in
+        expect(getDrift(4, 12, after!.startedAt, 5000, 2)).toBeCloseTo(0)
+        expect(getDrift(6, 12, after!.startedAt, 6000, 2)).toBeCloseTo(0)
+    })
+    test("only known settings are accepted from other devices", () => {
+        expect(getValidSettings({ opacity: 5, speed: "2", blur: NaN, blend: "url(x)", tint: "red;", path: "/etc/passwd", clipId: "x", mirror: 1, hue: 90 })).toEqual({ opacity: 1, mirror: true, hue: 90 })
     })
 })

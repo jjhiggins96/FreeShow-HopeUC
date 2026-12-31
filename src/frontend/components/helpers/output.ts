@@ -279,7 +279,6 @@ export function setOutput(type: string, data: any, toggle = false, outputId = ""
 
                 if (data) data = changeOutputBackground(data, { id })
                 if (a[id].out!.visuals) a[id].out!.visuals = coverVisuals(a[id].out!.visuals, a[id].out!.background, data)
-                if (a[id].out!.visualsEffect) a[id].out!.visualsEffect = coverVisuals(a[id].out!.visualsEffect, a[id].out!.background, data)
             }
 
             let outData = a[id].out?.[type] || null

@@ -100,7 +100,6 @@ export interface OutData {
     refresh?: number
     background?: null | OutBackground
     visuals?: null | OutVisuals
-    visualsEffect?: null | OutVisuals
     slide?: null | OutSlide
     effects?: string[]
     overlays?: string[]

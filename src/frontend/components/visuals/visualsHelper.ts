@@ -1,12 +1,27 @@
 import type { OutBackground } from "../../../types/Show"
-import type { OutVisuals, VisualClip, VisualMood } from "../../../types/Visuals"
+import type { OutVisuals, OutVisualsLayer, VisualBlend, VisualClip, VisualLayer, VisualLayerSettings, VisualMood } from "../../../types/Visuals"
 
 // no store imports, so this can be unit tested & used by the output helpers
 
 export const DEFAULT_FADE = 2
 export const MAX_FADE = 6
 
+export const LAYERS = 3
+export const BLENDS: VisualBlend[] = ["normal", "screen", "overlay", "multiply", "difference"]
+/** min, max, default */
+export const LAYER_RANGES = {
+    opacity: [0, 1, 1],
+    brightness: [0, 2, 1],
+    speed: [0.25, 3, 1],
+    blur: [0, 1, 0],
+    hue: [0, 360, 0],
+    zoom: [1, 3, 1]
+} as const
+export type LayerRange = keyof typeof LAYER_RANGES
+
 export const MOOD_COLORS = ["#1f6feb", "#8957e5", "#d63384", "#e5534b", "#e8890c", "#d4a72c", "#2da44e", "#1b9e9e"]
+/** white = black & white */
+export const TINTS = ["#ffffff", ...MOOD_COLORS]
 
 export function getDefaultMoods(): VisualMood[] {
     const moods: [string, string][] = [
@@ -38,12 +53,88 @@ export function sortReadyMade(paths: string[]) {
     return [...paths].sort((a, b) => position(a) - position(b))
 }
 
+/** always the same number of layers, null when empty */
+export function getMoodLayers(mood: VisualMood): (VisualLayer | null)[] {
+    return Array.from({ length: LAYERS }, (_, i) => {
+        const layer = mood.layers[i]
+        return typeof layer === "string" ? newLayer(layer, i) : layer || null
+    })
+}
+
+// LAYERS
+
+const newLayer = (clipId: string, index: number): VisualLayer => ({ clipId, ...(index ? { blend: "screen" as const } : {}) })
+
+/** an effect goes in an empty layer on top, and is removed if it's already used */
+export function placeClip(layers: (VisualLayer | null)[], clip: VisualClip, selected = 0) {
+    const next = [...layers]
+
+    if (clip.isEffect) {
+        const existing = next.findIndex((a) => a?.clipId === clip.id)
+        if (existing > -1) {
+            next[existing] = null
+            return next
+        }
+        if (selected === 0) {
+            const free = next.findIndex((a, i) => i > 0 && !a)
+            selected = free < 0 ? LAYERS - 1 : free
+        }
+    }
+
+    const current = next[selected]
+    if (!current) next[selected] = newLayer(clip.id, selected)
+    else {
+        next[selected] = { ...current, clipId: clip.id, hidden: false }
+        // it would only be black
+        if (clip.isEffect && (current.blend || "normal") === "normal") next[selected]!.blend = "screen"
+    }
+    return next
+}
+
+/** keeps valid values only (they can come from another device) */
+export function getValidSettings(data: any): VisualLayerSettings {
+    const settings: any = {}
+    Object.entries(data || {}).forEach(([key, value]) => {
+        if (key in LAYER_RANGES) {
+            const [min, max] = LAYER_RANGES[key as keyof typeof LAYER_RANGES]
+            if (typeof value === "number" && Number.isFinite(value)) settings[key] = Math.max(min, Math.min(max, value))
+        } else if (key === "mirror" || key === "hidden") settings[key] = !!value
+        else if (key === "blend" && BLENDS.includes(value as VisualBlend)) settings[key] = value
+        else if (key === "tint" && (value === "" || TINTS.includes(value as string))) settings[key] = value
+    })
+    return settings
+}
+
+/** what is sent to the screens: a clip that keeps playing continues from the same place */
+export function getOutLayers(layers: (VisualLayer | null)[], clips: VisualClip[], previous: (OutVisualsLayer | null)[], now: number): (OutVisualsLayer | null)[] {
+    return layers.map((layer, i) => {
+        if (!layer) return null
+        const current = previous[i]
+        // it can have been removed from the page while it's playing
+        const clip = clips.find((a) => a.id === layer.clipId) || (current?.clipId === layer.clipId ? current : null)
+        if (!clip) return null
+
+        const isSame = current?.path === clip.path
+        const speedChange = (current?.speed ?? 1) / (layer.speed ?? 1)
+        const startedAt = !isSame ? now : speedChange === 1 ? current.startedAt : now - (now - current.startedAt) * speedChange
+        return { ...layer, path: clip.path, type: clip.type, startedAt }
+    })
+}
+
 /** moods that already have a clip are left alone */
 export function fillMoods(moods: VisualMood[], clips: VisualClip[], readyMade: VisualClip[]): VisualMood[] {
     return moods.map((mood) => {
         const names = READY_MADE_MOODS[mood.id]
-        if (!names || mood.layers.some((id) => clips.some((a) => a.id === id))) return mood
-        return { ...mood, layers: names.flatMap((name) => readyMade.find((a) => isReadyMade(a.path, name))?.id || []) }
+        if (!names || getMoodLayers(mood).some((layer) => clips.some((a) => a.id === layer?.clipId))) return mood
+        return {
+            ...mood,
+            layers: names.flatMap((name, i) =>
+                readyMade
+                    .filter((a) => isReadyMade(a.path, name))
+                    .slice(0, 1)
+                    .map((a) => newLayer(a.id, i))
+            )
+        }
     })
 }
 
@@ -58,9 +149,9 @@ export function coverVisuals(visuals: OutVisuals | null | undefined, previous: O
 }
 
 /** seconds the video is behind (+) or ahead (-) of the shared clock, the short way around the loop */
-export function getDrift(currentTime: number, duration: number, startedAt: number, now: number) {
+export function getDrift(currentTime: number, duration: number, startedAt: number, now: number, speed = 1) {
     if (!Number.isFinite(duration) || duration <= 0) return 0
-    const target = (Math.max(0, now - startedAt) / 1000) % duration
+    const target = ((Math.max(0, now - startedAt) / 1000) * speed) % duration
     let drift = target - currentTime
     if (drift > duration / 2) drift -= duration
     if (drift < -duration / 2) drift += duration
