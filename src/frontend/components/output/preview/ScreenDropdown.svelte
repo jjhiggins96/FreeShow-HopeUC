@@ -4,6 +4,7 @@
     import { translateText } from "../../../utils/language"
     import Icon from "../../helpers/Icon.svelte"
     import T from "../../helpers/T.svelte"
+    import { getMenuPosition } from "./menuPosition"
 
     // Choose all screens, or one of them
 
@@ -34,12 +35,7 @@
         if (e.detail) button.blur()
         if (!open) return
 
-        // not cut off by the column, and scrolls when there are more screens than there is room for
-        const GAP = 4
-        const box = button.getBoundingClientRect()
-        const below = window.innerHeight - box.bottom
-        const upwards = below < 250 && box.top > below
-        position = `left: ${box.left}px;width: ${box.width}px;max-height: ${(upwards ? box.top : below) - GAP * 3}px;` + (upwards ? `bottom: ${window.innerHeight - box.top + GAP}px;` : `top: ${box.bottom + GAP}px;`)
+        position = getMenuPosition(button)
     }
 
     function mousedown(e: MouseEvent) {

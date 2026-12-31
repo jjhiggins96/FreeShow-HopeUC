@@ -8,7 +8,7 @@ import type { Metadata, Themes } from "../../types/Settings"
 import { migrateAudioEffects } from "../audio/effects/audioEffectsHelpers"
 import { initAudioRouting } from "../audio/routing/audioRoutingInit"
 import { clone, keysToID } from "../components/helpers/array"
-import { checkFFmpeg, checkWindowCapture, DEFAULT_SCREEN_COLOR, setOutput, startScene, toggleOutputs } from "../components/helpers/output"
+import { checkFFmpeg, checkWindowCapture, DEFAULT_SCREEN_COLOR, OLD_DEFAULT_SCREEN_COLORS, setOutput, startScene, toggleOutputs } from "../components/helpers/output"
 import { migrateOutputsRtmp } from "../components/helpers/rtmpDestinations"
 import { defaultThemes } from "../components/settings/tabs/defaultThemes"
 import { sendMain } from "../IPC/main"
@@ -148,12 +148,13 @@ export function updateSettings(data: any) {
         delete data.remotePassword
     }
 
-    // the default screen color was pink (only once, so it can still be chosen)
-    if (data.outputs && !data.special?.screenColorsUpdated) {
+    // the default screen color was pink, and new screens got the main color of the look that was used (only once, so they can still be chosen)
+    // 2: version 1.0.10 only changed the pink ones
+    if (data.outputs && data.special?.screenColorsUpdated !== 2) {
         Object.values(data.outputs).forEach((output: any) => {
-            if (output.color?.toLowerCase() === "#f0008c") output.color = DEFAULT_SCREEN_COLOR
+            if (OLD_DEFAULT_SCREEN_COLORS.includes(output.color?.toLowerCase())) output.color = DEFAULT_SCREEN_COLOR
         })
-        data.special = { ...data.special, screenColorsUpdated: true }
+        data.special = { ...data.special, screenColorsUpdated: 2 }
     }
 
     Object.entries(data).forEach(([key, value]: any) => {

@@ -21,14 +21,16 @@
     export let active = false
     export let list = false
     export let selectable = true
-    /** only to choose a layout, not to change it */
-    export let chooseOnly = false
+    /** without the name, and not a button */
+    export let pictureOnly = false
+    /** the screen to use the size of */
+    export let outputId = ""
 
     const profile = getAccess("stage")
     let readOnly = profile.global === "read" || profile[id] === "read"
 
     let ratio = 1
-    $: stageOutputId = getStageOutputId($outputs)
+    $: stageOutputId = outputId || getStageOutputId($outputs)
     $: resolution = getStageResolution(stageOutputId, $outputs)
 
     function edit(e: any) {
@@ -63,10 +65,10 @@
 </script>
 
 <!-- WIP duplicate of StageLayout.svelte (pretty much) -->
-<div class="main" class:active style="width: {100 / columns}%" class:list>
-    <div class="slide {chooseOnly ? '' : `context #stage_slide${readOnly ? '_readonly' : ''}`}" class:disabled={layout.disabled} style={layout.settings.color ? `background-color: ${layout.settings.color};` : ""} tabindex={0} role="button" on:click on:keydown={triggerClickOnEnterSpace}>
+<div class="main" class:pictureOnly class:active style="width: {100 / columns}%" class:list>
+    <div class="slide {pictureOnly ? '' : `context #stage_slide${readOnly ? '_readonly' : ''}`}" class:disabled={layout.disabled} style={layout.settings.color ? `background-color: ${layout.settings.color};` : ""} tabindex={pictureOnly ? undefined : 0} role={pictureOnly ? undefined : "button"} on:click on:keydown={triggerClickOnEnterSpace}>
         <div style="width: 100%;">
-            <SelectElem id="stage" data={{ id }} {selectable}>
+            <SelectElem id="stage" data={{ id }} selectable={selectable && !pictureOnly}>
                 <Zoomed background={layout.items.length ? "black" : "transparent"} style="width: 100%;" {resolution} id={stageOutputId} isStage disableStyle center bind:ratio>
                     {#each stageItems as item (item.id)}
                         {#if (item.type || item.enabled !== false) && (!item.conditions?.showItem && !item.bindings?.length ? true : shouldItemBeShown(stageItemToItem(item), item.type === "slide_text" ? getSlideTextItems(layout, item, $outputs || $allOutputs) : [], { type: "stage" }, conditionsUpdater))}
@@ -74,24 +76,22 @@
                         {/if}
                     {/each}
                 </Zoomed>
-                <div class="label" style="position: relative;" data-title={layout.name}>
-                    {#if layout.password}
-                        <span style="position: absolute;left: 5px;" data-title={translateText("remote.password")}>
-                            <Icon id="locked" size={0.8} style="opacity: 0.5;" white />
-                        </span>
-                    {/if}
-
-                    <!-- no need to display index number -->
-                    <!-- <span style="position: absolute;display: contents;">{index + 1}</span> -->
-
-                    <span class="text">
-                        {#if chooseOnly}
-                            <p>{layout.name || "—"}</p>
-                        {:else}
-                            <HiddenInput value={layout.name} id={"stage_" + id} on:edit={edit} allowEmpty={false} allowEdit={!readOnly} />
+                {#if !pictureOnly}
+                    <div class="label" style="position: relative;" data-title={layout.name}>
+                        {#if layout.password}
+                            <span style="position: absolute;left: 5px;" data-title={translateText("remote.password")}>
+                                <Icon id="locked" size={0.8} style="opacity: 0.5;" white />
+                            </span>
                         {/if}
-                    </span>
-                </div>
+
+                        <!-- no need to display index number -->
+                        <!-- <span style="position: absolute;display: contents;">{index + 1}</span> -->
+
+                        <span class="text">
+                            <HiddenInput value={layout.name} id={"stage_" + id} on:edit={edit} allowEmpty={false} allowEdit={!readOnly} />
+                        </span>
+                    </div>
+                {/if}
             </SelectElem>
         </div>
     </div>
@@ -102,6 +102,9 @@
         display: flex;
         position: relative;
         padding: 2px;
+    }
+    .main.pictureOnly {
+        padding: 0;
     }
     .main.list {
         width: 100%;

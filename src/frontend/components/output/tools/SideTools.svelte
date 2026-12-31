@@ -8,7 +8,6 @@
     import AudioTool from "./AudioTool.svelte"
     import OverlayTool from "./OverlayTool.svelte"
     import StageTool from "./StageTool.svelte"
-    import { runMenuBarAction } from "../../menuBar/menuBar"
     import Actions from "../../drawer/pages/Actions.svelte"
     import OBS from "../../drawer/pages/OBS.svelte"
     import Variables from "../../drawer/pages/Variables.svelte"
@@ -61,13 +60,6 @@
         activePopup.set(active === "timer" ? "timer" : active === "actions" ? "action" : "variable")
     }
 
-    // these are changed on another page
-    const editNames = { overlays: "overlays.edit", stage: "menu_bar.edit_layouts" }
-    function editItems() {
-        if (active === "stage") runMenuBarAction("edit_layouts")
-        else openDrawer("overlays")
-    }
-
     // TAGS
 
     const filters = { timer: activeTimerTagFilter, actions: activeActionTagFilter, variables: activeVariableTagFilter }
@@ -96,15 +88,15 @@
         </div>
 
         {#if !closed}
-            {#if newNames[active] || editNames[active]}
+            {#if newNames[active] || active === "overlays" || active === "stage"}
                 <div class="heading">
                     <p>
                         {#key active}<T id={tabs.find((a) => a.id === active)?.name || ""} />{/key}
                     </p>
                     {#if newNames[active]}
                         <MaterialButton style="padding: 0.4em 0.6em;" icon="add" title={newNames[active]} disabled={access[active]?.global === "read"} on:click={createNew} />
-                    {:else}
-                        <MaterialButton style="padding: 0.4em 0.6em;" icon="edit" title={editNames[active]} on:click={editItems} />
+                    {:else if active === "overlays"}
+                        <MaterialButton style="padding: 0.4em 0.6em;" icon="edit" title="overlays.edit" on:click={() => openDrawer("overlays")} />
                     {/if}
                 </div>
             {/if}
@@ -184,6 +176,7 @@
         align-items: center;
         justify-content: space-between;
         flex-shrink: 0;
+        min-height: 29px;
         padding-inline-start: 10px;
         border-bottom: 1px solid var(--primary-lighter);
     }

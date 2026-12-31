@@ -18,13 +18,15 @@ const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const clickMenu = async (id: string) => (await app.browserWindow(main)).evaluate((window, data) => window.webContents.send("MAIN", { channel: "MENU", data }), id)
 const tools = () => main.getByTestId("side_tools")
 const tab = (name: string) => tools().locator(`.tabs button[data-title*="${name}"]`)
-const layouts = () => main.getByTestId("stage_tool_layouts").locator(".main")
-const layout = (name: string) => layouts().filter({ hasText: name })
-async function chooseScreen(name: string) {
-    const menu = main.getByTestId("stage_tool_screens")
-    await menu.locator(".current").click()
-    await menu.getByRole("option", { name, exact: true }).click()
-    await expect(menu.locator(".current")).toHaveText(name)
+const rows = () => tools().getByTestId("stage_screen")
+const row = (name: string) => rows().filter({ hasText: name }).locator(".current")
+const menu = () => main.getByTestId("stage_layout_menu")
+const option = (name: string) => menu().getByRole("option").filter({ hasText: name })
+async function choose(screen: string, layout: string) {
+    await row(screen).click()
+    await option(layout).click()
+    await expect(menu()).toHaveCount(0)
+    await expect(row(screen).locator(".layout")).toHaveText(layout)
 }
 
 /** what the stage screens really show */
@@ -54,7 +56,7 @@ async function launch() {
         // the app is on the first one
         const display = screen.getPrimaryDisplay()
         const make = (id: number, label: string, x: number, width = 1280, height = 720) => ({ ...display, id, label, internal: id === 1, scaleFactor: 1, bounds: { x, y: 0, width, height }, workArea: { x, y: 0, width, height }, size: { width, height }, workAreaSize: { width, height } })
-        const displays = [make(1, "Built-in Display", 0, 1400, 900), make(2, "Stage TV", 3000), make(3, "Band TV", 5000)]
+        const displays = [make(1, "Built-in Display", 0, 1400, 900), make(2, "Stage TV", 3000), make(3, "Band TV", 5000, 720, 1280)]
         screen.getAllDisplays = () => displays
     }, folders[2].name)
 
@@ -111,7 +113,7 @@ test("Tells how to add a stage screen when there is none", async () => {
     await main.getByTestId("settings_window").locator(".window-close").click()
 })
 
-test("Changes the layout of all stage screens, or one of them", async () => {
+test("Each stage screen has a row, to change its layout", async () => {
     // two stage screens and three layouts
     await main.keyboard.press("Control+s")
     await delay(2_000)
@@ -123,55 +125,63 @@ test("Changes the layout of all stage screens, or one of them", async () => {
     })
     changeFile("settings.json", ({ outputs }) => {
         const audience: any = Object.values(outputs)[0]
-        ;["Stage TV", "Band TV"].forEach((name, i) => (outputs[`stage${i}`] = { ...audience, id: `stage${i}`, name, enabled: true, active: true, placeholder: false, stageOutput: "lyrics", screen: String(i + 2), bounds: { x: i ? 5000 : 3000, y: 0, width: 1280, height: 720 }, out: {} }))
+        ;["Stage TV", "Band TV"].forEach((name, i) => (outputs[`stage${i}`] = { ...audience, id: `stage${i}`, name, enabled: true, active: true, placeholder: false, stageOutput: "lyrics", screen: String(i + 2), bounds: { x: i ? 5000 : 3000, y: 0, width: i ? 720 : 1280, height: i ? 1280 : 720 }, out: {} }))
     })
     await launch()
 
     await expect(main.locator(".grid > .main")).toHaveCount(2, { timeout: 30_000 })
     await tab("Stage layouts").waitFor()
-    if (!(await layouts().count())) await tab("Stage layouts").click()
-    await expect(layouts()).toHaveCount(3)
-    await expect(layout("Lyrics")).toHaveClass(/active/)
+    if (!(await rows().count())) await tab("Stage layouts").click()
+    await expect(rows()).toHaveCount(2)
+    await expect(row("Stage TV").locator(".layout")).toHaveText("Lyrics")
     // the screens are made a moment after the app has opened
     await expect.poll(shownText, { timeout: 20_000 }).toEqual(["Lyrics", "Lyrics"])
     await clickMenu("toggle_stage")
     await expect(main.locator("#stage_screens_button")).toHaveClass(/\bon\b/)
 
-    // both
-    await layout("Speaker").click()
-    await expect.poll(shownText).toEqual(["Speaker", "Speaker"])
-    await expect(layout("Speaker")).toHaveClass(/active/)
-    await expect(layout("Lyrics")).not.toHaveClass(/active/)
-
-    // one
-    await chooseScreen("Band TV")
-    await layout("Countdown").click()
+    await choose("Stage TV", "Speaker")
+    await expect.poll(shownText).toEqual(["Lyrics", "Speaker"])
+    await expect(row("Band TV").locator(".layout")).toHaveText("Lyrics")
+    await choose("Band TV", "Countdown")
     await expect.poll(shownText).toEqual(["Countdown", "Speaker"])
-    await expect(layout("Speaker")).not.toHaveClass(/active/)
-    await screenshot("one-screen")
-    await chooseScreen("Stage TV")
-    await expect(layout("Speaker")).toHaveClass(/active/)
-    await expect(layout("Countdown")).not.toHaveClass(/active/)
+    await screenshot("rows")
 
-    // all of the ones in use are marked
-    await chooseScreen("All stage screens")
-    await expect(layout("Speaker")).toHaveClass(/active/)
-    await expect(layout("Countdown")).toHaveClass(/active/)
-    await screenshot("all-screens")
+    // the one in use is marked, and has a picture
+    await row("Stage TV").click()
+    await expect(menu().getByRole("option")).toHaveCount(3)
+    await expect(menu().locator("[aria-selected=true]")).toHaveCount(1)
+    await expect(option("Speaker")).toHaveAttribute("aria-selected", "true")
+    await expect(option("Speaker").locator(".picture")).toContainText("Speaker text")
+    await screenshot("menu")
+
+    // clicking somewhere else, or escape, closes it without changing anything
+    await main.locator("#projectArea").click({ position: { x: 100, y: 200 } })
+    await expect(menu()).toHaveCount(0)
+    await row("Band TV").click()
+    await expect(menu()).toHaveCount(1)
+    await expect(option("Countdown")).toHaveAttribute("aria-selected", "true")
+    // a tall screen does not make the list longer
+    expect((await option("Countdown").boundingBox())!.height).toBeLessThan(60)
+    await screenshot("menu-tall")
+    await main.keyboard.press("Escape")
+    await expect(menu()).toHaveCount(0)
+    await expect.poll(shownText).toEqual(["Countdown", "Speaker"])
 })
 
 test("The keyboard still changes slides after choosing a layout", async () => {
     await main.locator(".grid > .main").first().click()
     await expect(main.locator(".grid > .main").first()).toHaveClass(/active/)
-    await layout("Lyrics").click()
+    await choose("Stage TV", "Lyrics")
+    await choose("Band TV", "Lyrics")
     await main.keyboard.press("Space")
     await expect(main.locator(".grid > .main").nth(1)).toHaveClass(/active/)
     await expect.poll(shownText).toEqual(["Lyrics", "Lyrics"])
 })
 
 test("Opens the layouts to edit them", async () => {
-    await tools().locator(".heading button").click()
+    await row("Stage TV").click()
+    await menu().getByText("Edit Layouts").click()
     await expect(main.getByText("New layout").first()).toBeVisible()
     await main.locator(".top").getByText("Show", { exact: true }).click()
-    await expect(layouts()).toHaveCount(3)
+    await expect(rows()).toHaveCount(2)
 })

@@ -1157,6 +1157,8 @@ export function removeRtmpDestination(outputId: string, destinationId: string) {
 
 // marks what is live: different from the blue of toggles, the green of the preview, and the red of "Clear all"
 export const DEFAULT_SCREEN_COLOR = "#FF8A1F"
+// given automatically before: the pink default, and the main color of the black and white, blue & charcoal looks
+export const OLD_DEFAULT_SCREEN_COLORS = ["#f0008c", "#ffffff", "#338bff", "#8f8f8f"]
 
 export const defaultOutput: Output = {
     enabled: true,
