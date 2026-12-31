@@ -1,14 +1,19 @@
 <script lang="ts">
-    import type { OutVisuals } from "../../../../types/Visuals"
-    import { LAYERS } from "../../visuals/visualsHelper"
+    import type { OutVisuals, OutVisualsLayer } from "../../../../types/Visuals"
     import VisualsLayer from "./VisualsLayer.svelte"
 
     export let data: OutVisuals | null = null
 
     let fade = 0
-    $: if (data) fade = data.fade
+    let layers: OutVisualsLayer[] = []
+    $: update(data)
+    function update(data: OutVisuals | null) {
+        if (data) fade = data.fade
+        // the last ones have to fade out
+        layers = data?.layers || layers.map((a) => ({ ...a, clip: null }))
+    }
 </script>
 
-{#each { length: LAYERS } as _, i}
-    <VisualsLayer data={data?.layers?.[i] || null} covered={!!data?.covered} {fade} index={i} />
+{#each layers as layer, i (layer.id)}
+    <VisualsLayer {layer} covered={!!data?.covered} {fade} index={i} />
 {/each}

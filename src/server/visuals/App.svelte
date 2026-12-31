@@ -1,9 +1,9 @@
 <script lang="ts">
     import { onDestroy } from "svelte"
     import { io } from "socket.io-client"
-    import type { VisualLayerSettings } from "../../types/Visuals"
+    import type { VisualClipSettings } from "../../types/Visuals"
     import type { VisualsRemoteState } from "../../types/VisualsRemote"
-    import { LAYER_RANGES, LAYERS, TINTS, type LayerRange } from "../../frontend/components/visuals/visualsHelper"
+    import { CLIP_RANGES, TINTS, type ClipRange } from "../../frontend/components/visuals/visualsHelper"
 
     // Moods and clips on an iPad or phone, next to the computer
 
@@ -72,7 +72,7 @@
         VISUALS: (data: VisualsRemoteState) => {
             state = data
             pending = ""
-            const ids = [...data.moods.map((a) => a.clipId), ...data.effects.map((a) => a.id), ...data.clips.map((a) => a.id)]
+            const ids = [...data.moods.map((a) => a.clipId), ...Object.keys(data.clips)]
             ids.forEach((id) => {
                 if (requested.has(id)) return
                 requested.add(id)
@@ -118,46 +118,56 @@
         setTimeout(() => (pending = pending === id ? "" : pending), 1500)
     }
 
-    const pressClip = (id: string) => press("VISUALS_CLIP", id, { id, layer: selected })
+    // GRID
 
-    // LAYERS
+    let selectedId = ""
+    $: layers = [...(state?.layers || [])].reverse()
+    $: selected = layers.some((a) => a.id === selectedId) ? selectedId : state?.layers[0]?.id || ""
+    $: liveCell = state?.live.layers[selected]
+    $: current = getCurrent(state, selected, changed)
 
-    const RANGE_NAMES: { [key in LayerRange]: string } = { opacity: "Strength", brightness: "Brightness", speed: "Speed", blur: "Blur", hue: "Shift colours", zoom: "Zoom" }
-    const ranges = Object.keys(LAYER_RANGES) as LayerRange[]
-    const layerIndexes = Array.from({ length: LAYERS }, (_, i) => i)
-    let selected = 0
+    function clickCell(layerId: string, columnId: string) {
+        selectedId = layerId
+        press("VISUALS_CELL", layerId + columnId, { layerId, columnId })
+    }
+
+    // SLIDERS
+
+    const RANGE_NAMES: { [key in ClipRange]: string } = { brightness: "Brightness", speed: "Speed", blur: "Blur", hue: "Shift colours", zoom: "Scale", rotation: "Rotation", x: "Position X", y: "Position Y" }
+    const ranges: ClipRange[] = ["brightness", "speed", "blur", "hue", "zoom", "rotation"]
 
     // the computer answers a bit later, so the sliders would jump back while they're moved
-    let changed: { layer: number; settings: VisualLayerSettings; at: number } | null = null
-    let sendTimeout: any = null
-    function change(settings: VisualLayerSettings) {
-        const index = selected
-        changed = { layer: index, settings: { ...(changed?.layer === index ? changed.settings : {}), ...settings }, at: Date.now() }
-        if (sendTimeout) return
-        sendTimeout = setTimeout(() => {
-            sendTimeout = null
-            if (changed) send("VISUALS_LAYER", { layer: changed.layer, settings: changed.settings })
-        }, 50)
-        setTimeout(forgetChange, 700)
+    type Change = { channel: string; ids: { layerId: string; columnId?: string }; settings: VisualClipSettings & { opacity?: number }; at: number; timeout: any }
+    let changed: { [key: string]: Change } = {}
+    function change(channel: string, ids: Change["ids"], settings: Change["settings"]) {
+        const key = channel + ids.layerId + (ids.columnId || "")
+        const previous = changed[key]
+        const timeout =
+            previous?.timeout ||
+            setTimeout(() => {
+                const latest = changed[key]
+                latest.timeout = null
+                send(channel, { ...latest.ids, settings: latest.settings })
+            }, 50)
+        changed = { ...changed, [key]: { channel, ids, settings: { ...previous?.settings, ...settings }, at: Date.now(), timeout } }
     }
-    function forgetChange() {
-        if (changed && Date.now() - changed.at >= 650) changed = null
-        else if (changed) setTimeout(forgetChange, 300)
-    }
-    function selectLayer(index: number) {
-        // don't lose the last change
-        if (changed && sendTimeout) send("VISUALS_LAYER", { layer: changed.layer, settings: changed.settings })
-        clearTimeout(sendTimeout)
-        sendTimeout = changed = null
-        selected = index
-    }
+    const forget = setInterval(() => {
+        const recent = Object.entries(changed).filter(([_, a]) => a.timeout || Date.now() - a.at < 700)
+        if (recent.length !== Object.keys(changed).length) changed = Object.fromEntries(recent)
+    }, 300)
+    onDestroy(() => clearInterval(forget))
 
-    $: layers = state?.layers || []
-    $: current = layers[selected] ? { ...layers[selected]!, ...(changed?.layer === selected ? changed.settings : {}) } : null
-    $: liveClips = layers.map((a) => a?.clipId || "")
-    $: lowest = layers.find((a) => a)
+    const getOpacity = (layer: VisualsRemoteState["layers"][number], all: typeof changed) => all["VISUALS_LAYER" + layer.id]?.settings.opacity ?? layer.opacity ?? 1
+    function getCurrent(state: VisualsRemoteState | null, layerId: string, all: typeof changed) {
+        const live = state?.live.layers[layerId]
+        const cell = state?.columns.find((a) => a.id === live?.columnId)?.cells[layerId]
+        return live && cell ? { ...cell, ...all["VISUALS_CLIP" + layerId + live.columnId]?.settings } : null
+    }
+    const changeClip = (settings: VisualClipSettings) => liveCell && change("VISUALS_CLIP", { layerId: selected, columnId: liveCell.columnId }, settings)
+
     $: disabled = status !== "ready" || !!state?.locked
-    $: liveName = !lowest ? "" : state?.moods.find((a) => a.id === state?.liveMood)?.name || layers.flatMap((a) => a?.name || []).join(" + ")
+    $: liveClips = (state?.layers || []).flatMap((a) => state?.live.layers[a.id]?.clipId || [])
+    $: liveName = !liveClips.length ? "" : state?.moods.find((a) => a.id === state?.live.moodId)?.name || liveClips.flatMap((id) => state?.clips[id] || []).join(" + ")
 </script>
 
 {#if state && status !== "password"}
@@ -166,48 +176,33 @@
             <div class="picture" data-testid="picture">
                 {#if picture}
                     <img src={picture} alt="On the screens now" />
-                {:else if lowest && thumbnails[lowest.clipId]}
-                    <img src={thumbnails[lowest.clipId]} alt="" />
+                {:else if thumbnails[liveClips[0]]}
+                    <img src={thumbnails[liveClips[0]]} alt="" />
                 {/if}
             </div>
             <p class="now">
                 {#if status !== "ready"}Reconnecting to the computer…
                 {:else if state.locked}The screens are locked on the computer
-                {:else if lowest}<span class="dot" />{liveName}
+                {:else if liveClips.length}<span class="dot" />{liveName}
                 {:else}No visuals playing{/if}
             </p>
 
-            <div class="layers" data-testid="layers">
-                <div class="tabs">
-                    {#each layerIndexes as index}
-                        <button class="tab" class:active={selected === index} aria-pressed={selected === index} on:click={() => selectLayer(index)}>
-                            {#if layers[index]}
-                                {#if thumbnails[layers[index]?.clipId || ""]}<img src={thumbnails[layers[index]?.clipId || ""]} alt="" />{/if}
-                            {/if}
-                            <span>Layer {index + 1}</span>
-                        </button>
-                    {/each}
-                </div>
+            <div class="settings" data-testid="settings">
                 {#if current}
+                    <h2>{state.clips[current.clipId] || ""}</h2>
                     <div class="sliders">
                         {#each ranges as key}
                             <label>
                                 <span>{RANGE_NAMES[key]}</span>
-                                <input type="range" min={LAYER_RANGES[key][0]} max={LAYER_RANGES[key][1]} step={key === "hue" ? 1 : 0.01} value={current[key] ?? LAYER_RANGES[key][2]} disabled={disabled || (key === "hue" && !!current.tint)} on:input={(e) => change({ [key]: Number(e.currentTarget.value) })} />
+                                <input type="range" min={CLIP_RANGES[key][0]} max={CLIP_RANGES[key][1]} step={key === "hue" || key === "rotation" ? 1 : 0.01} value={current[key] ?? CLIP_RANGES[key][2]} disabled={disabled || (key === "hue" && !!current.tint)} on:input={(e) => changeClip({ [key]: Number(e.currentTarget.value) })} />
                             </label>
                         {/each}
                     </div>
                     <div class="tints">
                         {#each ["", ...TINTS] as tint}
-                            <button class="tint" class:none={!tint} class:bw={tint === "#ffffff"} class:active={(current.tint || "") === tint} style={tint && tint !== "#ffffff" ? `background-color: ${tint};` : ""} aria-label={tint === "" ? "Original colours" : tint === "#ffffff" ? "Black and white" : tint} {disabled} on:click={() => change({ tint })} />
+                            <button class="tint" class:none={!tint} class:bw={tint === "#ffffff"} class:active={(current.tint || "") === tint} style={tint && tint !== "#ffffff" ? `background-color: ${tint};` : ""} aria-label={tint === "" ? "Original colours" : tint === "#ffffff" ? "Black and white" : tint} {disabled} on:click={() => changeClip({ tint })} />
                         {/each}
                     </div>
-                    <div class="actions">
-                        <button {disabled} on:click={() => change({ hidden: !current?.hidden })}>{current.hidden ? "Show" : "Hide"}</button>
-                        <button {disabled} on:click={() => send("VISUALS_REMOVE_LAYER", selected)}>Empty</button>
-                    </div>
-                {:else}
-                    <p class="hint">Tap a clip to put it in layer {selected + 1}.</p>
                 {/if}
             </div>
 
@@ -217,44 +212,41 @@
         <main>
             <div class="moods">
                 {#each state.moods as mood (mood.id)}
-                    <button class="mood" class:live={state.liveMood === mood.id} class:pending={pending === mood.id} style="--color: {mood.color};" {disabled} on:click={() => press("VISUALS_MOOD", mood.id)}>
+                    <button class="mood" class:live={state.live.moodId === mood.id} class:pending={pending === mood.id} style="--color: {mood.color};" {disabled} on:click={() => press("VISUALS_MOOD", mood.id)}>
                         {#if thumbnails[mood.clipId]}<img src={thumbnails[mood.clipId]} alt="" />{/if}
                         <span>{mood.name || "—"}</span>
                     </button>
                 {:else}
-                    <p class="empty">No moods yet. On the computer, open Visuals and press "Set up moods".</p>
+                    <p class="empty">No moods yet. On the computer, open Visuals and put clips in the grid.</p>
                 {/each}
             </div>
 
-            {#if state.effects.length}
-                <section>
-                    <h2>Effects on top</h2>
-                    <div class="clips effects">
-                        {#each state.effects as effect (effect.id)}
-                            <button class="clip" class:live={liveClips.includes(effect.id)} class:pending={pending === effect.id} {disabled} on:click={() => pressClip(effect.id)}>
-                                <div>
-                                    {#if thumbnails[effect.id]}<img src={thumbnails[effect.id]} alt="" />{/if}
-                                </div>
-                                <span>{effect.name}</span>
-                            </button>
-                        {/each}
-                    </div>
-                </section>
-            {/if}
-
-            {#if state.clips.length}
-                <section>
-                    <h2>Clips</h2>
-                    <div class="clips">
-                        {#each state.clips as clip (clip.id)}
-                            <button class="clip" class:live={liveClips.includes(clip.id)} class:pending={pending === clip.id} {disabled} on:click={() => pressClip(clip.id)}>
-                                <div>
-                                    {#if thumbnails[clip.id]}<img src={thumbnails[clip.id]} alt="" />{/if}
-                                </div>
-                                <span>{clip.name}</span>
-                            </button>
-                        {/each}
-                    </div>
+            {#if state.columns.length}
+                <section class="grid" data-testid="grid">
+                    {#each layers as layer (layer.id)}
+                        {@const live = state?.live.layers[layer.id]}
+                        <div class="row">
+                            <div class="strip" class:selected={selected === layer.id}>
+                                <button class="layerName" on:click={() => (selectedId = layer.id)}>{layer.name}</button>
+                                <button class="small" disabled={disabled || !live} on:click={() => send("VISUALS_CLEAR_LAYER", layer.id)}>Clear</button>
+                                <button class="small" class:on={layer.hidden} aria-pressed={!!layer.hidden} {disabled} on:click={() => send("VISUALS_LAYER", { layerId: layer.id, settings: { hidden: !layer.hidden } })}>Hide</button>
+                                <div class="fader"><input type="range" min="0" max="1" step="0.01" aria-label="{layer.name} fader" value={getOpacity(layer, changed)} {disabled} on:input={(e) => change("VISUALS_LAYER", { layerId: layer.id }, { opacity: Number(e.currentTarget.value) })} /></div>
+                            </div>
+                            {#each state.columns as column (column.id)}
+                                {@const clipId = column.cells[layer.id]?.clipId}
+                                {#if clipId}
+                                    <button class="clip" class:live={live?.columnId === column.id && live.clipId === clipId} class:pending={pending === layer.id + column.id} {disabled} on:click={() => clickCell(layer.id, column.id)}>
+                                        <div>
+                                            {#if thumbnails[clipId]}<img src={thumbnails[clipId]} alt="" />{/if}
+                                        </div>
+                                        <span>{state.clips[clipId]}</span>
+                                    </button>
+                                {:else}
+                                    <div class="clip emptyCell" />
+                                {/if}
+                            {/each}
+                        </div>
+                    {/each}
                 </section>
             {/if}
         </main>
@@ -349,50 +341,10 @@
         background-color: #ff8a1f;
         border-radius: 50%;
     }
-    .layers {
+    .settings {
         display: flex;
         flex-direction: column;
         gap: 12px;
-    }
-    .tabs,
-    .actions {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 8px;
-    }
-    .actions {
-        grid-template-columns: 1fr 1fr;
-    }
-    .actions button {
-        min-height: 44px;
-        font-weight: 600;
-        background-color: #444;
-        border-radius: 8px;
-    }
-    .tab {
-        position: relative;
-        min-height: 52px;
-        overflow: hidden;
-        font-size: 0.95rem;
-        font-weight: 700;
-        background-color: #1a1a1a;
-        border: 3px solid transparent;
-        border-radius: 8px;
-    }
-    .tab.active {
-        border-color: #1f6feb;
-    }
-    .tab img {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        filter: brightness(0.5);
-    }
-    .tab span {
-        position: relative;
-        text-shadow: 0 1px 4px black;
     }
     .sliders {
         display: grid;
@@ -483,30 +435,95 @@
 
     .live {
         outline: 4px solid #ff8a1f;
-        outline-offset: 2px;
+        outline-offset: -1px;
     }
     .pending {
         opacity: 0.7;
     }
 
     h2 {
-        padding: 22px 0 10px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
         font-size: 1.1rem;
     }
-    .clips {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-        gap: 14px;
-        padding-bottom: 6px;
+
+    .grid {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin: 22px -16px 0 0;
+        padding: 0 16px 8px 0;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
     }
-    .effects {
-        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    .row {
+        display: flex;
+        gap: 8px;
+        width: max-content;
+    }
+    .strip {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        display: grid;
+        grid-template-columns: 82px 44px;
+        grid-template-rows: repeat(3, 1fr);
+        gap: 4px;
+        width: 138px;
+        height: 112px;
+        padding: 4px;
+        background-color: #292929;
+        border: 2px solid transparent;
+        border-radius: 10px;
+    }
+    .strip.selected {
+        border-color: #1f6feb;
+    }
+    .layerName {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-weight: 700;
+        text-align: start;
+        background: none;
+    }
+    .small {
+        font-size: 0.9rem;
+        background-color: #444;
+        border-radius: 6px;
+    }
+    .small.on {
+        color: black;
+        background-color: #ff8a1f;
+    }
+    .fader {
+        grid-area: 1 / 2 / 4 / 3;
+        display: flex;
+        justify-content: center;
+        background-color: #1e1e1e;
+        border-radius: 6px;
+    }
+    .fader input {
+        writing-mode: vertical-lr;
+        direction: rtl;
+        width: 40px;
+        height: 100%;
+        accent-color: #1f6feb;
+        touch-action: none;
     }
     .clip {
+        flex-shrink: 0;
+        width: 142px;
+        height: 112px;
+        padding: 0;
         overflow: hidden;
         text-align: start;
         background-color: #333;
         border-radius: 10px;
+    }
+    .emptyCell {
+        background-color: #262626;
     }
     .clip div {
         aspect-ratio: 16 / 9;
@@ -520,7 +537,7 @@
     }
     .clip span {
         display: block;
-        padding: 8px 10px;
+        padding: 6px 10px;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -593,7 +610,7 @@
             grid-area: 2 / 2;
             align-self: end;
         }
-        .layers {
+        .settings {
             grid-column: 1 / -1;
         }
         .sliders {
@@ -603,8 +620,8 @@
 
     /* phone: the moods and the fade button, nothing else to hit by mistake */
     @media (max-width: 600px), (max-height: 500px) {
-        section,
-        .layers {
+        .grid,
+        .settings {
             display: none;
         }
         .moods {

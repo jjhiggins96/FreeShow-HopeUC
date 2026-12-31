@@ -2,12 +2,11 @@
     import { outLocked, outputs, visuals } from "../../stores"
     import Icon from "../helpers/Icon.svelte"
     import T from "../helpers/T.svelte"
-    import { clearVisuals, getClips, getLiveVisuals, getMoodClip, getMoods, playMood } from "./visuals"
+    import { clearVisuals, getLiveVisuals, getMoods, playMood } from "./visuals"
 
     // Big buttons to change the visuals on the fly (right column, also in volunteer mode)
 
-    $: clips = getClips($visuals)
-    $: moods = getMoods($visuals).filter((a) => getMoodClip(a, clips))
+    $: moods = getMoods($visuals)
     $: live = getLiveVisuals($outputs)
 
     // space and the arrow keys should still change the slide after a click
@@ -27,7 +26,7 @@
             disabled={$outLocked}
             on:click={(e) => {
                 blur(e)
-                playMood(mood)
+                playMood(mood.id)
             }}>{mood.name || "—"}</button
         >
     {:else}

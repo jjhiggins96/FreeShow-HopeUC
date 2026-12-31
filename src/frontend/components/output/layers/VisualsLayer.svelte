@@ -1,23 +1,25 @@
 <script lang="ts">
     import { onDestroy } from "svelte"
     import { uid } from "uid"
-    import type { OutVisualsLayer } from "../../../../types/Visuals"
+    import type { OutVisualsClip, OutVisualsLayer } from "../../../../types/Visuals"
     import { encodeFilePath } from "../../helpers/media"
     import { getDrift } from "../../visuals/visualsHelper"
 
     // One layer of the visuals. The clips are mixed with everything under them, so nothing around them
     // can have its own opacity, filter or transform.
 
-    export let data: OutVisualsLayer | null = null
+    export let layer: OutVisualsLayer
     export let covered = false
     /** milliseconds */
     export let fade = 0
     export let index = 0
 
+    $: data = layer.clip
+
     // changes with a slider
     const SETTINGS_FADE = 200
 
-    type Item = { key: number; id: string; data: OutVisualsLayer; ready: boolean; leaving: boolean }
+    type Item = { key: number; id: string; data: OutVisualsClip; ready: boolean; leaving: boolean }
     let items: Item[] = []
     let keys = 0
 
@@ -40,7 +42,7 @@
 
     let previousPath = ""
     $: update(data)
-    function update(newData: OutVisualsLayer | null) {
+    function update(newData: OutVisualsClip | null) {
         const path = newData?.path || ""
         if (path === previousPath) {
             // new settings
@@ -62,7 +64,8 @@
         items = [...items.filter((a) => a.ready), { key: ++keys, id: `tint-${uid()}`, data: newData, ready: false, leaving: false }]
     }
 
-    const isSolid = ({ data }: Item) => (data.blend || "normal") === "normal" && (data.opacity ?? 1) === 1 && !data.hidden
+    // a smaller clip shows what's behind it
+    const isSolid = ({ data }: Item) => layer.blend === "normal" && layer.opacity === 1 && (data.zoom ?? 1) >= 1 && !data.x && !data.y && !data.rotation
 
     function loaded(key: number) {
         const item = items.find((a) => a.key === key)
@@ -83,23 +86,26 @@
     // LOOK
 
     let width = 0
-    const blurSize = (data: OutVisualsLayer) => (data.blur || 0) * width * 0.04
+    const blurSize = (data: OutVisualsClip) => (data.blur || 0) * width * 0.04
 
-    function getStyle({ id, data, ready, leaving }: Item, covered: boolean, changing: number, _width: number) {
+    function getStyle({ id, data, ready, leaving }: Item, { blend, opacity }: OutVisualsLayer, covered: boolean, changing: number, _width: number) {
         const filters: string[] = []
         if (data.tint) filters.push(`url(#${id})`)
         else if (data.hue) filters.push(`hue-rotate(${data.hue}deg)`)
         if ((data.brightness ?? 1) !== 1) filters.push(`brightness(${data.brightness})`)
         if (data.blur) filters.push(`blur(${blurSize(data)}px)`)
 
-        const opacity = ready && !leaving && !covered && !data.hidden ? (data.opacity ?? 1) : 0
-        return `opacity: ${opacity};transition-duration: ${changing ? fade : SETTINGS_FADE}ms;mix-blend-mode: ${data.blend || "normal"};filter: ${filters.join(" ") || "none"};`
+        return `opacity: ${ready && !leaving && !covered ? opacity : 0};transition-duration: ${changing ? fade : SETTINGS_FADE}ms;mix-blend-mode: ${blend};filter: ${filters.join(" ") || "none"};`
     }
 
-    function getTransform(data: OutVisualsLayer, width: number) {
+    function getTransform(data: OutVisualsClip, width: number) {
         // the edges of a blurred clip are see-through
         const scale = (data.zoom || 1) * (width ? 1 + (blurSize(data) * 5) / width : 1)
-        return scale === 1 && !data.mirror ? "" : `transform: scale(${data.mirror ? -scale : scale}, ${scale});`
+        const parts: string[] = []
+        if (data.x || data.y) parts.push(`translate(${(data.x || 0) * 100}%, ${(data.y || 0) * 100}%)`)
+        if (data.rotation) parts.push(`rotate(${data.rotation}deg)`)
+        if (scale !== 1 || data.mirror) parts.push(`scale(${data.mirror ? -scale : scale}, ${scale})`)
+        return parts.length ? `transform: ${parts.join(" ")};` : ""
     }
 
     /** every color becomes a shade of this one */
@@ -134,7 +140,7 @@
     $: speed = data?.speed || 1
     $: if (speed) sync()
 
-    function start(e: Event, { startedAt, speed = 1 }: OutVisualsLayer) {
+    function start(e: Event, { startedAt, speed = 1 }: OutVisualsClip) {
         const video = e.target as HTMLVideoElement
         const drift = getDrift(0, video.duration, startedAt, Date.now(), speed)
         video.playbackRate = speed
@@ -159,7 +165,7 @@
         {#if item.data.tint}
             <svg width="0" height="0"><filter id={item.id} color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values={getTintMatrix(item.data.tint)} /></filter></svg>
         {/if}
-        <div class="clip" style={getStyle(item, covered, changing, width)} data-path={item.data.path}>
+        <div class="clip" style={getStyle(item, layer, covered, changing, width)} data-path={item.data.path}>
             {#if item.data.type === "video"}
                 <!-- data-animated: keeps the page busy (MainOutput.svelte) -->
                 <video use:release bind:this={videos[item.key]} src={encodeFilePath(item.data.path)} style={getTransform(item.data, width)} muted loop autoplay playsinline data-animated on:loadedmetadata={(e) => start(e, item.data)} on:canplay={() => loaded(item.key)} />

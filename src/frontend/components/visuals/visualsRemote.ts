@@ -6,8 +6,8 @@ import { connections, outLocked, outputs, serverData, visuals } from "../../stor
 import { setConnectedState } from "../../utils/sendData"
 import { getBase64Path, mediaSize } from "../helpers/media"
 import { getActiveOutputs } from "../helpers/output"
-import { changeLayer, changeLayers, clearVisuals, getClips, getLiveLayers, getLiveVisuals, getMoodClip, getMoods, playClip, playMood } from "./visuals"
-import { getValidSettings, LAYERS } from "./visualsHelper"
+import { changeCell, changeLayer, clearLayer, clearVisuals, getClips, getGrid, getLiveLayers, getLiveVisuals, getMoods, playCell, playMood } from "./visuals"
+import { getColumnClip, getColumnName, getLayerName, getValidClipSettings, getValidLayerSettings } from "./visualsGrid"
 
 // The iPad & phone page (src/server/visuals). It uses the connection and password of RemoteShow,
 // but gets none of the songs, and never changes what is open on the computer.
@@ -15,17 +15,21 @@ import { getValidSettings, LAYERS } from "./visualsHelper"
 export const VISUALS_PAGE = "visuals"
 
 export function getRemoteState(): VisualsRemoteState {
-    const clips = getClips()
+    const { layers, columns, clips } = getGrid()
     const live = getLiveVisuals()
 
+    const columnsWithClips = columns.map((a, i) => ({ id: a.id, name: getColumnName(a, i), cells: Object.fromEntries(Object.entries(a.cells || {}).filter(([layerId, cell]) => layers.some((layer) => layer.id === layerId) && clips.some((clip) => clip.id === cell.clipId))) })).filter((a) => Object.keys(a.cells).length)
+    const usedClips = columnsWithClips.flatMap((a) => Object.values(a.cells).map((cell) => cell.clipId))
+
     return {
-        moods: getMoods()
-            .map((a) => ({ id: a.id, name: a.name, color: a.color, clipId: getMoodClip(a, clips)?.id || "" }))
-            .filter((a) => a.clipId),
-        clips: clips.filter((a) => !a.isEffect).map((a) => ({ id: a.id, name: a.name })),
-        effects: clips.filter((a) => a.isEffect).map((a) => ({ id: a.id, name: a.name })),
-        layers: getLiveLayers(live).map((layer) => layer && { ...getValidSettings(layer), clipId: layer.clipId, name: clips.find((a) => a.id === layer.clipId)?.name || "" }),
-        liveMood: live && !live.covered ? live.moodId || "" : "",
+        moods: getMoods().map((a) => ({ id: a.id, name: getColumnName(a, columns.indexOf(a)), color: a.color, clipId: getColumnClip(a, layers, clips)?.id || "" })),
+        layers: layers.map((a, i) => ({ ...a, name: getLayerName(a, i) })),
+        columns: columnsWithClips,
+        clips: Object.fromEntries(clips.filter((a) => usedClips.includes(a.id)).map((a) => [a.id, a.name])),
+        live: {
+            moodId: (live && !live.covered && live.moodId) || "",
+            layers: Object.fromEntries(getLiveLayers(live).flatMap(({ id, clip }) => (clip ? [[id, { columnId: clip.columnId, clipId: clip.clipId }]] : [])))
+        },
         playing: !!live,
         locked: !!get(outLocked),
         outputId: getActiveOutputs(get(outputs), true, true, true)[0] || ""
@@ -77,23 +81,24 @@ export function connectVisualsPage(msg: ClientMessage) {
     return null
 }
 
-const getLayerIndex = (value: any) => (Number.isInteger(value) && value >= 0 && value < LAYERS ? (value as number) : 0)
+const getId = (value: any) => (typeof value === "string" ? value : "")
+const getCellIds = (data: any) => ({ layerId: getId(data?.layerId), columnId: getId(data?.columnId) })
 
 export const receiveVisuals = {
     VISUALS_MOOD: (msg: ClientMessage) => {
-        const mood = getMoods().find((a) => a.id === msg.data)
-        if (mood) playMood(mood)
+        if (getMoods().some((a) => a.id === msg.data)) playMood(msg.data)
     },
-    VISUALS_CLIP: (msg: ClientMessage) => {
-        const clip = getClips().find((a) => a.id === msg.data?.id)
-        if (clip) playClip(clip, getLayerIndex(msg.data.layer))
+    VISUALS_CELL: (msg: ClientMessage) => {
+        playCell(getCellIds(msg.data))
+    },
+    VISUALS_CLEAR_LAYER: (msg: ClientMessage) => {
+        clearLayer(getId(msg.data))
     },
     VISUALS_LAYER: (msg: ClientMessage) => {
-        changeLayer("", getLayerIndex(msg.data?.layer), getValidSettings(msg.data?.settings))
+        if (!get(outLocked)) changeLayer(getId(msg.data?.layerId), getValidLayerSettings(msg.data?.settings))
     },
-    VISUALS_REMOVE_LAYER: (msg: ClientMessage) => {
-        const index = getLayerIndex(msg.data)
-        changeLayers("", (layers) => layers.map((layer, i) => (i === index ? null : layer)))
+    VISUALS_CLIP: (msg: ClientMessage) => {
+        if (!get(outLocked)) changeCell(getCellIds(msg.data), getValidClipSettings(msg.data?.settings))
     },
     VISUALS_FADE_OUT: () => {
         clearVisuals()

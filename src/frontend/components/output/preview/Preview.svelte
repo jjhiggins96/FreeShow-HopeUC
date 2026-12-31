@@ -33,7 +33,7 @@
     import { previewMode } from "./slidePreview"
     import SpotifyController from "./SpotifyController.svelte"
     import MoodButtons from "../../visuals/MoodButtons.svelte"
-    import { getClips, getMoodClip, getMoods } from "../../visuals/visuals"
+    import { getMoods } from "../../visuals/visuals"
 
     $: allActiveOutputs = getActiveOutputs($outputs, true, true, true)
     $: outputId = allActiveOutputs[0]
@@ -248,7 +248,7 @@
     $: isPresenting = $activePage === "show" || $activePage === "scripture" || $activePage === "visuals"
 
     // the moods are the only tool volunteers get
-    $: hasMoods = getMoods($visuals).some((a) => getMoodClip(a, getClips($visuals)))
+    $: hasMoods = getMoods($visuals).length > 0
 
     // HIDE PREVIEW
 

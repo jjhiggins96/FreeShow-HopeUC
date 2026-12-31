@@ -1,8 +1,9 @@
 import { describe, expect, test } from "vitest"
 import type { OutVisuals, VisualClip } from "../../../types/Visuals"
-import { coverVisuals, fillMoods, getDefaultMoods, getDrift, getMoodLayers, getOutLayers, getValidSettings, placeClip, sortReadyMade } from "./visualsHelper"
+import { addReadyMadeColumns, getCell, getColumns, getColumnTargets, getLayers, getOutLayers, getValidClipSettings, getValidLayerSettings, moveCell, moveItem, placeClips, setCell } from "./visualsGrid"
+import { coverVisuals, getDrift, sortReadyMade } from "./visualsHelper"
 
-const visuals: OutVisuals = { layers: [{ clipId: "a", path: "/a.mp4", type: "video", startedAt: 0 }], fade: 0 }
+const visuals: OutVisuals = { layers: [], fade: 0 }
 
 describe("coverVisuals", () => {
     test("a new background covers the visuals", () => {
@@ -31,55 +32,111 @@ describe("getDrift", () => {
     })
 })
 
-describe("ready-made clips", () => {
-    const clip = (name: string) => ({ id: `id ${name}`, name, path: `C:\\bin\\${name}.mp4`, type: "video" as const })
+const clip = (id: string): VisualClip => ({ id, name: id, path: `C:\\bin\\${id}.mp4`, type: "video" })
+const layers = getLayers({})
+const [layer1, layer2] = layers.map((a) => a.id)
+const cellsOf = (columns: any[], count: number) => columns.slice(0, count).map((column) => layers.slice(0, 2).map((layer) => column.cells?.[layer.id]?.clipId || ""))
 
+describe("ready-made clips", () => {
     test("are shown in a fixed order", () => {
         expect(sortReadyMade(["/bin/New.mp4", "/bin/Triangles.mp4", "/bin/Sunrise 2.mp4", "/bin/Aurora.mp4"])).toEqual(["/bin/Aurora.mp4", "/bin/Sunrise 2.mp4", "/bin/Triangles.mp4", "/bin/New.mp4"])
     })
-    test("are added to empty moods only", () => {
-        const own = clip("Own")
-        const readyMade = [clip("Aurora"), clip("Light Rays 2"), clip("Party Shapes"), clip("Teal Drift")]
-        const moods = getDefaultMoods().map((a) => (a.id === "upbeat" ? { ...a, layers: [own.id] } : a))
-        const layers = fillMoods([...moods, { id: "x", name: "Mine", color: "", layers: [] }], [own, ...readyMade], readyMade).map((a) => getMoodLayers(a).map((layer) => layer?.clipId || ""))
-        expect(layers).toEqual([
-            ["id Aurora", "id Light Rays 2", ""],
-            ["id Own", "", ""],
-            ["", "", ""],
-            ["id Teal Drift", "", ""],
-            ["", "", ""],
-            ["", "", ""]
+    test("only go in empty columns, and only once", () => {
+        const readyMade = ["Aurora", "Light Rays 2", "Party Shapes", "Teal Drift", "Sunrise", "Mono Dots"].map(clip)
+        let columns = setCell(getColumns({}), { layerId: layer1, columnId: "upbeat" }, { clipId: "Own" })
+        columns = addReadyMadeColumns(columns, layers, readyMade)
+        expect(cellsOf(columns, 8)).toEqual([
+            ["Aurora", "Light Rays 2"],
+            ["Own", ""],
+            ["", ""],
+            ["Teal Drift", ""],
+            ["", ""],
+            // the mood was used
+            ["Party Shapes", ""],
+            ["Sunrise", ""],
+            ["Mono Dots", ""]
         ])
+        const again = addReadyMadeColumns(columns, layers, readyMade)
+        expect(again.flatMap((a) => Object.values(a.cells || {})).filter((a) => a.clipId === "Sunrise")).toHaveLength(1)
     })
 })
 
-describe("layers", () => {
-    const clip = (id: string, isEffect = false): VisualClip => ({ id, name: id, path: `/${id}.mp4`, type: "video", isEffect })
-    const [a, b, dust, haze, bokeh] = [clip("a"), clip("b"), clip("dust", true), clip("haze", true), clip("bokeh", true)]
-    const ids = (layers: any[]) => layers.map((layer) => layer?.clipId || "")
-
-    test("effects are stacked on top, and removed when used again", () => {
-        let layers = placeClip([null, null, null], a)
-        layers = placeClip(layers, dust)
-        layers = placeClip(layers, haze)
-        expect(ids(layers)).toEqual(["a", "dust", "haze"])
-        expect(layers.map((layer) => layer?.blend)).toEqual([undefined, "screen", "screen"])
-        expect(ids(placeClip(layers, bokeh))).toEqual(["a", "dust", "bokeh"])
-        expect(ids(placeClip(layers, dust))).toEqual(["a", "", "haze"])
+describe("grid", () => {
+    test("moods from the first version become columns", () => {
+        const columns = getColumns({ moods: [{ id: "a", name: "Quiet", color: "#fff", layers: ["x", "y"] }] })
+        expect(columns).toHaveLength(10)
+        expect(columns[0]).toEqual({ id: "a", name: "Quiet", color: "#fff", isMood: true, cells: { layer1: { clipId: "x" }, layer2: { clipId: "y" } } })
+        // only the first time
+        expect(getColumns({ layers, moods: [columns[0]] })).toHaveLength(1)
     })
-    test("a clip goes in the selected layer, and keeps its settings", () => {
-        const layers = placeClip([{ clipId: "a" }, { clipId: "dust", blend: "normal", hue: 40, hidden: true }, null], b, 1)
-        expect(layers[1]).toEqual({ clipId: "b", blend: "normal", hue: 40, hidden: false })
-        expect(placeClip(layers, haze, 1)[1]?.blend).toBe("screen")
+
+    const columns = [
+        { id: "a", name: "", color: "", cells: { [layer1]: { clipId: "x", hue: 40 }, [layer2]: { clipId: "y" } } },
+        { id: "b", name: "", color: "" },
+        { id: "c", name: "", color: "", cells: { [layer1]: { clipId: "z" } } }
+    ]
+    const [a, b, c] = columns.map((column) => ({ layerId: layer1, columnId: column.id }))
+
+    test("cells are moved, switched & copied", () => {
+        expect(cellsOf(moveCell(columns, a, b), 3)).toEqual([
+            ["", "y"],
+            ["x", ""],
+            ["z", ""]
+        ])
+        expect(cellsOf(moveCell(columns, a, c), 3)).toEqual([
+            ["z", "y"],
+            ["", ""],
+            ["x", ""]
+        ])
+        expect(cellsOf(moveCell(columns, a, c, true), 3)).toEqual([
+            ["x", "y"],
+            ["", ""],
+            ["x", ""]
+        ])
+        expect(moveCell(columns, a, a)).toEqual(columns)
+    })
+    test("several clips fill the empty cells after it", () => {
+        const filled = placeClips(columns, a, ["1", "2", "3"])
+        expect(filled.map((column) => column.cells?.[layer1]?.clipId)).toEqual(["1", "2", "z", "3"])
+        expect(getCell(filled, a)?.hue).toBe(40)
+    })
+    test("items are moved within the list", () => {
+        expect(moveItem(columns, "a", 1).map((x) => x.id)).toEqual(["b", "a", "c"])
+        expect(moveItem(columns, "a", -1)).toBe(columns)
+    })
+
+    const clips = ["x", "y", "z"].map(clip)
+    const grid = { layers, columns, clips }
+    const ids = (out: any[]) => out.slice(0, 2).map((layer) => layer.clip?.clipId || "")
+
+    test("a column clears the layers it has no clip in, unless they keep playing", () => {
+        const playing = getOutLayers(grid, [], getColumnTargets(grid, "a"), 1000)
+        expect(ids(playing)).toEqual(["x", "y"])
+        expect(ids(getOutLayers(grid, playing, getColumnTargets(grid, "c"), 2000))).toEqual(["z", ""])
+
+        const keeping = { ...grid, layers: layers.map((layer) => ({ ...layer, keep: layer.id === layer2 })) }
+        expect(ids(getOutLayers(keeping, playing, getColumnTargets(keeping, "c"), 2000))).toEqual(["z", "y"])
+        expect(ids(getOutLayers(grid, playing, getColumnTargets(grid, "b"), 2000))).toEqual(["", ""])
+    })
+    test("faders, hide & solo", () => {
+        const opacity = (settings: any[]) => getOutLayers({ ...grid, layers: layers.map((layer, i) => ({ ...layer, ...settings[i] })) }, [], {}, 0).map((layer) => layer.opacity)
+        expect(opacity([{ opacity: 0.4 }, { hidden: true }])).toEqual([0.4, 0, 1, 1])
+        expect(opacity([{ opacity: 0.4 }, { solo: true }])).toEqual([0, 1, 0, 0])
     })
     test("a change of speed continues from the same place", () => {
-        const [before] = getOutLayers([{ clipId: "a" }], [a], [null], 1000)
-        const [after] = getOutLayers([{ clipId: "a", speed: 2 }], [a], [before], 5000)
+        const playing = getOutLayers(grid, [], { [layer1]: "a" }, 1000)
+        const faster = { ...grid, columns: setCell(columns, a, { clipId: "x", speed: 2 }) }
+        const { startedAt } = getOutLayers(faster, playing, {}, 5000)[0].clip!
         // 4 seconds in
-        expect(getDrift(4, 12, after!.startedAt, 5000, 2)).toBeCloseTo(0)
-        expect(getDrift(6, 12, after!.startedAt, 6000, 2)).toBeCloseTo(0)
+        expect(getDrift(4, 12, startedAt, 5000, 2)).toBeCloseTo(0)
+        expect(getDrift(6, 12, startedAt, 6000, 2)).toBeCloseTo(0)
+    })
+    test("it keeps playing when it's removed from the grid", () => {
+        const playing = getOutLayers(grid, [], { [layer1]: "a" }, 1000)
+        expect(ids(getOutLayers({ ...grid, columns: setCell(columns, a, null) }, playing, {}, 2000))).toEqual(["x", ""])
     })
     test("only known settings are accepted from other devices", () => {
-        expect(getValidSettings({ opacity: 5, speed: "2", blur: NaN, blend: "url(x)", tint: "red;", path: "/etc/passwd", clipId: "x", mirror: 1, hue: 90 })).toEqual({ opacity: 1, mirror: true, hue: 90 })
+        expect(getValidClipSettings({ zoom: 9, speed: "2", blur: NaN, tint: "red;", path: "/etc/passwd", clipId: "x", mirror: true, hue: 90 })).toEqual({ zoom: 3, mirror: true, hue: 90 })
+        expect(getValidLayerSettings({ opacity: -1, blend: "url(x)", id: "x", name: "x", hidden: 1, solo: false })).toEqual({ opacity: 0, solo: false })
     })
 })
