@@ -19,7 +19,7 @@
     export let hideLabel: null | boolean = null
     $: label = hideLabel === null ? !$labelsDisabled : !hideLabel
 
-    const keys = { show: 1, edit: 2, stage: 3, settings: 4, scripture: 5, themes: 6 }
+    const keys = { show: 1, edit: 2, stage: 3, settings: 4, scripture: 5, themes: 6, visuals: 7 }
 
     const dispatch = createEventDispatcher()
     function openPage() {

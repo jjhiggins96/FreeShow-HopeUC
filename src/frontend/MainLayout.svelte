@@ -64,23 +64,25 @@
     <div class="row body">
         <div class="main">
             <div class="row">
-                <Resizeable id="leftPanel">
-                    <div class="left">
-                        {#if page === "show"}
-                            {#key $activeProfile}
-                                <Projects />
-                            {/key}
-                        {:else if page === "edit"}
-                            <Navigation />
-                        {:else if page === "stage"}
-                            <StageLayouts />
-                        {:else if page === "scripture"}
-                            <DrawerNavigation id="scripture" />
-                        {:else if page === "themes"}
-                            <ThemesNavigation />
-                        {/if}
-                    </div>
-                </Resizeable>
+                {#if page !== "visuals"}
+                    <Resizeable id="leftPanel">
+                        <div class="left">
+                            {#if page === "show"}
+                                {#key $activeProfile}
+                                    <Projects />
+                                {/key}
+                            {:else if page === "edit"}
+                                <Navigation />
+                            {:else if page === "stage"}
+                                <StageLayouts />
+                            {:else if page === "scripture"}
+                                <DrawerNavigation id="scripture" />
+                            {:else if page === "themes"}
+                                <ThemesNavigation />
+                            {/if}
+                        </div>
+                    </Resizeable>
+                {/if}
 
                 <div class="centerColumn">
                     <div class="center">
@@ -96,6 +98,8 @@
                             <LazyLoad component={() => import("./components/drawer/bible/BiblesPage.svelte")} show={page === "scripture"} />
                         {:else if page === "themes"}
                             <LazyLoad component={() => import("./components/themes/ThemesPage.svelte")} show={page === "themes"} />
+                        {:else if page === "visuals"}
+                            <LazyLoad component={() => import("./components/visuals/VisualsPage.svelte")} show={page === "visuals"} />
                         {:else if page === "stage"}
                             <LazyLoad component={() => import("./components/stage/StageLayout.svelte")} show={page === "stage"} />
                         {/if}

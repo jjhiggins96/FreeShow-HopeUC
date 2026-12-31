@@ -2,7 +2,7 @@ import fs from "fs"
 import os from "os"
 import path from "path"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { addToMediaBin, removeFromMediaBin } from "./mediaBin"
+import { addReadyMadeVisuals, addToMediaBin, removeFromMediaBin } from "./mediaBin"
 
 const mocks = vi.hoisted(() => ({ bin: "", trashItem: vi.fn(async () => {}) }))
 
@@ -91,5 +91,22 @@ describe("removeFromMediaBin", () => {
 
         expect(result).toEqual({ removed: [inside], failed: [outside, sneaky, mocks.bin] })
         expect(mocks.trashItem.mock.calls).toEqual([[inside]])
+    })
+})
+
+describe("addReadyMadeVisuals", () => {
+    it("copies them once, and keeps other files with the same name", async () => {
+        createFile("Aurora.mp4", "ready-made", "app/backgrounds")
+        createFile("Dust.mp4", "dust", "app/effects")
+        createFile("notes.txt", "-", "app/effects")
+        createFile("Aurora.mp4", "a different one", "bin")
+
+        const result = await addReadyMadeVisuals(path.join(root, "app"))
+        expect(result).toEqual({ backgrounds: [path.join(mocks.bin, "Aurora 2.mp4")], effects: [path.join(mocks.bin, "Dust.mp4")] })
+        expect(fs.readFileSync(path.join(mocks.bin, "Aurora.mp4"), "utf8")).toBe("a different one")
+
+        // again, e.g. after an update
+        expect(await addReadyMadeVisuals(path.join(root, "app"))).toEqual(result)
+        expect(fs.readdirSync(mocks.bin).sort()).toEqual(["Aurora 2.mp4", "Aurora.mp4", "Dust.mp4"])
     })
 })

@@ -1,6 +1,7 @@
 import type { Arrangement, CornerPin, OutputColor } from "./ScreenLayout"
 import type { Cropping, Resolution } from "./Settings"
 import type { OutBackground, OutScene, OutSlide, OutTransition } from "./Show"
+import type { OutVisuals } from "./Visuals"
 
 export interface Outputs {
     [key: string]: Output
@@ -98,6 +99,7 @@ export interface OutputStatsData {
 export interface OutData {
     refresh?: number
     background?: null | OutBackground
+    visuals?: null | OutVisuals
     slide?: null | OutSlide
     effects?: string[]
     overlays?: string[]

@@ -40,6 +40,10 @@ const ioServers: { [key in ServerName]?: Server } = {}
 const STAGE_STREAM_SUBSCRIPTION_TTL = 10000
 let stageStreamSubscribers: { [socketId: string]: number } = {} // socketId: expiry time
 
+// REMOTE clients that have entered the password (if there is one), and the ones waiting for a picture of an output
+const remoteAccess = new Set<string>()
+const remoteFrameRequests = new Map<string, string>() // socketId: outputId
+
 createServers()
 function createServers() {
     const serverList = Object.keys(serverPorts) as ServerName[]
@@ -73,6 +77,8 @@ function createServerInstance(id: ServerName) {
     app.get("/", (_req, res: Response) => res.sendFile(join(__dirname, id.toLowerCase(), "index.html")))
     // The join import from 'path' is still needed for this part
     app.use(express.static(join(__dirname, id.toLowerCase())))
+    // the iPad & phone page for visuals shares the connection and password of RemoteShow
+    if (id === "REMOTE") app.use("/visuals", express.static(join(__dirname, "visuals")))
 
     const io = new Server(server)
 
@@ -87,6 +93,10 @@ function createServerInstance(id: ServerName) {
     }
     ioServers[id] = io
     if (id === "STAGE") stageStreamSubscribers = {}
+    if (id === "REMOTE") {
+        remoteAccess.clear()
+        remoteFrameRequests.clear()
+    }
 
     // RECEIVE CONNECTION FROM CLIENT
     io.on("connection", (socket) => {
@@ -105,7 +115,10 @@ function registerIpcBridge(id: ServerName) {
     ipcMain.on(id, (_e: IpcMainEvent, msg: Message) => {
         const io = ioServers[id]
         if (!io) return
-        if (id === "REMOTE" && msg?.channel === "ACCESS" && msg.id) remoteLogins.succeeded(getAddress(io.sockets.sockets.get(msg.id)))
+        if (id === "REMOTE" && msg?.channel === "ACCESS" && msg.id) {
+            remoteLogins.succeeded(getAddress(io.sockets.sockets.get(msg.id)))
+            remoteAccess.add(msg.id)
+        }
         if (msg?.id) io.to(msg.id).emit(id, msg)
         else io.emit(id, msg)
     })
@@ -212,6 +225,18 @@ export function toStageStreamSubscribers(msg: any) {
     if (io) getStageStreamSubscriberIds().forEach((id) => io.to(id).emit("STAGE", msg))
 }
 
+/** a picture of an output, to the controllers and the REMOTE clients that asked for it */
+export function sendOutputFrame(outputId: string, data: { frame: string; width: number; height: number }) {
+    const msg = { channel: "OUTPUT_FRAME", data }
+    toServer("CONTROLLER", msg)
+
+    remoteFrameRequests.forEach((requestedId, socketId) => {
+        if (requestedId !== outputId) return
+        remoteFrameRequests.delete(socketId)
+        ioServers.REMOTE?.to(socketId).emit("REMOTE", msg)
+    })
+}
+
 // FUNCTIONS
 
 let controllerThumbAt: { [outputId: string]: number } = {}
@@ -229,7 +254,12 @@ function initialize(id: ServerName, socket: Socket) {
         if (msg.channel === "STREAM_DONE") {
             responded[msg.data.id] = true
         } else if (msg.channel === "OUTPUT_FRAME") {
-            const outputId = msg.data.outputId
+            const outputId = msg.data?.outputId
+            if (id === "REMOTE") {
+                if (!remoteAccess.has(socket.id)) return
+                remoteFrameRequests.set(socket.id, outputId)
+            }
+
             const window = OutputHelper.getOutput(outputId)?.window
             if (!window || window.isDestroyed()) return
 
@@ -240,6 +270,12 @@ function initialize(id: ServerName, socket: Socket) {
             // the capture worker encodes the thumbnail; only an output it is not capturing is captured here
             CaptureHelper.Transmitter.requestControllerThumbnail(outputId)
             if (OutputHelper.Lifecycle.isOffMainActive(outputId)) return
+
+            if (id === "REMOTE") {
+                const jpeg = await CaptureHelper.captureJpegFrame(window)
+                if (jpeg) sendOutputFrame(outputId, jpeg)
+                return
+            }
 
             const frame = await CaptureHelper.captureBase64Frame(window)
             if (window.isDestroyed()) return
@@ -265,6 +301,10 @@ function disconnect(id: ServerName, socket: Socket) {
     toApp(id, { channel: "DISCONNECT", id: socket.id })
     delete servers[id]!.connections[socket.id]
     if (id === "STAGE") delete stageStreamSubscribers[socket.id]
+    if (id === "REMOTE") {
+        remoteAccess.delete(socket.id)
+        remoteFrameRequests.delete(socket.id)
+    }
 }
 
 // https://stackoverflow.com/a/59706252

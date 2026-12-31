@@ -19,6 +19,8 @@
 
     let id: keyof typeof defaultPorts = "stage"
     let ip = "localhost"
+    /** a page of the server, e.g. "/visuals" */
+    let page = ""
 
     let remoteController = $popupData.remoteController
     let controllerId = $special.remoteControllerId
@@ -39,6 +41,7 @@
     onMount(() => {
         id = $popupData.id
         ip = $popupData.ip
+        page = $popupData.page || ""
         popupData.set({})
     })
 
@@ -56,7 +59,7 @@
 
     $: port = $ports[id] || defaultPorts[id]
     $: hostname = `${$os.name.toLowerCase()}${$os.platform === "win32" ? ".local" : ""}`
-    $: url = remoteController ? `https://freeshow.net/control?id=${controllerId}` : `http://${useHostname ? hostname : ip}:${port}`
+    $: url = remoteController ? `https://freeshow.net/control?id=${controllerId}` : `http://${useHostname ? hostname : ip}:${port}${page}`
     $: if (url) generateQR(url)
 
     function mouseup(e: any) {
@@ -200,6 +203,9 @@
             <p style="padding-top: 10px;font-size: 0.9em;"><T id="remote.password" />: <b>{$serverData.remote.password}</b></p>
         {:else if id === "companion" && $serverData?.companion?.password}
             <p style="padding-top: 10px;font-size: 0.9em;"><T id="remote.password" />: <b>{$serverData.companion.password}</b></p>
+        {/if}
+        {#if page === "/visuals"}
+            <Tip value="visuals.connect_tip" top={15} />
         {:else if remoteController}
             <Tip value="With this you don't need to connect to the same router." top={15} />
         {/if}

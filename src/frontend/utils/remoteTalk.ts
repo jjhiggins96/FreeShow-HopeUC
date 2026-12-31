@@ -12,6 +12,7 @@ import { getLayoutRef } from "../components/helpers/show"
 import { updateOut } from "../components/helpers/showActions"
 import { _show } from "../components/helpers/shows"
 import { clearAll } from "../components/output/clear"
+import { connectVisualsPage, receiveVisuals, VISUALS_PAGE } from "../components/visuals/visualsRemote"
 import { REMOTE } from "./../../types/Channels"
 import { actions, actionTags, activePage, activeProject, activeShow, activeTimers, audioChannelsData, audioRouting, categories, connections, dictionary, folders, language, openedFolders, outLocked, outputs, overlayCategories, overlays, playerVideos, projects, runningActions, scriptures, serverData, shows, showsCache, sortedShowsList, styles, templateCategories, templates, theme, themes, timers, variables, variableTags } from "./../stores"
 import { lastClickTime } from "./common"
@@ -34,7 +35,10 @@ export function getFilteredAudioChannels() {
 let currentOut = ""
 let loadingShow = ""
 export const receiveREMOTE: any = {
+    ...receiveVisuals,
     PASSWORD: (msg: any) => {
+        if (msg.data?.page === VISUALS_PAGE) return { id: msg.id, channel: "PASSWORD", data: { password: !!get(serverData)?.remote?.password } }
+
         sendThemeToRemote()
 
         const pass = get(serverData)?.remote?.password || ""
@@ -53,6 +57,8 @@ export const receiveREMOTE: any = {
         return msg
     },
     ACCESS: (msg: any) => {
+        if (msg.data?.page === VISUALS_PAGE) return connectVisualsPage(msg)
+
         const pass = get(serverData)?.remote?.password || ""
         if (pass.length && msg.data !== pass) return { id: msg.id, channel: "ERROR", data: { key: "wrongPass" } }
 

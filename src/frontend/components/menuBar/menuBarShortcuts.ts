@@ -29,6 +29,7 @@ export const menuShortcuts: MenuShortcut[] = [
     { id: "stage", code: "Digit3", ctrl: true },
     { id: "settings", code: "Digit4", ctrl: true },
     { id: "themes", code: "Digit5", ctrl: true },
+    { id: "visuals", code: "Digit6", ctrl: true },
     { id: "preview_first", key: "p", alt: true },
     { id: "toggle_events", code: "Digit0", alt: true },
     { id: "media_browser", code: "Digit2", alt: true },

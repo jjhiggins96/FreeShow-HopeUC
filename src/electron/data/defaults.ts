@@ -114,6 +114,7 @@ export const defaultSyncedSettings: { [key in SaveListSyncedSettings]: any } = {
         default: { name: "Counter", type: "number" }
     },
     scenes: {},
+    visuals: {},
     interactions: {},
     audioStreams: {},
     audioPlaylists: {},

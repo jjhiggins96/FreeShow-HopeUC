@@ -1,4 +1,5 @@
 import { get } from "svelte/store"
+import { coverVisuals } from "../visuals/visualsHelper"
 import { uid } from "uid"
 import { OUTPUT } from "../../../types/Channels"
 import { Main } from "../../../types/IPC/Main"
@@ -277,6 +278,7 @@ export function setOutput(type: string, data: any, toggle = false, outputId = ""
                 if (data && (slideContent.type === "pdf" || slideContent.type === "ppt")) clearSlide()
 
                 if (data) data = changeOutputBackground(data, { id })
+                if (a[id].out!.visuals) a[id].out!.visuals = coverVisuals(a[id].out!.visuals, a[id].out!.background, data)
             }
 
             let outData = a[id].out?.[type] || null

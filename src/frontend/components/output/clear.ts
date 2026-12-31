@@ -8,6 +8,7 @@ import { startMetronome } from "../drawer/audio/metronome"
 import { clone } from "../helpers/array"
 import { clearOverlayTimer, getAllActiveOutputIds, getAllActiveOutputs, isOutCleared, setOutput } from "../helpers/output"
 import { _show } from "../helpers/shows"
+import { clearVisuals } from "../visuals/visuals"
 import { getActiveTimelinePlayback } from "../timeline/TimelinePlayback"
 
 export function clearAll(button = false) {
@@ -27,6 +28,7 @@ export function clearAll(button = false) {
 
     const keepLastSlide = get(focusMode)
     clearBackground()
+    clearVisuals()
     clearSlide(!keepLastSlide)
     clearOverlays()
     clearAudio("", { clearPlaylist: true, commonClear: true })

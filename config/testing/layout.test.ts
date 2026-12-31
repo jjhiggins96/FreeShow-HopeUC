@@ -117,7 +117,7 @@ test("Timers and actions are in the right column", async () => {
 
     // timers
     await toolTab("Timers").waitFor()
-    await expect(tools().locator(".tabs button")).toHaveCount(5) // no "new" button here
+    await expect(tools().locator(".tabs button")).toHaveCount(6) // no "new" button here
     await tools().locator(".heading button").click()
     await main.locator(".popup").getByText("From start to end").click()
     await main.locator(".popup input").first().fill("Pre-service")

@@ -58,9 +58,9 @@ export function canEditMediaBin() {
     return getAccess("media").global !== "read"
 }
 
-export async function dropFilesInMediaBin(files: File[]) {
-    if (!files.length || !canEditMediaBin()) return
-    await addToMediaBin(await Promise.all(files.map(convertFile)))
+export async function dropFilesInMediaBin(files: File[], showFiles = true) {
+    if (!files.length || !canEditMediaBin()) return []
+    return await addToMediaBin(await Promise.all(files.map(convertFile)), showFiles)
 }
 
 async function convertFile(file: File): Promise<MediaBinFile> {
@@ -81,8 +81,9 @@ async function convertFile(file: File): Promise<MediaBinFile> {
     })
 }
 
-export async function addToMediaBin(files: MediaBinFile[]) {
-    if (!files.length || !canEditMediaBin()) return
+/** returns the paths of the copies */
+export async function addToMediaBin(files: MediaBinFile[], showFiles = true): Promise<string[]> {
+    if (!files.length || !canEditMediaBin()) return []
 
     // only noticeable with large files
     const copyingTimeout = setTimeout(() => newToast("media.bin_adding"), 800)
@@ -91,7 +92,7 @@ export async function addToMediaBin(files: MediaBinFile[]) {
 
     if (!result) {
         newToast("media.bin_failed")
-        return
+        return []
     }
 
     // folders are linked, like before
@@ -99,16 +100,17 @@ export async function addToMediaBin(files: MediaBinFile[]) {
 
     if (result.unsupported.length) newToast(`${translateText("media.bin_unsupported")} ${result.unsupported.join(", ")}`)
     if (result.failed.length) newToast(`${translateText("media.bin_failed")} ${result.failed.join(", ")}`)
-    if (!result.added.length) return
+    if (!result.added.length) return []
 
     mediaBinUpdated.update((a) => a + 1)
     newToast("media.bin_added")
 
     // show the new files
-    if (LIBRARY_TABS.includes(get(activeDrawerTab))) {
+    if (showFiles && LIBRARY_TABS.includes(get(activeDrawerTab))) {
         setDrawerTabData("media", MEDIA_BIN_ID)
         activeDrawerTab.set("media")
     }
+    return result.added
 }
 
 export async function removeFromMediaBin(paths: string[]) {

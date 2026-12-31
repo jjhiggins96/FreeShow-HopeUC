@@ -1,6 +1,6 @@
 import type { ShowRef } from "./Projects"
 
-export type HistoryPages = "none" | "drawer" | "show" | "reflow" | "edit" | "calendar" | "draw" | "stage" | "settings" | "scripture" | "themes"
+export type HistoryPages = "none" | "drawer" | "show" | "reflow" | "edit" | "calendar" | "draw" | "stage" | "settings" | "scripture" | "themes" | "visuals"
 export type HistoryIDs =
     // NEW
     | "UPDATE"

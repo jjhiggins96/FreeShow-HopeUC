@@ -102,7 +102,7 @@ test.afterAll(async () => {
 })
 
 test("Tells how to add a stage screen when there is none", async () => {
-    await expect(tools().locator(".tabs button svg")).toHaveCount(5)
+    await expect(tools().locator(".tabs button svg")).toHaveCount(6)
     await expect(tools().locator(".tabs")).toHaveText("")
 
     await tab("Stage layouts").click()

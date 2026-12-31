@@ -220,9 +220,6 @@
             box-shadow: none;
             opacity: 1;
         }
-        .goLive.ready::before {
-            animation: none;
-        }
     }
 
     .screen.canEdit {
@@ -276,6 +273,11 @@
         pointer-events: none;
         z-index: -1;
         animation: readyPulse 1.2s ease-in-out infinite alternate;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .goLive.ready::before {
+            animation: none;
+        }
     }
     .goLive:hover:not(:disabled) {
         filter: brightness(1.15);

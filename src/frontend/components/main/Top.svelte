@@ -98,6 +98,9 @@
             {#if !$screenThemesHidden || getAccess("templates").global !== "none"}
                 <ThemesMenu />
             {/if}
+            {#if getAccess("media").global !== "none"}
+                <TopButton id="visuals" />
+            {/if}
             <MoreMenu bind:open={moreMenuOpen} />
         </span>
     {/if}

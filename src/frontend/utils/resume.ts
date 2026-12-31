@@ -62,9 +62,17 @@ export async function resumeLiveContent() {
 
     live.forEach(([id, out]) => {
         // something else has been started already
-        if (get(outputs)[id]?.out?.slide || get(outputs)[id]?.out?.background) return
+        if (get(outputs)[id]?.out?.slide || get(outputs)[id]?.out?.background || get(outputs)[id]?.out?.visuals) return
 
         if (out.background) setOutput("background", out.background, false, id)
+
+        // after the background, as that covers the visuals
+        if (out.visuals?.layers) {
+            outputs.update((a) => {
+                a[id].out = { ...a[id].out, visuals: out.visuals }
+                return a
+            })
+        }
 
         const slide = out.slide
         if (slide && (slide.type === "pdf" || slide.id.startsWith("temp") || existing.includes(slide.id))) {
