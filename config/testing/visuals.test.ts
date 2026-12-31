@@ -2,11 +2,12 @@ import { expect, test, type Page } from "@playwright/test"
 import { execFileSync } from "child_process"
 import fs from "fs"
 import path from "path"
-import { _electron as electron, type ElectronApplication } from "playwright"
+import { chromium, _electron as electron, type ElectronApplication } from "playwright"
 import tmp from "tmp"
 import { turnOnVolunteerMode } from "./volunteerMode"
 
 // Visuals: moods and looping clips behind the words. Requires a build (npm run build) and ffmpeg.
+// The iPad test also needs Chromium ("npx playwright install chromium", or its path in CHROMIUM_PATH).
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const SCREENSHOTS = process.env.VISUALS_SCREENSHOTS || ""
@@ -193,6 +194,137 @@ test("Media started later covers the visuals", async () => {
     // tapping a mood again shows it
     await quickMood("Quiet").click()
     await expectShown(["Violet haze"])
+})
+
+test("An iPad or phone changes the visuals, with the password", async () => {
+    test.setTimeout(120_000)
+
+    // LINK
+    await tab("Visuals")
+    await main.getByText("iPad & phone").click()
+    await expect(main.locator(".popup")).toContainText(/:5510\/visuals/)
+    await expect(main.locator(".popup")).toContainText("Add to Home Screen")
+    await delay(500)
+    await screenshot("connect")
+    const password = /password:?\s*(\d{6})/i.exec(await main.locator(".popup").innerText())?.[1] || ""
+    expect(password).toHaveLength(6)
+    await main.locator(".popup .popup-close").click()
+
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined })
+    try {
+        const url = "http://localhost:5510/visuals"
+        const iPad = await (await browser.newContext({ viewport: { width: 1180, height: 820 }, deviceScaleFactor: 2, hasTouch: true })).newPage()
+        const errors: string[] = []
+        const sent: string[] = []
+        iPad.on("websocket", (ws) => ws.on("framesent", (a) => sent.push(a.payload.toString())))
+        iPad.on("pageerror", (err) => errors.push(err.message))
+        const devicePicture = async (page: Page, name: string) => {
+            if (SCREENSHOTS) await page.screenshot({ path: `${SCREENSHOTS}/${name}.png` })
+        }
+
+        // a device without the password gets nothing, even if it asks
+        const received: string[] = []
+        const stranger = await (await browser.newContext()).newPage()
+        stranger.on("websocket", (ws) => ws.on("framereceived", (a) => received.push(a.payload.toString())))
+        await stranger.goto(url)
+        await expect(stranger.getByLabel("Password")).toBeVisible()
+
+        // PASSWORD
+        await iPad.goto(url)
+        await iPad.getByLabel("Password").fill("1")
+        await iPad.getByText("Connect", { exact: true }).tap()
+        await expect(iPad.getByRole("alert")).toHaveText("That password isn't right.")
+        await devicePicture(iPad, "ipad-password")
+        await iPad.getByLabel("Password").fill(password)
+        await iPad.getByText("Connect", { exact: true }).tap()
+
+        // CHANGE VISUALS
+        const button = (page: Page, name: string) => page.locator(".moods button", { hasText: name })
+        await button(iPad, "Upbeat").tap()
+        await expectShown(["Ember"])
+        await expect(button(iPad, "Upbeat")).toHaveClass(/live/)
+        await expect(iPad.locator(".clips img")).toHaveCount(4, { timeout: 20_000 })
+
+        // what the computer does shows on the iPad
+        await mood("Worship").click()
+        await expect(button(iPad, "Worship")).toHaveClass(/live/)
+        await iPad.locator(".clips button", { hasText: "Forest light" }).tap()
+        await expectShown(["Forest light"])
+        await button(iPad, "Quiet").tap()
+        await expectShown(["Violet haze"])
+
+        // a live picture of the screen
+        const picture = iPad.getByAltText("On the screens now")
+        await expect(picture).toBeVisible({ timeout: 10_000 })
+        const first = await picture.getAttribute("src")
+        await expect.poll(() => picture.getAttribute("src"), { timeout: 10_000 }).not.toBe(first)
+        await delay(2_500)
+        await devicePicture(iPad, "ipad")
+        await iPad.setViewportSize({ width: 820, height: 1180 })
+        await devicePicture(iPad, "ipad-upright")
+
+        // a phone stays connected after closing the page
+        const phone = await (await browser.newContext({ viewport: { width: 393, height: 760 }, deviceScaleFactor: 3, hasTouch: true })).newPage()
+        await phone.goto(url)
+        await phone.getByLabel("Password").fill(password)
+        await phone.getByText("Connect", { exact: true }).tap()
+        await expect(button(phone, "Quiet")).toHaveClass(/live/)
+        await phone.reload()
+        await expect(button(phone, "Quiet")).toHaveClass(/live/)
+        await expect(phone.locator(".clips")).toBeHidden()
+        await expect(phone.getByAltText("On the screens now")).toBeVisible({ timeout: 10_000 })
+        await expect(phone.locator(".moods img")).toHaveCount(3)
+        await devicePicture(phone, "phone")
+
+        // connects again by itself after the Wi-Fi drops
+        let dropWiFi = () => {}
+        await phone.routeWebSocket(/socket\.io/, (ws) => {
+            ws.connectToServer()
+            dropWiFi = () => void ws.close()
+        })
+        await phone.reload()
+        await expect(button(phone, "Quiet")).toHaveClass(/live/)
+        await delay(1_000)
+        dropWiFi()
+        await expect(phone.locator(".now")).toContainText("Reconnecting")
+        await expect(button(phone, "Quiet")).toBeDisabled()
+        await expect(button(phone, "Quiet")).toBeEnabled({ timeout: 15_000 })
+
+        // locked on the computer
+        await main.keyboard.press("Control+l")
+        await expect(button(phone, "Quiet")).toBeDisabled()
+        await main.keyboard.press("Control+l")
+        await expect(button(phone, "Quiet")).toBeEnabled()
+
+        // FADE OUT leaves the words
+        await phone.getByText("Fade visuals out").tap()
+        await expectShown([])
+        await expect(outputWindow.locator("body")).toContainText("second slide text")
+        await expect(iPad.locator(".now")).toContainText("No visuals playing")
+
+        // the stranger: still nothing
+        const messages = sent.filter((a) => a.startsWith("42")).map((a) => JSON.parse(a.slice(2))[1])
+        const attempts = ["VISUALS_MOOD", "VISUALS_CLIP", "VISUALS_THUMBNAIL", "OUTPUT_FRAME"].map((channel) => messages.find((a) => a.channel === channel))
+        expect(attempts.every(Boolean)).toBe(true)
+        await stranger.evaluate(async (attempts) => {
+            const script = document.createElement("script")
+            script.src = "/socket.io/socket.io.js"
+            document.head.append(script)
+            await new Promise((resolve) => (script.onload = resolve))
+            const w = window as any
+            const socket = w.io()
+            w.got = []
+            socket.on("REMOTE", (msg: any) => w.got.push(msg.channel))
+            attempts.forEach((msg) => socket.emit("REMOTE", msg))
+        }, attempts)
+        await delay(1_500)
+        expect(await stranger.evaluate(() => (window as any).got.filter((a: string) => /VISUALS|OUTPUT_FRAME/.test(a)))).toEqual([])
+        expect(received.filter((a) => /VISUALS|OUTPUT_FRAME/.test(a))).toEqual([])
+        expect(await shown()).toEqual([])
+        expect(errors).toEqual([])
+    } finally {
+        await browser.close()
+    }
 })
 
 test("Volunteers can change moods, and Clear All removes them", async () => {

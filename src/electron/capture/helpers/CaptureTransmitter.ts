@@ -1,12 +1,12 @@
 import { nativeImage, type NativeImage, type Size } from "electron"
 import os from "os"
-import { CONTROLLER, OUTPUT_STREAM } from "../../../types/Channels"
+import { OUTPUT_STREAM } from "../../../types/Channels"
 import { BlackmagicBridge as BlackmagicSender } from "../../blackmagic/BlackmagicBridge"
 import { NdiSender } from "../../ndi/NdiSender"
 import util from "../../ndi/vingester-util"
 import { OmtSender } from "../../omt/OmtSender"
 import { OutputHelper } from "../../output/OutputHelper"
-import { getConnections, getStageStreamSubscriberIds, toServer, toStageStreamSubscribers } from "../../servers"
+import { getConnections, getStageStreamSubscriberIds, sendOutputFrame, toServer, toStageStreamSubscribers } from "../../servers"
 import { EncoderBridge } from "../../streaming/RtmpBridge"
 import { WebRtcHost } from "../../streaming/WebRtcHost"
 import { CaptureHelper } from "../CaptureHelper"
@@ -539,7 +539,7 @@ export class CaptureTransmitter {
     static sendControllerThumbnail(outputId: string, jpeg: Uint8Array, size: Size) {
         this.thumbWanted.delete(outputId)
         const base64 = Buffer.from(jpeg.buffer, jpeg.byteOffset, jpeg.byteLength).toString("base64")
-        toServer(CONTROLLER, { channel: "OUTPUT_FRAME", data: { frame: "data:image/jpeg;base64," + base64, width: size.width, height: size.height } })
+        sendOutputFrame(outputId, { frame: "data:image/jpeg;base64," + base64, width: size.width, height: size.height })
     }
 
     private static stagePushIntervalMs() {

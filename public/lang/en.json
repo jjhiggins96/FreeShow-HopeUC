@@ -2114,6 +2114,8 @@
         "crossfade": "Crossfade",
         "fade_out": "Fade visuals out",
         "open": "Open Visuals",
+        "devices": "iPad & phone",
+        "connect_tip": "Use the same Wi-Fi as this computer. On an iPad, tap Share, then Add to Home Screen, and set Auto-Lock to Never.",
         "setup": "Set up moods",
         "done": "Done",
         "add_clips": "Add clips",

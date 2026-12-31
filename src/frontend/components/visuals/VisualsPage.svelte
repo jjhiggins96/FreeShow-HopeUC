@@ -3,8 +3,8 @@
     import { Main } from "../../../types/IPC/Main"
     import { ToMain } from "../../../types/IPC/ToMain"
     import type { VisualClip, VisualMood } from "../../../types/Visuals"
-    import { destroyMain, receiveToMain, sendMain } from "../../IPC/main"
-    import { dictionary, outLocked, outputs, visuals } from "../../stores"
+    import { destroyMain, receiveToMain, requestMain, sendMain } from "../../IPC/main"
+    import { activePopup, dictionary, disabledServers, maxConnections, outLocked, outputs, popupData, ports, serverData, visuals } from "../../stores"
     import { translateText } from "../../utils/language"
     import { confirmCustom } from "../../utils/popup"
     import { imageExtensions, videoExtensions } from "../../values/extensions"
@@ -87,6 +87,20 @@
     })
     onDestroy(() => destroyMain(pickListener))
 
+    // IPAD & PHONE
+
+    async function openDevices() {
+        const ip = ((await requestMain(Main.IP)) || ["localhost"])[0]
+
+        if ($disabledServers.remote === true) {
+            disabledServers.update((a) => ({ ...a, remote: false }))
+            sendMain(Main.START, { ports: $ports, max: $maxConnections, disabled: $disabledServers, data: $serverData })
+        }
+
+        popupData.set({ ip, id: "remote", page: "/visuals" })
+        activePopup.set("connect")
+    }
+
     // DRAG
 
     let fileOver = false
@@ -132,6 +146,7 @@
             <input type="range" min="0" max={MAX_FADE} step="0.5" value={fade} on:input={(e) => setFade(Number(e.currentTarget.value))} on:change={(e) => e.currentTarget.blur()} />
             <span class="seconds">{fade}{translateText("visuals.seconds", $dictionary)}</span>
         </label>
+        <MaterialButton icon="connection" variant="outlined" on:click={openDevices}><T id="visuals.devices" /></MaterialButton>
         <MaterialButton icon="clear" variant="outlined" disabled={$outLocked || !live} on:click={clearVisuals}><T id="visuals.fade_out" /></MaterialButton>
     </div>
 

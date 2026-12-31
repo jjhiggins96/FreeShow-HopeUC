@@ -156,6 +156,17 @@ export class CaptureHelper {
         return (await window.capturePage()).toDataURL({ scaleFactor: 0.5 })
     }
 
+    /** a small picture for phones; null when the window has nothing to show */
+    static async captureJpegFrame(window: BrowserWindow) {
+        ruleViolation("main-frame", "remote thumbnail capturePage")
+        const image = await window.capturePage()
+        if (image.isEmpty()) return null
+
+        const size = image.getSize()
+        const jpeg = (size.width > 640 ? image.resize({ width: 640 }) : image).toJPEG(70)
+        return { frame: "data:image/jpeg;base64," + jpeg.toString("base64"), width: size.width, height: size.height }
+    }
+
     static resizeImage(image: NativeImage, initialSize: Size, newSize: Size) {
         if (initialSize.width / initialSize.height >= newSize.width / newSize.height) image = image.resize({ width: newSize.width })
         else image = image.resize({ height: newSize.height })

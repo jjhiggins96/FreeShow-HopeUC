@@ -8,7 +8,8 @@ export const servers = {
     remote: { typescript: true },
     stage: { typescript: true },
     controller: { typescript: true },
-    output_stream: { typescript: true }
+    output_stream: { typescript: true },
+    visuals: { typescript: true }
 }
 
 // Copy static files for the server
@@ -24,7 +25,7 @@ function copyServerFiles(id) {
     const files = [
         { src: resolve(root, `src/server/${id}/index.html`), dest: resolve(dest, "index.html") },
         { src: resolve(root, `src/server/${id}/manifest.json`), dest: resolve(dest, "manifest.json") },
-        { src: resolve(root, "src/server/icon.png"), dest: resolve(dest, "icon.png") },
+        { src: existsSync(resolve(root, `src/server/${id}/icon.png`)) ? resolve(root, `src/server/${id}/icon.png`) : resolve(root, "src/server/icon.png"), dest: resolve(dest, "icon.png") },
         { src: resolve(root, "src/server/sw.js"), dest: resolve(dest, "sw.js") }
     ]
 
