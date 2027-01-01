@@ -13,7 +13,7 @@ describe("transition kinds", () => {
     })
 
     it("reads back what it sets", () => {
-        for (const kind of ["cut", "dissolve", "fade"] as const) expect(getTransitionKind(withKind(fade, kind, "text"), "text")).toBe(kind)
+        for (const kind of ["cut", "dissolve", "fade", "lyrics"] as const) expect(getTransitionKind(withKind(fade, kind, "text"), "text")).toBe(kind)
         for (const kind of ["cut", "dissolve"] as const) expect(getTransitionKind(withKind(fade, kind, "media"), "media")).toBe(kind)
         expect(getTransitionKind({ ...fade, type: "blur" }, "text")).toBe("blur")
     })
