@@ -474,7 +474,10 @@ async function fadeOutAll() {
     await expectShown([])
 }
 const binFile = async (name: string) => {
-    const file = folders.map((a) => fs.readdirSync(a.name, { recursive: true, encoding: "utf8" }).map((b) => path.join(a.name, b))).flat().find((a) => a.endsWith(name))
+    const file = folders
+        .map((a) => fs.readdirSync(a.name, { recursive: true, encoding: "utf8" }).map((b) => path.join(a.name, b)))
+        .flat()
+        .find((a) => a.endsWith(name))
     return file!
 }
 
