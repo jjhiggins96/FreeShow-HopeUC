@@ -63,6 +63,8 @@ test.beforeAll(async () => {
     await main.getByPlaceholder("[Verse]").fill(lyrics)
     await main.getByTestId("create.show.popup.new.show").click()
     await expect(slide(11)).toBeVisible()
+    // it covers the slider while it fades out
+    await expect(main.locator(".popup")).toHaveCount(0)
 })
 
 test.afterAll(async () => {
@@ -96,7 +98,17 @@ test("It fits on one row with the transitions", async () => {
         const box = (await main.locator(selector).boundingBox())!
         return box.y + box.height / 2
     }
-    expect(Math.abs((await middle("[data-testid=slide_size]")) - (await middle(".transitionBar .speed")))).toBeLessThan(3)
+    const isOneRow = async () => Math.abs((await middle("[data-testid=slide_size]")) - (await middle(".transitionBar .targets"))) < 3
+    expect(await isOneRow()).toBe(true)
+
+    // the width of a MacBook Air
+    const resize = (width: number) => app.evaluate(({ BrowserWindow }, width) => BrowserWindow.getAllWindows().forEach((a) => a.webContents.getURL().includes("index.html") && a.getTitle() !== "Output" && a.setContentSize(width, 860)), width)
+    const width = await main.evaluate(() => window.innerWidth)
+    await resize(1440)
+    await expect.poll(() => main.evaluate(() => window.innerWidth)).toBe(1440)
+    await delay(300)
+    expect(await isOneRow()).toBe(true)
+    await resize(width)
 })
 
 test("Arrow keys still change slide after using the slider", async () => {
