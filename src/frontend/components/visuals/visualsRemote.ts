@@ -6,7 +6,7 @@ import { connections, outLocked, outputs, serverData, visuals } from "../../stor
 import { setConnectedState } from "../../utils/sendData"
 import { getBase64Path, mediaSize } from "../helpers/media"
 import { getActiveOutputs } from "../helpers/output"
-import { changeCell, changeLayer, clearLayer, clearVisuals, getClips, getGrid, getLiveLayers, getLiveVisuals, getMaster, getMoods, playCell, playMood, toggleBlack } from "./visuals"
+import { changeCell, changeLayer, clearLayer, clearVisuals, getClips, getGrid, getLiveLayers, getLiveVisuals, getMaster, getMoods, moveFader, playCell, playColumn, playMood, toggleBlack } from "./visuals"
 import { getColumnClip, getColumnName, getLayerName, getValidClipSettings, getValidLayerSettings } from "./visualsGrid"
 
 // The iPad & phone page (src/server/visuals). It uses the connection and password of RemoteShow,
@@ -18,7 +18,7 @@ export function getRemoteState(): VisualsRemoteState {
     const { layers, columns, clips } = getGrid()
     const live = getLiveVisuals()
 
-    const columnsWithClips = columns.map((a, i) => ({ id: a.id, name: getColumnName(a, i), cells: Object.fromEntries(Object.entries(a.cells || {}).filter(([layerId, cell]) => layers.some((layer) => layer.id === layerId) && clips.some((clip) => clip.id === cell.clipId))) })).filter((a) => Object.keys(a.cells).length)
+    const columnsWithClips = columns.map((a, i) => ({ id: a.id, number: i + 1, name: getColumnName(a, i), label: a.name || getColumnClip(a, layers, clips)?.name || "", color: (a.isMood && a.color) || "", cells: Object.fromEntries(Object.entries(a.cells || {}).filter(([layerId, cell]) => layers.some((layer) => layer.id === layerId) && clips.some((clip) => clip.id === cell.clipId))) })).filter((a) => Object.keys(a.cells).length)
     const usedClips = columnsWithClips.flatMap((a) => Object.values(a.cells).map((cell) => cell.clipId))
 
     return {
@@ -31,6 +31,7 @@ export function getRemoteState(): VisualsRemoteState {
             layers: Object.fromEntries(getLiveLayers(live).flatMap(({ id, clip }) => (clip ? [[id, { columnId: clip.columnId, clipId: clip.clipId }]] : [])))
         },
         playing: !!live,
+        master: getMaster(live).level,
         black: getMaster(live).black,
         locked: !!get(outLocked),
         outputId: getActiveOutputs(get(outputs), true, true, true)[0] || ""
@@ -91,6 +92,13 @@ export const receiveVisuals = {
     },
     VISUALS_CELL: (msg: ClientMessage) => {
         playCell(getCellIds(msg.data))
+    },
+    VISUALS_COLUMN: (msg: ClientMessage) => {
+        playColumn(getId(msg.data))
+    },
+    VISUALS_MASTER: (msg: ClientMessage) => {
+        const { opacity } = getValidLayerSettings(msg.data?.settings)
+        if (opacity !== undefined) moveFader("master", opacity)
     },
     VISUALS_CLEAR_LAYER: (msg: ClientMessage) => {
         clearLayer(getId(msg.data))

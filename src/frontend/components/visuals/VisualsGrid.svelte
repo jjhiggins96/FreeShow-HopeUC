@@ -151,7 +151,8 @@
         {#each grid.columns as column, i (column.id)}
             {@const isLive = !!live && !live.covered && live.moodId === column.id}
             <button class="column" class:live={isLive} class:selected={editedColumn === column.id} class:mood={column.isMood} style={column.isMood ? `--color: ${column.color};` : ""} disabled={$outLocked && !editing} aria-pressed={isLive} data-column={column.id} data-title={translate(editing ? "edit_column" : "play_column", $dictionary)} on:click={(e) => clickColumn(e, column.id)}>
-                {getColumnName(column, i, translate("column", $dictionary))}
+                <!-- the same number is on the faders page -->
+                {#if column.name}<span class="number">{i + 1}</span>{/if}{getColumnName(column, i, translate("column", $dictionary))}
             </button>
         {/each}
         <button class="column add" aria-label={translate("add_column", $dictionary)} data-title={translate("add_column", $dictionary)} on:click={() => addColumn()}><Icon id="add" white /></button>
@@ -381,6 +382,15 @@
     .column.selected {
         outline: 2px solid var(--control);
         outline-offset: -2px;
+    }
+    .number {
+        margin-inline-end: 6px;
+        padding: 1px 5px;
+        font-size: 0.85em;
+        font-weight: bold;
+        color: white;
+        background-color: black;
+        border-radius: 4px;
     }
     .column.add {
         display: flex;

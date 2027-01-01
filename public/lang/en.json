@@ -2118,6 +2118,7 @@
         "fade_to_black": "Fade to black",
         "blackout": "Blackout",
         "black_tip": "Only the visuals go black, the words stay. Press again to bring them back.",
+        "rename_buttons": "Rename buttons",
         "bring_back": "Bring visuals back",
         "effects": "Effects (black is see-through)",
         "add_clips": "Add clips",

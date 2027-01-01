@@ -1,9 +1,10 @@
 <script lang="ts">
     import { dictionary, outLocked, outputs, visuals } from "../../stores"
     import { translateText } from "../../utils/language"
-    import { encodeFilePath, loadThumbnail, mediaSize } from "../helpers/media"
     import Icon from "../helpers/Icon.svelte"
-    import { changeLayer, clearLayer, clearVisuals, getGrid, getLiveLayers, getLiveVisuals, getMaster, master, moveFader, playColumn, toggleBlack } from "./visuals"
+    import T from "../helpers/T.svelte"
+    import MaterialButton from "../inputs/MaterialButton.svelte"
+    import { changeColumn, changeLayer, clearLayer, clearVisuals, getGrid, getLiveLayers, getLiveVisuals, getMaster, master, moveFader, playColumn, toggleBlack } from "./visuals"
     import { getColumnClip, getColumnName, getLayerName } from "./visualsGrid"
 
     // Laid out like a small fader controller: a channel for each layer, and the columns as buttons below
@@ -16,6 +17,12 @@
 
     const translate = (id: string, _updater: any) => translateText(`visuals.${id}`)
     const getLiveClip = (layerId: string, layers: typeof liveLayers) => layers.find((a) => a.id === layerId)?.clip || null
+
+    // the names of the columns, also in the grid
+    let renaming = false
+    function stopRenaming(e: KeyboardEvent) {
+        if (e.key === "Enter" || e.key === "Escape") renaming = false
+    }
 
     // space and the arrow keys should still change the slide after a click
     function blur(e: Event) {
@@ -31,13 +38,6 @@
             {@const value = layer.opacity ?? 1}
             <div class="channel" data-testid="channel_{i + 1}">
                 <p data-title={name}>{name}</p>
-                <div class="playing" class:live={!!clip}>
-                    {#if clip}
-                        {#await loadThumbnail(clip.path, mediaSize.slideSize) then src}
-                            <img src={encodeFilePath(src)} alt="" draggable="false" />
-                        {/await}
-                    {/if}
-                </div>
                 <div class="controls">
                     <div class="buttons">
                         <button class:on={layer.solo} disabled={$outLocked} aria-pressed={!!layer.solo} aria-label={translate("solo_layer", $dictionary)} data-title={translate("solo_layer", $dictionary)} on:click={(e) => (blur(e), changeLayer(layer.id, { solo: !layer.solo }))}>S</button>
@@ -65,10 +65,19 @@
         </div>
     </div>
 
+    <div class="heading">
+        <MaterialButton icon={renaming ? "check" : "edit"} variant={renaming ? "contained" : "outlined"} small on:click={() => (renaming = !renaming)}>
+            {#key renaming}<T id={renaming ? "visuals.done" : "visuals.rename_buttons"} />{/key}
+        </MaterialButton>
+    </div>
     <div class="columns">
         {#each columns as { column, index, clip } (column.id)}
             {@const isLive = !!live && !live.covered && live.moodId === column.id}
-            <button class:on={isLive} class:mood={column.isMood} style={column.isMood ? `--color: ${column.color};` : ""} aria-pressed={isLive} disabled={$outLocked} data-title={getColumnName(column, index, translate("column", $dictionary))} on:click={(e) => (blur(e), playColumn(column.id))}>{column.name || clip?.name}</button>
+            {#if renaming}
+                <label class="rename"><span class="number">{index + 1}</span><input type="text" aria-label="{translate('name', $dictionary)} {index + 1}" value={column.name} placeholder={clip?.name} on:input={(e) => changeColumn(column.id, { name: e.currentTarget.value })} on:keydown={stopRenaming} /></label>
+            {:else}
+                <button class:on={isLive} class:mood={column.isMood} style={column.isMood ? `--color: ${column.color};` : ""} aria-pressed={isLive} disabled={$outLocked} data-title={getColumnName(column, index, translate("column", $dictionary))} on:click={(e) => (blur(e), playColumn(column.id))}><span class="number">{index + 1}</span><span class="name">{column.name || clip?.name}</span></button>
+            {/if}
         {/each}
     </div>
 </div>
@@ -134,23 +143,6 @@
         font-weight: bold;
         text-align: center;
     }
-    .playing {
-        position: relative;
-        aspect-ratio: 16 / 9;
-        overflow: hidden;
-        background-color: black;
-        border-radius: 4px;
-    }
-    .playing.live {
-        outline: 2px solid #ff8a1f;
-    }
-    .playing img {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-    }
     .controls {
         flex: 1;
         display: flex;
@@ -181,7 +173,7 @@
         border: 1px solid white;
     }
 
-    input {
+    input[type="range"] {
         appearance: none;
         writing-mode: vertical-lr;
         direction: rtl;
@@ -220,10 +212,56 @@
 
     .columns {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
         gap: 8px;
     }
+    .heading {
+        display: flex;
+        justify-content: flex-end;
+    }
+    .number {
+        flex-shrink: 0;
+        min-width: 1.7em;
+        padding: 2px 4px;
+        font-size: 0.85em;
+        font-weight: bold;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+        color: white;
+        background-color: black;
+        border-radius: 4px;
+    }
+    .name {
+        font-size: 0.9em;
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .rename {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 54px;
+        padding: 4px 8px;
+        background-color: var(--primary-lighter);
+        border-radius: 5px;
+    }
+    .rename input {
+        flex: 1;
+        min-width: 0;
+        padding: 6px;
+        font: inherit;
+        font-weight: bold;
+        color: white;
+        background-color: black;
+        border: 1px solid var(--control);
+        border-radius: 4px;
+    }
     .columns button {
+        display: flex;
+        align-items: center;
+        gap: 6px;
         min-height: 54px;
         line-height: 1.15;
         white-space: normal;
