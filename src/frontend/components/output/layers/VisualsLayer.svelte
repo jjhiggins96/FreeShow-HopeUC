@@ -3,6 +3,7 @@
     import { uid } from "uid"
     import type { OutVisualsClip, OutVisualsLayer } from "../../../../types/Visuals"
     import { encodeFilePath } from "../../helpers/media"
+    import { getFilter, getTintMatrix, getTransform } from "./visualsLook"
     import { getDrift } from "../../visuals/visualsHelper"
 
     // One layer of the visuals. The clips are mixed with everything under them, so nothing around them
@@ -93,37 +94,9 @@
     // LOOK
 
     let width = 0
-    const blurSize = (data: OutVisualsClip) => (data.blur || 0) * width * 0.04
 
-    function getStyle({ id, data, ready, leaving }: Item, { blend, opacity }: OutVisualsLayer, covered: boolean, changing: number, _width: number) {
-        const filters: string[] = []
-        if (data.tint) filters.push(`url(#${id})`)
-        else if (data.hue) filters.push(`hue-rotate(${data.hue}deg)`)
-        if ((data.brightness ?? 1) !== 1) filters.push(`brightness(${data.brightness})`)
-        if (data.blur) filters.push(`blur(${blurSize(data)}px)`)
-
-        return `opacity: ${ready && !leaving && !covered ? opacity : 0};transition-duration: ${changing ? fade : SETTINGS_FADE}ms;mix-blend-mode: ${blend};filter: ${filters.join(" ") || "none"};`
-    }
-
-    function getTransform(data: OutVisualsClip, width: number) {
-        // the edges of a blurred clip are see-through
-        const scale = (data.zoom || 1) * (width ? 1 + (blurSize(data) * 5) / width : 1)
-        const parts: string[] = []
-        if (data.x || data.y) parts.push(`translate(${(data.x || 0) * 100}%, ${(data.y || 0) * 100}%)`)
-        if (data.rotation) parts.push(`rotate(${data.rotation}deg)`)
-        if (scale !== 1 || data.mirror) parts.push(`scale(${data.mirror ? -scale : scale}, ${scale})`)
-        return parts.length ? `transform: ${parts.join(" ")};` : ""
-    }
-
-    /** every color becomes a shade of this one */
-    function getTintMatrix(color: string) {
-        const row = (start: number) => {
-            const value = parseInt(color.slice(start, start + 2), 16) / 255
-            // white keeps the brightness, and the others get a bit more
-            const amount = value * (color === "#ffffff" ? 1 : 1.4)
-            return `${0.2126 * amount} ${0.7152 * amount} ${0.0722 * amount} 0 0`
-        }
-        return `${row(1)} ${row(3)} ${row(5)} 0 0 0 1 0`
+    function getStyle({ id, data, ready, leaving }: Item, { blend, opacity }: OutVisualsLayer, covered: boolean, changing: number, width: number) {
+        return `opacity: ${ready && !leaving && !covered ? opacity : 0};transition-duration: ${changing ? fade : SETTINGS_FADE}ms;mix-blend-mode: ${blend};filter: ${getFilter(data, id, width)};`
     }
 
     // every screen follows the same clock, so a loop across several screens lines up

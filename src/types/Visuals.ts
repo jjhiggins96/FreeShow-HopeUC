@@ -1,8 +1,11 @@
+/** "slides" is an input instead of a file: the words that are live */
+export type VisualType = "video" | "image" | "slides"
+
 export interface VisualClip {
     id: string
     name: string
     path: string
-    type: "video" | "image"
+    type: VisualType
     /** on a black background, and shown on top of the other clips */
     isEffect?: boolean
 }
@@ -62,7 +65,11 @@ export interface VisualMood {
     layers?: string[]
 }
 
+/** the order of the signal: the visuals are behind the slides, or the words go through the visuals */
+export type VisualsFlow = "background" | "lyrics"
+
 export interface Visuals {
+    flow?: VisualsFlow
     clips?: VisualClip[]
     /** from the bottom to the top */
     layers?: VisualLayer[]
@@ -87,7 +94,7 @@ export interface ReadyMadeVisuals {
 
 export interface OutVisualsClip extends VisualCell {
     path: string
-    type: "video" | "image"
+    type: VisualType
     /** the column it was started from */
     columnId: string
     /** keeps the same loop in step on every screen */
@@ -113,6 +120,8 @@ export interface OutVisuals {
     layers: OutVisualsLayer[]
     /** milliseconds */
     fade: number
+    /** the words go through the visuals: where the slides are in the layers (or on top), and black together with them */
+    withWords?: boolean
     /** a slide or media background was started after this, and is shown instead */
     covered?: boolean
     /** the brightness of all layers together, 0 to 1 */

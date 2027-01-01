@@ -1,5 +1,5 @@
 import type { OutBackground } from "../../../types/Show"
-import type { OutVisuals, VisualBlend, VisualMood, VisualsBlack } from "../../../types/Visuals"
+import type { OutVisuals, OutVisualsLayer, VisualBlend, VisualClip, VisualMood, VisualsBlack } from "../../../types/Visuals"
 
 // no store imports, so this can be unit tested & used by the output helpers
 
@@ -23,6 +23,11 @@ export const CLIP_RANGES = {
     y: [-1, 1, 0]
 } as const
 export type ClipRange = keyof typeof CLIP_RANGES
+
+/** an input that can be put in the grid like a clip, and is always in the library */
+export const SLIDES_CLIP: VisualClip = { id: "slides", name: "Slides", path: "", type: "slides" }
+export const isSlides = (clip: { type: VisualClip["type"] } | null | undefined) => clip?.type === "slides"
+export const withoutSlides = (layers: OutVisualsLayer[]) => layers.map((a) => (isSlides(a.clip) ? { ...a, clip: null } : a))
 
 export const MOOD_COLORS = ["#1f6feb", "#8957e5", "#d63384", "#e5534b", "#e8890c", "#d4a72c", "#2da44e", "#1b9e9e"]
 /** white = black & white */

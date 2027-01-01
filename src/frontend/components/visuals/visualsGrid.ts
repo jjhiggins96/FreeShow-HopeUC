@@ -1,6 +1,6 @@
 import { uid } from "uid"
 import type { OutVisualsClip, OutVisualsLayer, VisualBlend, VisualCell, VisualClip, VisualClipSettings, VisualLayer, VisualLayerSettings, VisualMood, Visuals } from "../../../types/Visuals"
-import { BLENDS, CLIP_RANGES, getDefaultMoods, isReadyMade, TINTS } from "./visualsHelper"
+import { BLENDS, CLIP_RANGES, getDefaultMoods, isReadyMade, isSlides, TINTS } from "./visualsHelper"
 
 // The grid of the visuals: layers (rows) & columns, with a clip in some of the cells.
 // No store imports, so this can be unit tested & used by the iPad page.
@@ -32,13 +32,10 @@ export function getColumns(data: Visuals): VisualMood[] {
 export const getColumnName = (column: VisualMood | undefined, index: number, fallback = "Column") => column?.name || `${fallback} ${index + 1}`
 export const getLayerName = (layer: VisualLayer | undefined, index: number, fallback = "Layer") => layer?.name || `${fallback} ${index + 1}`
 
-/** the clip of its lowest layer */
+/** the clip of its lowest layer (the slides have no picture, so they're only used if there is nothing else) */
 export function getColumnClip(column: VisualMood, layers: VisualLayer[], clips: VisualClip[]) {
-    for (const layer of layers) {
-        const clip = clips.find((a) => a.id === column.cells?.[layer.id]?.clipId)
-        if (clip) return clip
-    }
-    return null
+    const columnClips = layers.flatMap((layer) => clips.find((a) => a.id === column.cells?.[layer.id]?.clipId) || [])
+    return columnClips.find((a) => !isSlides(a)) || columnClips[0] || null
 }
 
 // CHANGE
@@ -134,7 +131,7 @@ export function getColumnTargets({ layers, columns, clips }: Grid, columnId: str
 export function getOutLayers({ layers, columns, clips }: Grid, previous: OutVisualsLayer[], targets: Targets, now: number): OutVisualsLayer[] {
     const isSolo = layers.some((a) => a.solo)
 
-    return layers.map((layer) => {
+    const outLayers = layers.map((layer) => {
         const current = previous.find((a) => a.id === layer.id)?.clip || null
         const isVisible = !layer.hidden && (!isSolo || layer.solo)
         const out = { id: layer.id, blend: layer.blend || "normal", opacity: isVisible ? (layer.opacity ?? 1) : 0 }
@@ -150,6 +147,15 @@ export function getOutLayers({ layers, columns, clips }: Grid, previous: OutVisu
 
         return { ...out, clip: getOutClip(cell, clip, columnId, current, now) }
     })
+    return keepOneSlides(outLayers, targets)
+}
+
+/** the words can only be in one place: the last started, or the highest */
+function keepOneSlides(layers: OutVisualsLayer[], targets: Targets) {
+    const all = layers.filter((a) => isSlides(a.clip)).reverse()
+    if (all.length < 2) return layers
+    const kept = all.find((a) => targets[a.id]) || all[0]
+    return layers.map((a) => (isSlides(a.clip) && a !== kept ? { ...a, clip: null } : a))
 }
 
 function getOutClip(cell: VisualCell, clip: VisualClip, columnId: string, current: OutVisualsClip | null, now: number): OutVisualsClip {

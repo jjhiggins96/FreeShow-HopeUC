@@ -2,7 +2,7 @@ import { get, writable } from "svelte/store"
 import { uid } from "uid"
 import { Main } from "../../../types/IPC/Main"
 import type { Outputs } from "../../../types/Output"
-import type { OutVisuals, OutVisualsLayer, VisualClip, VisualClipSettings, VisualLayer, VisualMood } from "../../../types/Visuals"
+import type { OutVisuals, OutVisualsLayer, VisualClip, VisualClipSettings, VisualLayer, VisualMood, VisualsFlow } from "../../../types/Visuals"
 import { requestMain } from "../../IPC/main"
 import { outLocked, outputs, visuals } from "../../stores"
 import { newToast } from "../../utils/common"
@@ -12,14 +12,20 @@ import { doesMediaExist, forgetMedia, getExtension, getFileName, getMediaType, l
 import { getActiveOutputs, getAllActiveOutputIds } from "../helpers/output"
 import { clearBackground } from "../output/clear"
 import { addReadyMadeColumns, getCell, getColumnClip, getColumnName, getColumns, getColumnTargets, getLayers, getOutLayers, newColumn, newLayer, placeClips, setCell, type Cell, type Targets } from "./visualsGrid"
-import { DEFAULT_FADE, FULL_MASTER, getReadyMadeName, isDark, isReadyMade, MAX_LAYERS, MOOD_COLORS, pressBlack, showMaster, sortReadyMade, type Master } from "./visualsHelper"
+import { DEFAULT_FADE, FULL_MASTER, getReadyMadeName, isDark, isReadyMade, isSlides, MAX_LAYERS, MOOD_COLORS, pressBlack, showMaster, SLIDES_CLIP, sortReadyMade, withoutSlides, type Master } from "./visualsHelper"
 
 // Visuals: looping clips behind the words, that keep playing when the slide changes.
 // They are in a grid of layers & columns, like in Resolume. A mood is a column with a button.
 
 export const getClips = (data = get(visuals)): VisualClip[] => data.clips || []
 export const getFade = (data = get(visuals)) => data.fade ?? DEFAULT_FADE
-export const getGrid = (data = get(visuals)) => ({ layers: getLayers(data), columns: getColumns(data), clips: getClips(data) })
+export const getGrid = (data = get(visuals)) => ({ layers: getLayers(data), columns: getColumns(data), clips: [...getClips(data), SLIDES_CLIP] })
+export const getFlow = (data = get(visuals)): VisualsFlow => data.flow || "background"
+/** what can be played: the slides are only an input when the words go through the visuals */
+function getPlayableGrid() {
+    const grid = getGrid()
+    return getFlow() === "lyrics" ? grid : { ...grid, clips: grid.clips.filter((a) => !isSlides(a)) }
+}
 
 /** the ones that can be started */
 export function getMoods(data = get(visuals)) {
@@ -52,7 +58,7 @@ export const draggedMedia = writable("")
 // PLAY
 
 export async function playCell({ layerId, columnId }: Cell) {
-    const { columns, clips, layers } = getGrid()
+    const { columns, clips, layers } = getPlayableGrid()
     const clip = clips.find((a) => a.id === getCell(columns, { layerId, columnId })?.clipId)
     if (get(outLocked) || !clip) return
     if ((await repairClips([clip])).length) {
@@ -60,14 +66,14 @@ export async function playCell({ layerId, columnId }: Cell) {
         return
     }
 
-    updateLive({ [layerId]: columnId }, { moodId: "", replacesBackground: layers[0]?.id === layerId })
+    updateLive({ [layerId]: columnId }, { moodId: "", replacesBackground: layers[0]?.id === layerId && !isSlides(clip) })
 }
 
 /** starts all clips of the column, and clears the layers it has none in */
 export async function playColumn(columnId: string) {
     if (get(outLocked)) return
 
-    const grid = getGrid()
+    const grid = getPlayableGrid()
     const column = grid.columns.find((a) => a.id === columnId)
     if (!column) return
 
@@ -82,7 +88,7 @@ export async function playColumn(columnId: string) {
     if (isMissing) newToast("visuals.missing")
     if (isMissing && !Object.values(targets).some(Boolean)) return
 
-    updateLive(targets, { moodId: columnId, replacesBackground: Object.values(targets).some(Boolean) })
+    updateLive(targets, { moodId: columnId, replacesBackground: Object.keys(targets).some((layerId) => targets[layerId] && !isSlides(getClip(layerId))) })
 }
 
 /** a button without the grid next to it, so it can always be seen: faded out & hidden layers come back */
@@ -119,7 +125,8 @@ function updateLive(targets: Targets = {}, { moodId, replacesBackground = false 
     }
 
     const now = Date.now()
-    const grid = getGrid()
+    const grid = getPlayableGrid()
+    const withWords = getFlow() === "lyrics"
     const { level, black } = getMaster()
     outputs.update((a) => {
         ids.forEach((id) => {
@@ -127,12 +134,20 @@ function updateLive(targets: Targets = {}, { moodId, replacesBackground = false 
             const current = previous[id]
             // something else was started after the visuals, so they start again
             const isCovered = !!current?.covered && !isStarting
-            const layers = getOutLayers(grid, (isCovered ? current?.layers : getLiveLayers(current)) || [], targets, now)
+            const playing = (isCovered ? current?.layers : getLiveLayers(current)) || []
+            const layers = getOutLayers(grid, withWords ? playing : withoutSlides(playing), targets, now)
             const isEmpty = !layers.some((layer) => layer.clip)
-            a[id].out = { ...a[id].out, visuals: isEmpty ? null : { moodId: moodId ?? current?.moodId ?? "", layers, fade: getFade() * 1000, covered: isCovered, master: level, black, masterFade: (!current?.covered && current?.masterFade) || 0 } }
+            a[id].out = { ...a[id].out, visuals: isEmpty ? null : { moodId: moodId ?? current?.moodId ?? "", layers, fade: getFade() * 1000, withWords, covered: isCovered, master: level, black, masterFade: (!current?.covered && current?.masterFade) || 0 } }
         })
         return a
     })
+}
+
+/** what goes into what: the visuals behind the slides, or the words through the visuals */
+export function changeFlow(flow: VisualsFlow) {
+    if (get(outLocked)) return
+    visuals.update((a) => ({ ...a, flow }))
+    updateLive()
 }
 
 export function clearVisuals() {
@@ -299,6 +314,7 @@ async function copyReadyMade(names?: string[]) {
 
 /** the ready-made clips are put back if their files are gone, and others are looked for by name. Returns the ones that are still missing. */
 export async function repairClips(clips = getClips()) {
+    clips = clips.filter((a) => !isSlides(a))
     const exists = await Promise.all(clips.map((a) => doesMediaExist(a.path, true)))
     const missing = clips.filter((_, i) => !exists[i])
     if (!missing.length) return []
@@ -323,6 +339,8 @@ export async function repairClips(clips = getClips()) {
 
 export function putInCell(cell: Cell, clipIds: string[]) {
     updateColumns((columns) => placeClips(columns, cell, clipIds))
+    // it would do nothing otherwise
+    if (clipIds.includes(SLIDES_CLIP.id) && getFlow() !== "lyrics") changeFlow("lyrics")
 }
 
 /** a file of the media bin, which becomes a clip */
