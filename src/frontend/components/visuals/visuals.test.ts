@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest"
 import type { OutVisuals, VisualClip } from "../../../types/Visuals"
-import { addReadyMadeColumns, getCell, getColumns, getColumnTargets, getLayers, getOutLayers, getValidClipSettings, getValidLayerSettings, moveCell, moveItem, placeClips, setCell } from "./visualsGrid"
+import { addReadyMadeColumns, getCell, getColumns, getColumnTargets, getLayerName, getLayers, getOutLayers, getOutLyrics, getValidClipSettings, getValidLayerSettings, moveCell, moveItem, placeClips, setCell, setFlow, setLayers } from "./visualsGrid"
 import { coverVisuals, getDrift, isDark, pressBlack, showMaster, sortReadyMade } from "./visualsHelper"
 
 const visuals: OutVisuals = { layers: [], fade: 0 }
@@ -159,5 +159,38 @@ describe("master", () => {
         expect(isDark({ level: 0.5, black: "" })).toBe(false)
         expect(isDark({ level: 1, black: "cut" })).toBe(true)
         expect(isDark({ level: 0, black: "" })).toBe(true)
+    })
+})
+
+describe("signal flow", () => {
+    const start = setFlow({}, "lyrics", "Lyrics")
+    const move = (data: typeof start, amount: number) => ({ ...data, layers: moveItem(data.layers!, "lyrics", amount) })
+
+    test("the words start on top of the layers, and can be moved under them", () => {
+        expect(getOutLyrics({})).toBe(null)
+        expect(getLayers(start)).toHaveLength(5)
+        expect(getOutLyrics(start)).toEqual({ blend: "normal", opacity: 1, isMuted: false, above: [] })
+        expect(getOutLyrics(move(start, -2))?.above).toEqual(["layer3", "layer4"])
+        // the other ones keep their number
+        const moved = getLayers(move(start, -4))
+        expect(moved.map((a) => getLayerName(a, moved))).toEqual(["Lyrics", "Layer 1", "Layer 2", "Layer 3", "Layer 4"])
+    })
+    test("they keep their place while they aren't used", () => {
+        const off = setFlow(move(start, -2), "background", "Lyrics")
+        expect(getOutLyrics(off)).toBe(null)
+        expect(getLayers(off)).toHaveLength(4)
+        const changed = { ...off, layers: setLayers(off, moveItem(getLayers(off), "layer1", 1)) }
+        expect(getLayers(setFlow(changed, "lyrics", "Lyrics")).map((a) => a.id)).toEqual(["layer2", "layer1", "lyrics", "layer3", "layer4"])
+    })
+    test("they have a fader, and can be hidden or shown alone", () => {
+        const change = (id: string, settings: object) => ({ ...start, layers: start.layers!.map((a) => (a.id === id ? { ...a, ...settings } : a)) })
+        expect(getOutLyrics(change("lyrics", { opacity: 0.4, blend: "difference" }))).toMatchObject({ opacity: 0.4, blend: "difference" })
+        expect(getOutLyrics(change("lyrics", { hidden: true }))?.opacity).toBe(0)
+        expect(getOutLyrics(change("layer1", { solo: true }))?.isMuted).toBe(true)
+
+        const alone = change("lyrics", { solo: true })
+        expect(getOutLyrics(alone)?.isMuted).toBe(false)
+        const out = getOutLayers({ layers: getLayers(alone), columns: [], clips: [] }, [], {}, 0)
+        expect(out.map((a) => [a.id, a.opacity])).toEqual([1, 2, 3, 4].map((i) => [`layer${i}`, 0]))
     })
 })

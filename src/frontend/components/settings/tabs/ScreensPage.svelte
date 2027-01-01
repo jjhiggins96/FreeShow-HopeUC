@@ -15,6 +15,7 @@
     import { setScreensBelowApps } from "../screens/screenConfiguration"
     import SettingsGroup from "../SettingsGroup.svelte"
     import SettingsRow from "../SettingsRow.svelte"
+    import VisualsFlow from "../VisualsFlow.svelte"
 
     function updateSpecial(key: string, value: boolean) {
         special.update((a) => {
@@ -79,6 +80,8 @@
             </SettingsRow>
         {/if}
     </SettingsGroup>
+
+    <VisualsFlow />
 
     <SettingsGroup title="screen_settings.rendering">
         {#if graphicsDevices.length}

@@ -23,7 +23,7 @@ export function getRemoteState(): VisualsRemoteState {
 
     return {
         moods: getMoods().map((a) => ({ id: a.id, name: getColumnName(a, columns.indexOf(a)), color: a.color, clipId: getColumnClip(a, layers, clips)?.id || "" })),
-        layers: layers.map((a, i) => ({ ...a, name: getLayerName(a, i) })),
+        layers: layers.map((a) => ({ ...a, name: getLayerName(a, layers) })),
         columns: columnsWithClips,
         clips: Object.fromEntries(clips.filter((a) => usedClips.includes(a.id)).map((a) => [a.id, a.name])),
         live: {

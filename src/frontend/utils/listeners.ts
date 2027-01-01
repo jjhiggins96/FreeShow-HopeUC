@@ -38,6 +38,7 @@ import {
     metronome,
     metronomeTimer,
     openedFolders,
+    outLocked,
     outputs,
     outputSlideCache,
     overlayCategories,
@@ -65,8 +66,11 @@ import {
     timerTags,
     transitionData,
     variables,
-    variableTags
+    variableTags,
+    visuals,
+    visualsLyrics
 } from "../stores"
+import { getOutLyrics } from "../components/visuals/visualsGrid"
 import { hasNewerUpdate } from "./common"
 import { driveConnect } from "./drive"
 import { convertBackgrounds, getFilteredAudioChannels } from "./remoteTalk"
@@ -339,6 +343,18 @@ export function storeSubscriber() {
         send(OUTPUT, ["GLOBAL_REGEXES"], data)
     })
 
+    // the words as a layer of the visuals, which waits while the output is locked
+    const updateLyrics = () => {
+        if (get(outLocked)) return
+        const lyrics = getOutLyrics(get(visuals))
+        if (JSON.stringify(lyrics) !== JSON.stringify(get(visualsLyrics))) visualsLyrics.set(lyrics)
+    }
+    visuals.subscribe(updateLyrics)
+    outLocked.subscribe(updateLyrics)
+    visualsLyrics.subscribe((data) => {
+        send(OUTPUT, ["VISUALS_LYRICS"], { data })
+    })
+
     special.subscribe((data) => {
         send(OUTPUT, ["SPECIAL"], data)
     })
@@ -492,6 +508,7 @@ const initalOutputData = {
     TIME_FORMAT: "timeFormat",
 
     SPECIAL: "special",
+    VISUALS_LYRICS: { data: "visualsLyrics" },
     SYNCED_OUTPUTS: "syncedOutputs",
 
     SLIDE_TIMELINE_SPEED_MULTIPLIER: "slideTimelineSpeedMultiplier",

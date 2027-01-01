@@ -62,7 +62,11 @@ export interface VisualMood {
     layers?: string[]
 }
 
+/** the order of the signal: visuals go behind the slides, or the words go through the visuals (as a layer) */
+export type VisualsFlow = "background" | "lyrics"
+
 export interface Visuals {
+    flow?: VisualsFlow
     clips?: VisualClip[]
     /** from the bottom to the top */
     layers?: VisualLayer[]
@@ -100,6 +104,17 @@ export interface OutVisualsLayer {
     /** 0 when it's hidden */
     opacity: number
     clip: OutVisualsClip | null
+}
+
+/** the words as a layer of the visuals, the same on all screens */
+export interface OutVisualsLyrics {
+    blend: VisualBlend
+    /** 0 when they are hidden */
+    opacity: number
+    /** hidden because another layer is shown alone */
+    isMuted: boolean
+    /** ids of the layers on top of them */
+    above: string[]
 }
 
 /** "fade" goes slowly to black, and "cut" right away */

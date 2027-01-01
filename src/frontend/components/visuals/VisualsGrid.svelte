@@ -7,8 +7,8 @@
     import Icon from "../helpers/Icon.svelte"
     import T from "../helpers/T.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
-    import { addColumn, addLayer, changeColumn, changeLayer, clearLayer, draggedMedia, getGrid, getLiveLayers, getLiveVisuals, moveFader, playCell, playColumn, putFileInCell, putInCell, removeColumn, removeLayer, selectedCell, setIsMood, updateColumns, updateLayers } from "./visuals"
-    import { getColumnName, getLayerName, moveCell, moveItem, type Cell } from "./visualsGrid"
+    import { addColumn, addLayer, changeColumn, changeFlow, changeLayer, clearLayer, draggedMedia, getGrid, getLiveLayers, getLiveVisuals, moveFader, playCell, playColumn, putFileInCell, putInCell, removeColumn, removeLayer, selectedCell, setIsMood, updateColumns, updateLayers } from "./visuals"
+    import { getClipLayers, getColumnName, getFlow, getLayerName, isLyrics, LYRICS_LAYER, moveCell, moveItem, type Cell } from "./visualsGrid"
     import { BLENDS, CELL_SIZES, MAX_LAYERS, MOOD_COLORS } from "./visualsHelper"
 
     /** names, colors, order... instead of playing */
@@ -73,7 +73,14 @@
         const isEmpty = !Object.keys(grid.columns.find((a) => a.id === id)?.cells || {}).length
         if (isEmpty || (await confirmCustom(translateText("visuals.remove_column_confirm", $dictionary)))) removeColumn(id)
     }
+    function addSlides() {
+        changeFlow("lyrics")
+        editLayer(LYRICS_LAYER)
+    }
     async function deleteLayer(id: string) {
+        // the slides are only on top of the visuals again
+        if (id === LYRICS_LAYER) return changeFlow("background")
+
         const isEmpty = !grid.columns.some((a) => a.cells?.[id])
         if (isEmpty || (await confirmCustom(translateText("visuals.remove_layer_confirm", $dictionary)))) removeLayer(id)
     }
@@ -125,13 +132,15 @@
             <MaterialButton icon="delete" title="visuals.remove_column" disabled={grid.columns.length < 2} on:click={() => deleteColumn(editedColumn)} />
         {:else if layer}
             {#key layer.id}
-                <input class="edit" type="text" aria-label={translate("name", $dictionary)} placeholder={getLayerName(layer, grid.layers.indexOf(layer), translate("layer", $dictionary))} value={layer.name} on:input={(e) => changeLayer(editedLayer, { name: e.currentTarget.value })} />
+                <input class="edit" type="text" aria-label={translate("name", $dictionary)} placeholder={getLayerName(layer, grid.layers, translate("layer", $dictionary))} value={layer.name} on:input={(e) => changeLayer(editedLayer, { name: e.currentTarget.value })} />
             {/key}
-            <label><input type="checkbox" checked={!!layer.keep} on:change={(e) => changeLayer(editedLayer, { keep: e.currentTarget.checked })} />{translate("keep_layer", $dictionary)}</label>
+            {#if !isLyrics(layer)}
+                <label><input type="checkbox" checked={!!layer.keep} on:change={(e) => changeLayer(editedLayer, { keep: e.currentTarget.checked })} />{translate("keep_layer", $dictionary)}</label>
+            {/if}
             <span class="space" />
             <MaterialButton icon="up" title="visuals.move_up" on:click={() => updateLayers((a) => moveItem(a, editedLayer, 1))} />
             <MaterialButton icon="down" title="visuals.move_down" on:click={() => updateLayers((a) => moveItem(a, editedLayer, -1))} />
-            <MaterialButton icon="delete" title="visuals.remove_layer" disabled={grid.layers.length < 2} on:click={() => deleteLayer(editedLayer)} />
+            <MaterialButton icon="delete" title="visuals.remove_layer" disabled={isLyrics(layer) ? $outLocked : getClipLayers(grid.layers).length < 2} on:click={() => deleteLayer(editedLayer)} />
         {:else}
             <p><T id="visuals.edit_tip" /></p>
         {/if}
@@ -146,7 +155,10 @@
     <div class="row columns">
         <div class="strip corner">
             {#if editing}
-                <MaterialButton icon="add" disabled={grid.layers.length >= MAX_LAYERS} on:click={addLayer} small><T id="visuals.add_layer" /></MaterialButton>
+                <MaterialButton icon="add" disabled={getClipLayers(grid.layers).length >= MAX_LAYERS} on:click={addLayer} small><T id="visuals.add_layer" /></MaterialButton>
+                {#if getFlow($visuals) === "background"}
+                    <MaterialButton icon="slide" title="visuals.add_slides_tip" disabled={$outLocked} on:click={addSlides} small><T id="visuals.add_slides" /></MaterialButton>
+                {/if}
             {/if}
         </div>
         {#each grid.columns as column, i (column.id)}
@@ -161,7 +173,7 @@
 
     {#each rows as { layer, index } (layer.id)}
         {@const liveClip = getLiveClip(layer.id, liveLayers)}
-        {@const name = getLayerName(layer, index, translate("layer", $dictionary))}
+        {@const name = getLayerName(layer, grid.layers, translate("layer", $dictionary))}
         <div class="row" data-testid="layer_{index + 1}">
             <div class="strip" class:selected={editedLayer === layer.id}>
                 <button class="square clear" disabled={$outLocked || !liveClip} aria-label={translate("clear_layer", $dictionary)} data-title={translate("clear_layer", $dictionary)} on:click={() => clearLayer(layer.id)}><Icon id="clear" white /></button>
@@ -194,11 +206,16 @@
                         {#await loadThumbnail(liveClip.path, mediaSize.slideSize) then src}
                             <img src={encodeFilePath(src)} alt="" draggable="false" />
                         {/await}
+                    {:else if isLyrics(layer)}
+                        <Icon id="text" size={1.8} white />
                     {/if}
                 </div>
             </div>
 
-            {#each grid.columns as column (column.id)}
+            {#if isLyrics(layer)}
+                <p class="lyrics">{translate("slides_layer_tip", $dictionary)}</p>
+            {/if}
+            {#each isLyrics(layer) ? [] : grid.columns as column (column.id)}
                 {@const cell = { layerId: layer.id, columnId: column.id }}
                 {@const clip = clipsById[column.cells?.[layer.id]?.clipId || ""]}
                 <div class="cell" class:live={!!clip && liveClip?.columnId === column.id && liveClip.clipId === clip.id} class:selected={isSelected(cell, $selectedCell)} class:over={!!over && isSelected(cell, over)} role="gridcell" tabindex="-1" on:dragover={(e) => dragover(e, cell)} on:dragleave={() => (over = null)} on:drop={(e) => drop(e, cell)}>
@@ -352,8 +369,19 @@
         cursor: pointer;
     }
     .playing {
+        display: flex;
+        align-items: center;
+        justify-content: center;
         width: 96px;
         background-color: black;
+    }
+
+    .lyrics {
+        display: flex;
+        align-items: center;
+        min-height: 78px;
+        padding: 0 16px;
+        background-color: var(--primary);
     }
 
     /* COLUMNS */

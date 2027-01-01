@@ -69,7 +69,8 @@ import {
     transitionData,
     variables,
     visualizerData,
-    websiteAction
+    websiteAction,
+    visualsLyrics
 } from "../stores"
 import { newToast } from "./common"
 import { syncDrive } from "./drive"
@@ -240,6 +241,7 @@ export const receiveOUTPUTasOUTPUT: any = {
     GLOBAL_REGEXES: (a: any) => globalRegexes.set(a),
     SYNCED_OUTPUTS: (a: any) => syncedOutputs.set(a),
     SPECIAL: (a: any) => special.set(clone(a)),
+    VISUALS_LYRICS: (a: any) => visualsLyrics.set(a.data),
     SLIDE_TIMELINE_SPEED_MULTIPLIER: (a: any) => slideTimelineSpeedMultiplier.set(a),
     ACTIVE_TIMERS: (a: any) => activeTimers.set(a),
     // POSITION: (a: any) => outputPosition.set(a),

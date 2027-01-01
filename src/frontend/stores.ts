@@ -20,7 +20,7 @@ import type { Dictionary, Styles, Themes } from "../types/Settings"
 import type { Action, CustomFont, Emitter, ID, Overlays, Scene, ShowGroups, ShowList, Shows, ShowType, SlideTimer, Tag, Templates, Timer, Transition, TrimmedShows } from "../types/Show"
 import type { ServerData } from "../types/Socket"
 import type { ActiveStage, StageLayouts } from "../types/Stage"
-import type { Visuals } from "../types/Visuals"
+import type { OutVisualsLyrics, Visuals } from "../types/Visuals"
 import type { BibleCategories, Categories, DrawerTabs, EditMode, PlayerVideos, SettingsTabs, SideTools, TopViews } from "../types/Tabs"
 import type { AiSuggestion } from "./../types/ai/Ai"
 import type { AiSettings } from "./../types/ai/AiSettings"
@@ -275,6 +275,7 @@ export const variables: Writable<{ [key: string]: Variable }> = writable({}) // 
 
 // VISUALS
 export const visuals: Writable<Visuals> = writable({}) // {}
+export const visualsLyrics: Writable<OutVisualsLyrics | null> = writable(null) // from "visuals", also in the output windows
 
 // SCENES
 export const scenes: Writable<{ [key: string]: Scene }> = writable({}) // {}
@@ -490,6 +491,7 @@ export const $ = {
     variables,
     scenes,
     visuals,
+    visualsLyrics,
     media,
     mediaFolders,
     effects,

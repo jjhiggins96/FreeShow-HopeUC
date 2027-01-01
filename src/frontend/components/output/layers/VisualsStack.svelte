@@ -4,6 +4,10 @@
     import VisualsLayer from "./VisualsLayer.svelte"
 
     export let data: OutVisuals | null = null
+    /** the words can be between the layers, and then there is one of these on each side */
+    export let part: "all" | "under" | "over" = "all"
+    /** ids of the layers that go over the words */
+    export let above: string[] = []
 
     const UNCOVER_FADE = 300
 
@@ -38,12 +42,15 @@
             }, fade)
         }
     }
+
+    // the number is for all of them
+    $: shown = layers.map((layer, index) => ({ layer, index })).filter(({ layer }) => part === "all" || above.includes(layer.id) === (part === "over"))
 </script>
 
-{#each layers as layer, i (layer.id)}
-    <VisualsLayer {layer} covered={!!data?.covered} {fade} index={i} />
+{#each shown as { layer, index } (layer.id)}
+    <VisualsLayer {layer} covered={!!data?.covered} {fade} {index} />
 {/each}
-{#if layers.length}
+{#if layers.length && part !== "under"}
     <div class="black" style="opacity: {darkness};transition: {darknessFade ? `opacity ${darknessFade}ms linear` : 'none'};" data-testid="visuals_black" />
 {/if}
 

@@ -2,7 +2,7 @@ import { get, writable } from "svelte/store"
 import { uid } from "uid"
 import { Main } from "../../../types/IPC/Main"
 import type { Outputs } from "../../../types/Output"
-import type { OutVisuals, OutVisualsLayer, VisualClip, VisualClipSettings, VisualLayer, VisualMood } from "../../../types/Visuals"
+import type { OutVisuals, OutVisualsLayer, VisualClip, VisualClipSettings, VisualLayer, VisualMood, VisualsFlow } from "../../../types/Visuals"
 import { requestMain } from "../../IPC/main"
 import { outLocked, outputs, visuals } from "../../stores"
 import { newToast } from "../../utils/common"
@@ -11,7 +11,7 @@ import { mediaBinUpdated } from "../drawer/media/mediaBin"
 import { doesMediaExist, forgetMedia, getExtension, getFileName, getMediaType, locateMediaFile, removeExtension } from "../helpers/media"
 import { getActiveOutputs, getAllActiveOutputIds } from "../helpers/output"
 import { clearBackground } from "../output/clear"
-import { addReadyMadeColumns, getCell, getColumnClip, getColumnName, getColumns, getColumnTargets, getLayers, getOutLayers, newColumn, newLayer, placeClips, setCell, type Cell, type Targets } from "./visualsGrid"
+import { addReadyMadeColumns, getCell, getColumnClip, getColumnName, getColumns, getClipLayers, getColumnTargets, getLayers, getOutLayers, newColumn, newLayer, placeClips, setCell, setFlow, setLayers, type Cell, type Targets } from "./visualsGrid"
 import { DEFAULT_FADE, FULL_MASTER, getReadyMadeName, isDark, isReadyMade, MAX_LAYERS, MOOD_COLORS, pressBlack, showMaster, sortReadyMade, type Master } from "./visualsHelper"
 
 // Visuals: looping clips behind the words, that keep playing when the slide changes.
@@ -60,7 +60,7 @@ export async function playCell({ layerId, columnId }: Cell) {
         return
     }
 
-    updateLive({ [layerId]: columnId }, { moodId: "", replacesBackground: layers[0]?.id === layerId })
+    updateLive({ [layerId]: columnId }, { moodId: "", replacesBackground: getClipLayers(layers)[0]?.id === layerId })
 }
 
 /** starts all clips of the column, and clears the layers it has none in */
@@ -94,7 +94,14 @@ export function playMood(columnId: string, keepBlack = false) {
     const { layers, columns } = getGrid()
     const column = columns.find((a) => a.id === columnId)
     const isOff = (layer: VisualLayer) => !!column?.cells?.[layer.id] && (layer.hidden || (layer.opacity ?? 1) < 0.05)
-    if (layers.some((a) => a.solo || isOff(a))) visuals.update((a) => ({ ...a, layers: layers.map((layer) => ({ ...layer, solo: false, ...(isOff(layer) ? { hidden: false, opacity: 1 } : {}) })) }))
+    if (layers.some((a) => a.solo || isOff(a)))
+        visuals.update((a) => ({
+            ...a,
+            layers: setLayers(
+                a,
+                layers.map((layer) => ({ ...layer, solo: false, ...(isOff(layer) ? { hidden: false, opacity: 1 } : {}) }))
+            )
+        }))
 
     playColumn(columnId)
 }
@@ -133,6 +140,13 @@ function updateLive(targets: Targets = {}, { moodId, replacesBackground = false 
         })
         return a
     })
+}
+
+/** what goes into what: the visuals behind the slides, or the words through the visuals */
+export function changeFlow(flow: VisualsFlow) {
+    if (get(outLocked)) return
+    visuals.update((a) => setFlow(a, flow, translateText("visuals.slides_layer")))
+    updateLive()
 }
 
 export function clearVisuals() {
@@ -201,11 +215,11 @@ function moveFaders() {
 // CHANGE THE GRID (and what is playing from it)
 
 export function updateColumns(change: (columns: VisualMood[]) => VisualMood[]) {
-    visuals.update((a) => ({ ...a, layers: getLayers(a), moods: change(getColumns(a)) }))
+    visuals.update((a) => ({ ...a, layers: setLayers(a, getLayers(a)), moods: change(getColumns(a)) }))
     updateLive()
 }
 export function updateLayers(change: (layers: VisualLayer[]) => VisualLayer[]) {
-    visuals.update((a) => ({ ...a, layers: change(getLayers(a)), moods: getColumns(a) }))
+    visuals.update((a) => ({ ...a, layers: setLayers(a, change(getLayers(a))), moods: getColumns(a) }))
     updateLive()
 }
 
@@ -219,7 +233,7 @@ export function changeCell(cell: Cell, settings: VisualClipSettings) {
 }
 
 export function addLayer() {
-    updateLayers((layers) => (layers.length < MAX_LAYERS ? [...layers, newLayer(uid(), layers.length)] : layers))
+    updateLayers((layers) => (getClipLayers(layers).length < MAX_LAYERS ? [...layers, newLayer(uid(), getClipLayers(layers).length)] : layers))
 }
 export function addColumn(afterId = "") {
     const column = newColumn()
@@ -232,7 +246,7 @@ export function addColumn(afterId = "") {
 /** its clips stay in the library */
 export function removeLayer(id: string) {
     clearLayer(id)
-    updateLayers((layers) => (layers.length > 1 ? layers.filter((a) => a.id !== id) : layers))
+    updateLayers((layers) => (getClipLayers(layers).length > 1 ? layers.filter((a) => a.id !== id) : layers))
     updateColumns((columns) => columns.map((column) => ({ ...column, cells: Object.fromEntries(Object.entries(column.cells || {}).filter(([layerId]) => layerId !== id)) })))
 }
 export const removeColumn = (id: string) => updateColumns((columns) => (columns.length > 1 ? columns.filter((a) => a.id !== id) : columns))
@@ -336,7 +350,7 @@ export function removeClip(id: string) {
     visuals.update((a) => ({
         ...a,
         clips: getClips(a).filter((clip) => clip.id !== id),
-        layers: getLayers(a),
+        layers: setLayers(a, getLayers(a)),
         moods: getColumns(a).map((column) => ({ ...column, cells: Object.fromEntries(Object.entries(column.cells || {}).filter(([_, cell]) => cell.clipId !== id)) }))
     }))
 }
