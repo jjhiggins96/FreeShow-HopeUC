@@ -29,8 +29,8 @@ export async function doesMediaExist(data: { path: string; creationTime?: number
     const stats = await getFileStatsAsync(data.path)
     const creationTime = Math.floor(stats?.ctimeMs || 0)
     if (data.creationTime && creationTime !== data.creationTime) {
+        // replaced by another file, or put back: it needs new thumbnails
         deleteThumbnails(data.path)
-        return { path: data.path, exists: false }
     }
 
     return { path: data.path, exists: true, creationTime }

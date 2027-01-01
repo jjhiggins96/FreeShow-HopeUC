@@ -6,12 +6,13 @@ import type { OutVisuals, OutVisualsLayer, VisualClip, VisualClipSettings, Visua
 import { requestMain } from "../../IPC/main"
 import { outLocked, outputs, visuals } from "../../stores"
 import { newToast } from "../../utils/common"
+import { translateText } from "../../utils/language"
 import { mediaBinUpdated } from "../drawer/media/mediaBin"
-import { doesMediaExist, getExtension, getFileName, getMediaType, removeExtension } from "../helpers/media"
+import { doesMediaExist, forgetMedia, getExtension, getFileName, getMediaType, locateMediaFile, removeExtension } from "../helpers/media"
 import { getActiveOutputs, getAllActiveOutputIds } from "../helpers/output"
 import { clearBackground } from "../output/clear"
 import { addReadyMadeColumns, getCell, getColumnClip, getColumnName, getColumns, getColumnTargets, getLayers, getOutLayers, newColumn, newLayer, placeClips, setCell, type Cell, type Targets } from "./visualsGrid"
-import { DEFAULT_FADE, FULL_MASTER, isDark, MAX_LAYERS, MOOD_COLORS, pressBlack, showMaster, sortReadyMade, type Master } from "./visualsHelper"
+import { DEFAULT_FADE, FULL_MASTER, getReadyMadeName, isDark, isReadyMade, MAX_LAYERS, MOOD_COLORS, pressBlack, showMaster, sortReadyMade, type Master } from "./visualsHelper"
 
 // Visuals: looping clips behind the words, that keep playing when the slide changes.
 // They are in a grid of layers & columns, like in Resolume. A mood is a column with a button.
@@ -45,6 +46,8 @@ export const visualsTab = writable<"clips" | "faders">("clips")
 
 /** the cell that is changed, and that clips are put into */
 export const selectedCell = writable<Cell | null>(null)
+/** a file that is dragged from the media bin */
+export const draggedMedia = writable("")
 
 // PLAY
 
@@ -52,7 +55,7 @@ export async function playCell({ layerId, columnId }: Cell) {
     const { columns, clips, layers } = getGrid()
     const clip = clips.find((a) => a.id === getCell(columns, { layerId, columnId })?.clipId)
     if (get(outLocked) || !clip) return
-    if (!(await doesMediaExist(clip.path))) {
+    if ((await repairClips([clip])).length) {
         newToast("visuals.missing")
         return
     }
@@ -70,13 +73,12 @@ export async function playColumn(columnId: string) {
 
     // the others can be shown without a missing one
     const targets = getColumnTargets(grid, columnId)
-    let isMissing = false
-    for (const layerId of Object.keys(targets)) {
-        const clip = targets[layerId] && grid.clips.find((a) => a.id === column.cells?.[layerId]?.clipId)
-        if (!clip || (await doesMediaExist(clip.path))) continue
-        targets[layerId] = null
-        isMissing = true
-    }
+    const getClip = (layerId: string) => (targets[layerId] && grid.clips.find((a) => a.id === column.cells?.[layerId]?.clipId)) || null
+    const missing = (await repairClips(Object.keys(targets).flatMap((layerId) => getClip(layerId) || []))).map((a) => a.id)
+    const isMissing = missing.length > 0
+    Object.keys(targets).forEach((layerId) => {
+        if (missing.includes(getClip(layerId)?.id || "")) targets[layerId] = null
+    })
     if (isMissing) newToast("visuals.missing")
     if (isMissing && !Object.values(targets).some(Boolean)) return
 
@@ -279,21 +281,54 @@ export function addClips(paths: string[], isEffect = false) {
 
 /** the clips that come with the app, in the empty columns */
 export async function addReadyMade() {
-    const files = await requestMain(Main.ADD_READY_MADE_VISUALS, undefined, undefined, 120_000)
-    if (!files?.backgrounds.length) {
-        newToast("media.bin_failed")
-        return
-    }
+    const files = await copyReadyMade()
+    if (!files?.backgrounds.length) return
 
     const ids = [...addClips(sortReadyMade(files.backgrounds)), ...addClips(sortReadyMade(files.effects), true)]
     const readyMade = getClips().filter((clip) => ids.includes(clip.id))
     updateColumns((columns) => addReadyMadeColumns(columns, getGrid().layers, readyMade))
-    visuals.update((a) => ({ ...a, readyMadeGrid: true }))
-    mediaBinUpdated.update((a) => a + 1)
+    visuals.update((a) => ({ ...a, readyMadeGrid: !files.failed.length }))
+}
+
+async function copyReadyMade(names?: string[]) {
+    const files = await requestMain(Main.ADD_READY_MADE_VISUALS, { names }, undefined, 120_000)
+    if (!files || files.failed.length) newToast([translateText("media.bin_failed"), files?.isDiskFull ? translateText("visuals.disk_full") : "", files?.failed.join(", ")].filter(Boolean).join(" "))
+    if (files?.backgrounds.length || files?.effects.length) mediaBinUpdated.update((a) => a + 1)
+    return files || null
+}
+
+/** the ready-made clips are put back if their files are gone, and others are looked for by name. Returns the ones that are still missing. */
+export async function repairClips(clips = getClips()) {
+    const exists = await Promise.all(clips.map((a) => doesMediaExist(a.path, true)))
+    const missing = clips.filter((_, i) => !exists[i])
+    if (!missing.length) return []
+
+    const names = missing.flatMap((a) => getReadyMadeName(a.path) || [])
+    const files = names.length ? await copyReadyMade(names) : null
+    const restored = [...(files?.backgrounds || []), ...(files?.effects || [])]
+    forgetMedia(missing.map((a) => a.path))
+
+    const found: { [id: string]: string } = {}
+    for (const { id, path } of missing) {
+        const name = getReadyMadeName(path)
+        const newPath = (name && restored.find((a) => isReadyMade(a, name))) || (await locateMediaFile(path))?.path
+        if (newPath) found[id] = newPath
+    }
+    if (Object.keys(found).length) {
+        visuals.update((a) => ({ ...a, clips: getClips(a).map((clip) => (found[clip.id] ? { ...clip, path: found[clip.id] } : clip)) }))
+        updateLive()
+    }
+    return missing.filter((a) => !found[a.id])
 }
 
 export function putInCell(cell: Cell, clipIds: string[]) {
     updateColumns((columns) => placeClips(columns, cell, clipIds))
+}
+
+/** a file of the media bin, which becomes a clip */
+export function putFileInCell(cell: Cell, path: string) {
+    const ids = addClips([path])
+    if (ids.length) putInCell(cell, ids)
 }
 
 /** the file stays in the media bin */

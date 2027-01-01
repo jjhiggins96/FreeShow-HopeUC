@@ -101,12 +101,24 @@ describe("addReadyMadeVisuals", () => {
         createFile("notes.txt", "-", "app/effects")
         createFile("Aurora.mp4", "a different one", "bin")
 
-        const result = await addReadyMadeVisuals(path.join(root, "app"))
-        expect(result).toEqual({ backgrounds: [path.join(mocks.bin, "Aurora 2.mp4")], effects: [path.join(mocks.bin, "Dust.mp4")] })
+        const result = await addReadyMadeVisuals(undefined, path.join(root, "app"))
+        expect(result).toEqual({ backgrounds: [path.join(mocks.bin, "Aurora 2.mp4")], effects: [path.join(mocks.bin, "Dust.mp4")], failed: [] })
         expect(fs.readFileSync(path.join(mocks.bin, "Aurora.mp4"), "utf8")).toBe("a different one")
 
         // again, e.g. after an update
-        expect(await addReadyMadeVisuals(path.join(root, "app"))).toEqual(result)
+        expect(await addReadyMadeVisuals(undefined, path.join(root, "app"))).toEqual(result)
         expect(fs.readdirSync(mocks.bin).sort()).toEqual(["Aurora 2.mp4", "Aurora.mp4", "Dust.mp4"])
+    })
+
+    it("puts back only the missing ones, and tells when the disk is full", async () => {
+        ;["Aurora", "Sunrise"].forEach((name) => createFile(`${name}.mp4`, name, "app/backgrounds"))
+        createFile("Dust.mp4", "dust", "app/effects")
+
+        expect(await addReadyMadeVisuals(["Sunrise"], path.join(root, "app"))).toEqual({ backgrounds: [path.join(mocks.bin, "Sunrise.mp4")], effects: [], failed: [] })
+        expect(fs.readdirSync(mocks.bin)).toEqual(["Sunrise.mp4"])
+
+        const write = vi.spyOn(fs.promises, "writeFile").mockRejectedValueOnce(Object.assign(new Error(), { code: "ENOSPC" }))
+        expect(await addReadyMadeVisuals(["Aurora", "Dust"], path.join(root, "app"))).toEqual({ backgrounds: [], effects: [path.join(mocks.bin, "Dust.mp4")], failed: ["Aurora"], isDiskFull: true })
+        write.mockRestore()
     })
 })

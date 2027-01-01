@@ -159,6 +159,8 @@
                         <div class="drawerInfo border">
                             <DrawerInfo id="templates" />
                         </div>
+                    {:else if page === "visuals"}
+                        <LazyLoad component={() => import("./components/visuals/VisualsMediaBin.svelte")} show={page === "visuals"} />
                     {:else if page === "stage" && $activeStage.id}
                         <LazyLoad component={() => import("./components/stage/StageTools.svelte")} show={page === "stage" && !!$activeStage.id} />
                     {/if}

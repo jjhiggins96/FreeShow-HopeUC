@@ -20,8 +20,13 @@
 
     const HEADING_HEIGHT = 30
     let elem: HTMLElement | undefined
+    let scrolledTo = ""
     $: if (elem) scrollToSection($activeDrawerTab)
     function scrollToSection(id: string) {
+        // only when another one is opened, so the list can be scrolled
+        if (id === scrolledTo) return
+        scrolledTo = id
+
         // let the section open first
         setTimeout(() => {
             const index = sections.findIndex((a) => a.id === id)

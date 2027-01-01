@@ -3,6 +3,9 @@
     import T from "../../helpers/T.svelte"
     import { canEditMediaBin, dropFilesInMediaBin } from "./mediaBin"
 
+    /** open the media bin afterwards */
+    export let showFiles = true
+
     // elements dragged inside the app can look like files (e.g. thumbnails)
     let internalDrag = false
     let fileOver = false
@@ -32,7 +35,7 @@
         // don't let the sidebar handle it as well
         e.preventDefault()
         e.stopPropagation()
-        dropFilesInMediaBin([...e.dataTransfer!.files])
+        dropFilesInMediaBin([...e.dataTransfer!.files], showFiles)
     }
 </script>
 

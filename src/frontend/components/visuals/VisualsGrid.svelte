@@ -7,7 +7,7 @@
     import Icon from "../helpers/Icon.svelte"
     import T from "../helpers/T.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
-    import { addColumn, addLayer, changeColumn, changeLayer, clearLayer, getGrid, getLiveLayers, getLiveVisuals, moveFader, playCell, playColumn, putInCell, removeColumn, removeLayer, selectedCell, setIsMood, updateColumns, updateLayers } from "./visuals"
+    import { addColumn, addLayer, changeColumn, changeLayer, clearLayer, draggedMedia, getGrid, getLiveLayers, getLiveVisuals, moveFader, playCell, playColumn, putFileInCell, putInCell, removeColumn, removeLayer, selectedCell, setIsMood, updateColumns, updateLayers } from "./visuals"
     import { getColumnName, getLayerName, moveCell, moveItem, type Cell } from "./visualsGrid"
     import { BLENDS, CELL_SIZES, MAX_LAYERS, MOOD_COLORS } from "./visualsHelper"
 
@@ -82,10 +82,10 @@
 
     let draggedCell: Cell | null = null
     let over: Cell | null = null
-    const hasFiles = (e: DragEvent) => !draggedClip && !draggedCell && !!e.dataTransfer?.types.includes("Files")
+    const hasFiles = (e: DragEvent) => !draggedClip && !draggedCell && !$draggedMedia && !!e.dataTransfer?.types.includes("Files")
 
     function dragover(e: DragEvent, cell: Cell) {
-        if (!draggedClip && !draggedCell && !hasFiles(e)) return
+        if (!draggedClip && !draggedCell && !$draggedMedia && !hasFiles(e)) return
         e.preventDefault()
         e.stopPropagation()
         if (e.dataTransfer) e.dataTransfer.dropEffect = draggedCell && !e.altKey ? "move" : "copy"
@@ -94,11 +94,12 @@
     function drop(e: DragEvent, cell: Cell) {
         const from = draggedCell
         over = draggedCell = null
-        if (!draggedClip && !from && !hasFiles(e)) return
+        if (!draggedClip && !from && !$draggedMedia && !hasFiles(e)) return
         e.preventDefault()
         e.stopPropagation()
 
         if (draggedClip) putInCell(cell, [draggedClip])
+        else if ($draggedMedia) putFileInCell(cell, $draggedMedia)
         else if (from) updateColumns((columns) => moveCell(columns, from, cell, e.altKey))
         else dispatch("files", { cell, files: [...e.dataTransfer!.files] })
         selectedCell.set(cell)

@@ -293,6 +293,8 @@ export interface MainSendPayloads {
     [Main.MEDIA_FOLDER_COPY]: { paths: string[] }
     [Main.ADD_TO_MEDIA_BIN]: { files: MediaBinFile[] }
     [Main.REMOVE_FROM_MEDIA_BIN]: { paths: string[] }
+    /** all of them without any names */
+    [Main.ADD_READY_MADE_VISUALS]: { names?: string[] }
     [Main.FILE_INFO]: string
     [Main.READ_FOLDER]: { path: string | string[]; depth?: number; generateThumbnails?: boolean; captureFolderContent?: boolean }
     [Main.READ_FILE]: { path: string }

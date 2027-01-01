@@ -7,13 +7,13 @@
     import { translateText } from "../../utils/language"
     import { confirmCustom } from "../../utils/popup"
     import { imageExtensions, videoExtensions } from "../../values/extensions"
-    import { addToMediaBin, dropFilesInMediaBin } from "../drawer/media/mediaBin"
+    import { addToMediaBin, dropFilesInMediaBin, mediaBinUpdated } from "../drawer/media/mediaBin"
     import Icon from "../helpers/Icon.svelte"
     import { encodeFilePath, getFileName, loadThumbnail, mediaSize } from "../helpers/media"
     import T from "../helpers/T.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import ClipSettings from "./ClipSettings.svelte"
-    import { addClips, addReadyMade, clearVisuals, getClips, getFade, getLiveLayers, getLiveVisuals, getMaster, master, putInCell, removeClip, saveLive, selectedCell, setFade, showVisuals, visualsTab } from "./visuals"
+    import { addClips, addReadyMade, clearVisuals, draggedMedia, getClips, getFade, getLiveLayers, getLiveVisuals, getMaster, master, putInCell, removeClip, repairClips, saveLive, selectedCell, setFade, showVisuals, visualsTab } from "./visuals"
     import type { Cell } from "./visualsGrid"
     import VisualsFaders from "./VisualsFaders.svelte"
     import VisualsGrid from "./VisualsGrid.svelte"
@@ -56,7 +56,14 @@
         adding = false
     }
 
-    // files are copied into the media bin, so they can't go missing
+    // the files can still be moved or deleted outside of the app
+    let missing: string[] = []
+    $: if ($mediaBinUpdated >= 0) findMissing()
+    async function findMissing() {
+        missing = (await repairClips()).map((a) => a.name)
+    }
+
+    // files are copied into the media bin, so they stay when the original is moved
     let pickingEffects = false
     function pickClips(isEffect: boolean) {
         pickingEffects = isEffect
@@ -93,7 +100,7 @@
     let fileOver = false
     let draggedClip = ""
 
-    const isFileDrag = (e: DragEvent) => !draggedClip && !!e.dataTransfer?.types.includes("Files")
+    const isFileDrag = (e: DragEvent) => !draggedClip && !$draggedMedia && !!e.dataTransfer?.types.includes("Files")
 
     function dragover(e: DragEvent) {
         if (!isFileDrag(e)) return
@@ -145,6 +152,14 @@
                 <MaterialButton icon="add" variant="contained" disabled={adding} on:click={readyMade}>
                     {#key adding}<T id={adding ? "visuals.adding" : "visuals.ready_made"} />{/key}
                 </MaterialButton>
+            </div>
+        {/if}
+
+        {#if missing.length}
+            <div class="start" data-testid="missing_clips">
+                <Icon id="warning" size={1.6} white />
+                <p><T id="visuals.missing_clips" /> {missing.join(", ")}</p>
+                <MaterialButton icon="refresh" variant="outlined" on:click={findMissing}><T id="visuals.look_again" /></MaterialButton>
             </div>
         {/if}
 
