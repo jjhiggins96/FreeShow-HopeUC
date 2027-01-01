@@ -24,12 +24,12 @@ async function screenshot(name: string, page = screen()) {
     if (SCREENSHOTS) await page.screenshot({ path: `${SCREENSHOTS}/${name}.png` })
 }
 
-/** the middle of the bright words on the screen, from 0 (top) to 1 */
+/** where the bright words start on the screen, from 0 (top) to 1 */
 const brightPosition = () =>
     screen().evaluate(() => {
         const frame = document.querySelector("[data-testid=scrolling_lyrics].visible")!.getBoundingClientRect()
         const lines = [...document.querySelectorAll("[data-testid=scrolling_lyrics].visible p.bright")].map((a) => a.getBoundingClientRect())
-        return ((lines[0].top + lines.at(-1)!.bottom) / 2 - frame.top) / frame.height
+        return (lines[0].top - frame.top) / frame.height
     })
 
 const SONG = `[Verse 1]
@@ -99,7 +99,7 @@ test("The song is in a column that scrolls to the live words", async () => {
     await expect(columns().locator("p")).toHaveCount(8)
     await delay(800)
     const start = await brightPosition()
-    expect(start).toBeCloseTo(0.46, 1)
+    expect(start).toBeCloseTo(0.24, 2)
     await screenshot("first")
 
     // slow, to see that it moves instead of jumping
@@ -111,7 +111,7 @@ test("The song is in a column that scrolls to the live words", async () => {
     await screenshot("moving")
     await delay(2_200)
     expect(moving).toBeGreaterThan((await brightPosition()) + 0.02)
-    expect(await brightPosition()).toBeCloseTo(0.46, 1)
+    expect(await brightPosition()).toBeCloseTo(0.24, 2)
     await expect(columns()).toHaveCount(1)
     await screenshot("second")
     await screenshot("app", main)
@@ -151,11 +151,30 @@ test("It can't be chosen for backgrounds", async () => {
     await main.keyboard.press("Escape")
 })
 
+test("Single line slides show many of the next lines", async () => {
+    await main.getByText("New show").first().click()
+    await main.locator("#name").fill("Single Lines")
+    await main.getByText("Quick Lyrics").click()
+    const lines = SONG.split("\n").filter((a) => a && !a.startsWith("["))
+    await main.getByPlaceholder("[Verse]").fill(lines.map((a) => `[Verse]\n${a}`).join("\n\n"))
+    await main.getByTestId("create.show.popup.new.show").click()
+    // every song of the event is there, and this is after the first one
+    await expect(main.locator(".grid > .main")).toHaveCount(4 + 8)
+    await option("Words").click()
+    await option("Scroll").click()
+    await slide(4 + 1).click()
+    await expect.poll(bright).toEqual([lines[1]])
+    await delay(1_200)
+    const upcoming = await screen().evaluate(() => {
+        const bottom = window.innerHeight * 0.95
+        return [...document.querySelectorAll("[data-testid=scrolling_lyrics].visible p.upcoming")].filter((a) => a.getBoundingClientRect().bottom < bottom).length
+    })
+    expect(upcoming).toBeGreaterThanOrEqual(4)
+})
+
 test("Pictures on top of visuals", async () => {
     test.skip(!SCREENSHOTS)
     test.setTimeout(80_000)
-    await option("Words").click()
-    await option("Scroll").click()
     await main.locator(".top").getByText("Visuals", { exact: true }).click()
     await main.getByText("Add ready-made clips").click()
     await expect(main.getByText("Add ready-made clips")).toHaveCount(0)
@@ -166,10 +185,10 @@ test("Pictures on top of visuals", async () => {
     await delay(2_500)
     await screenshot("visuals-app", main)
     await bar().locator(".speed input").fill("3")
-    for (let i = 1; i < 4; i++) {
+    for (let i = 6; i < 10; i++) {
         await slide(i).click()
         const start = Date.now()
-        while (Date.now() - start < 4_000) await screen().screenshot({ path: `${SCREENSHOTS}/frame-${i}-${String(Date.now() - start).padStart(5, "0")}.jpg`, type: "jpeg", quality: 90 })
+        while (Date.now() - start < 3_300) await screen().screenshot({ path: `${SCREENSHOTS}/frame-${i}-${String(Date.now() - start).padStart(5, "0")}.jpg`, type: "jpeg", quality: 90 })
     }
     await screenshot("visuals-last")
 })

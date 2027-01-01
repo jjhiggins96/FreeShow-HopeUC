@@ -9,8 +9,8 @@
     /** milliseconds */
     export let duration = 500
 
-    /** where the middle of the bright words is, from the top */
-    const CENTER = 46
+    /** where the bright words start, from the top: high up, so there's space for what comes next */
+    const TOP = 24
     /** the most of the screen the words of one slide can use */
     const MAX_HEIGHT = 62
 
@@ -43,10 +43,10 @@
             if (!frame || !column) return
         }
 
-        const bright = [...column.querySelectorAll(".bright")].map((a) => a.getBoundingClientRect())
-        if (!bright.length) return
-        const middle = (bright[0].top + bright[bright.length - 1].bottom) / 2 - column.getBoundingClientRect().top
-        offset = CENTER - (middle / height) * 100
+        const bright = column.querySelector(".bright")
+        if (!bright) return
+        const top = bright.getBoundingClientRect().top - column.getBoundingClientRect().top
+        offset = TOP - (top / height) * 100
 
         // the first time it starts at the right place
         if (!placed) requestAnimationFrame(() => requestAnimationFrame(() => (placed = true)))
@@ -84,7 +84,7 @@
         {#each view.slides as slide (slide.index)}
             <div class="part">
                 {#each slide.lines as line}
-                    <p class:bright={isBright(view, slide, line)} dir="auto">{line.text}</p>
+                    <p class:bright={isBright(view, slide, line)} class:upcoming={slide.index > view.current} dir="auto">{line.text}</p>
                 {/each}
             </div>
         {/each}
@@ -101,7 +101,7 @@
 
         opacity: 0;
         transition: opacity var(--duration) ease;
-        mask-image: linear-gradient(to bottom, transparent 2%, black 20%, black 72%, transparent 92%);
+        mask-image: linear-gradient(to bottom, transparent 2%, black 20%, black 80%, transparent 98%);
     }
     .frame.visible {
         opacity: 1;
@@ -114,7 +114,7 @@
 
         color: white;
         font-family: "CMGSans";
-        font-size: calc(min(8cqh, 6.2cqw) * var(--scale));
+        font-size: calc(min(7.5cqh, 5.8cqw) * var(--scale));
         font-weight: bold;
         line-height: 1.2;
         letter-spacing: -0.01em;
@@ -126,7 +126,7 @@
     }
 
     .part {
-        padding-bottom: 0.45em;
+        padding-bottom: 0.3em;
     }
 
     p {
@@ -137,8 +137,11 @@
         /* no single word on its own line */
         text-wrap: balance;
 
-        opacity: 0.35;
+        opacity: 0.3;
         transition: opacity var(--duration) ease;
+    }
+    p.upcoming {
+        opacity: 0.5;
     }
     p.bright {
         opacity: 1;
