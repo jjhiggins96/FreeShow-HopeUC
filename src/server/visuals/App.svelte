@@ -183,6 +183,7 @@
             <p class="now">
                 {#if status !== "ready"}Reconnecting to the computer…
                 {:else if state.locked}The screens are locked on the computer
+                {:else if state.black}<span class="dot" />The visuals are black
                 {:else if liveClips.length}<span class="dot" />{liveName}
                 {:else}No visuals playing{/if}
             </p>
@@ -206,6 +207,11 @@
                 {/if}
             </div>
 
+            <div class="black">
+                {#each [["fade", "Fade to black"], ["cut", "Blackout"]] as [id, name]}
+                    <button class:on={state.black === id} aria-pressed={state.black === id} disabled={disabled || (!state.playing && !state.black)} on:click={() => send("VISUALS_BLACK", id)}>{name}</button>
+                {/each}
+            </div>
             <button class="fade" disabled={disabled || !state.playing} on:click={() => press("VISUALS_FADE_OUT", "fade")}>Fade visuals out</button>
         </aside>
 
@@ -387,11 +393,28 @@
     .fade {
         flex-shrink: 0;
         min-height: 72px;
-        margin-top: auto;
         font-size: 1.2rem;
         font-weight: 700;
         background-color: #444;
         border-radius: 12px;
+    }
+
+    .black {
+        flex-shrink: 0;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: auto;
+    }
+    .black button {
+        min-height: 56px;
+        font-weight: 700;
+        background-color: #444;
+        border-radius: 12px;
+    }
+    .black button.on {
+        color: black;
+        background-color: #ff8a1f;
     }
 
     main {
@@ -604,11 +627,13 @@
             gap: 10px 16px;
         }
         .picture {
-            grid-row: 1 / 3;
+            grid-row: 1 / 4;
         }
         .fade {
+            grid-area: 3 / 2;
+        }
+        .black {
             grid-area: 2 / 2;
-            align-self: end;
         }
         .settings {
             grid-column: 1 / -1;
@@ -621,6 +646,7 @@
     /* phone: the moods and the fade button, nothing else to hit by mistake */
     @media (max-width: 600px), (max-height: 500px) {
         .grid,
+        .black,
         .settings {
             display: none;
         }

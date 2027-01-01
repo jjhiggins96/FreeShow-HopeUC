@@ -99,6 +99,9 @@ export interface OutVisualsLayer {
     clip: OutVisualsClip | null
 }
 
+/** "fade" goes slowly to black, and "cut" right away */
+export type VisualsBlack = "" | "fade" | "cut"
+
 /** what a screen is playing (output.out.visuals) */
 export interface OutVisuals {
     /** the last started column, as long as no other clip is started */
@@ -109,4 +112,10 @@ export interface OutVisuals {
     fade: number
     /** a slide or media background was started after this, and is shown instead */
     covered?: boolean
+    /** the brightness of all layers together, 0 to 1 */
+    master?: number
+    /** nothing but black behind the words, until it's turned off again */
+    black?: VisualsBlack
+    /** milliseconds, for the last change of the two above */
+    masterFade?: number
 }

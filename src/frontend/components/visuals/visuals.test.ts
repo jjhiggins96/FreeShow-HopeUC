@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest"
 import type { OutVisuals, VisualClip } from "../../../types/Visuals"
 import { addReadyMadeColumns, getCell, getColumns, getColumnTargets, getLayers, getOutLayers, getValidClipSettings, getValidLayerSettings, moveCell, moveItem, placeClips, setCell } from "./visualsGrid"
-import { coverVisuals, getDrift, sortReadyMade } from "./visualsHelper"
+import { coverVisuals, getDrift, isDark, pressBlack, showMaster, sortReadyMade } from "./visualsHelper"
 
 const visuals: OutVisuals = { layers: [], fade: 0 }
 
@@ -138,5 +138,26 @@ describe("grid", () => {
     test("only known settings are accepted from other devices", () => {
         expect(getValidClipSettings({ zoom: 9, speed: "2", blur: NaN, tint: "red;", path: "/etc/passwd", clipId: "x", mirror: true, hue: 90 })).toEqual({ zoom: 3, mirror: true, hue: 90 })
         expect(getValidLayerSettings({ opacity: -1, blend: "url(x)", id: "x", name: "x", hidden: 1, solo: false })).toEqual({ opacity: 0, solo: false })
+    })
+})
+
+describe("master", () => {
+    test("a button goes to black and back, and the other one changes it to its own", () => {
+        expect(pressBlack("", "fade")).toBe("fade")
+        expect(pressBlack("fade", "fade")).toBe("")
+        expect(pressBlack("", "cut")).toBe("cut")
+        expect(pressBlack("cut", "cut")).toBe("")
+        // right away during the slow fade
+        expect(pressBlack("fade", "cut")).toBe("cut")
+        // slowly back from a blackout
+        expect(pressBlack("cut", "fade")).toBe("")
+    })
+
+    test("a mood can always be seen, but a dimmed master stays", () => {
+        expect(showMaster({ level: 0.5, black: "fade" })).toEqual({ level: 0.5, black: "" })
+        expect(showMaster({ level: 0, black: "" })).toEqual({ level: 1, black: "" })
+        expect(isDark({ level: 0.5, black: "" })).toBe(false)
+        expect(isDark({ level: 1, black: "cut" })).toBe(true)
+        expect(isDark({ level: 0, black: "" })).toBe(true)
     })
 })

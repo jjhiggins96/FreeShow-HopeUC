@@ -6,7 +6,7 @@ import { connections, outLocked, outputs, serverData, visuals } from "../../stor
 import { setConnectedState } from "../../utils/sendData"
 import { getBase64Path, mediaSize } from "../helpers/media"
 import { getActiveOutputs } from "../helpers/output"
-import { changeCell, changeLayer, clearLayer, clearVisuals, getClips, getGrid, getLiveLayers, getLiveVisuals, getMoods, playCell, playMood } from "./visuals"
+import { changeCell, changeLayer, clearLayer, clearVisuals, getClips, getGrid, getLiveLayers, getLiveVisuals, getMaster, getMoods, playCell, playMood, toggleBlack } from "./visuals"
 import { getColumnClip, getColumnName, getLayerName, getValidClipSettings, getValidLayerSettings } from "./visualsGrid"
 
 // The iPad & phone page (src/server/visuals). It uses the connection and password of RemoteShow,
@@ -31,6 +31,7 @@ export function getRemoteState(): VisualsRemoteState {
             layers: Object.fromEntries(getLiveLayers(live).flatMap(({ id, clip }) => (clip ? [[id, { columnId: clip.columnId, clipId: clip.clipId }]] : [])))
         },
         playing: !!live,
+        black: getMaster(live).black,
         locked: !!get(outLocked),
         outputId: getActiveOutputs(get(outputs), true, true, true)[0] || ""
     }
@@ -102,6 +103,9 @@ export const receiveVisuals = {
     },
     VISUALS_FADE_OUT: () => {
         clearVisuals()
+    },
+    VISUALS_BLACK: (msg: ClientMessage) => {
+        if (msg.data === "fade" || msg.data === "cut") toggleBlack(msg.data)
     },
     VISUALS_THUMBNAIL: async (msg: ClientMessage) => {
         const clip = getClips().find((a) => a.id === msg.data)

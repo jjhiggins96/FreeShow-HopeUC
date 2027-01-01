@@ -1,6 +1,5 @@
 <script lang="ts">
     import { createEventDispatcher, tick } from "svelte"
-    import type { VisualLayerSettings } from "../../../types/Visuals"
     import { dictionary, outLocked, outputs, visuals } from "../../stores"
     import { translateText } from "../../utils/language"
     import { confirmCustom } from "../../utils/popup"
@@ -8,7 +7,7 @@
     import Icon from "../helpers/Icon.svelte"
     import T from "../helpers/T.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
-    import { addColumn, addLayer, changeColumn, changeLayer, clearLayer, getGrid, getLiveLayers, getLiveVisuals, playCell, playColumn, putInCell, removeColumn, removeLayer, selectedCell, setIsMood, updateColumns, updateLayers } from "./visuals"
+    import { addColumn, addLayer, changeColumn, changeLayer, clearLayer, getGrid, getLiveLayers, getLiveVisuals, moveFader, playCell, playColumn, putInCell, removeColumn, removeLayer, selectedCell, setIsMood, updateColumns, updateLayers } from "./visuals"
     import { getColumnName, getLayerName, moveCell, moveItem, type Cell } from "./visualsGrid"
     import { BLENDS, CELL_SIZES, MAX_LAYERS, MOOD_COLORS } from "./visualsHelper"
 
@@ -77,18 +76,6 @@
     async function deleteLayer(id: string) {
         const isEmpty = !grid.columns.some((a) => a.cells?.[id])
         if (isEmpty || (await confirmCustom(translateText("visuals.remove_layer_confirm", $dictionary)))) removeLayer(id)
-    }
-
-    // FADERS: a slider can change more often than the screens can be updated
-
-    let waiting: { [layerId: string]: VisualLayerSettings } = {}
-    function fade(id: string, opacity: number) {
-        if (!Object.keys(waiting).length) setTimeout(flush, 40)
-        waiting[id] = { opacity }
-    }
-    function flush() {
-        Object.entries(waiting).forEach(([id, settings]) => changeLayer(id, settings))
-        waiting = {}
     }
 
     // DRAG: from the library, the computer, or another cell
@@ -198,7 +185,7 @@
                     <button class="name" data-title={name} on:click={() => editing && editLayer(layer.id)}>{name}</button>
                 </div>
                 <div class="fader" data-title={translate("fader", $dictionary)}>
-                    <input type="range" min="0" max="1" step="0.01" value={layer.opacity ?? 1} disabled={$outLocked} aria-label={translate("fader", $dictionary)} on:input={(e) => fade(layer.id, Number(e.currentTarget.value))} on:change={blur} />
+                    <input type="range" min="0" max="1" step="0.01" value={layer.opacity ?? 1} disabled={$outLocked} aria-label={translate("fader", $dictionary)} on:input={(e) => moveFader(layer.id, Number(e.currentTarget.value))} on:change={blur} />
                 </div>
                 <div class="playing" data-testid="playing">
                     {#if liveClip}

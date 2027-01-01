@@ -23,7 +23,7 @@ export function findSlideMood(slides: Slides, index: number, isMood: (id: string
         const moodId = getSlideMoodId(data)
         if (moodId && isMood(moodId)) return { moodId, isOwn: i === index }
 
-        const clearsBackground = data?.actions?.slideActions?.some((a) => a?.triggers?.[0] === "clear_background")
+        const clearsBackground = data?.actions?.slideActions?.some((a) => ["clear_background", "clear_visuals"].includes(a?.triggers?.[0]))
         if (clearsBackground || getMediaKind(i) === "background") return null
     }
     return null
@@ -58,13 +58,14 @@ export function startSlideMood(showId: string, index: number, layout: LayoutRef[
     if (!mood || mood === "video") return
 
     if (mood.isOwn || isNewSong) {
-        playMood(mood.moodId)
+        // they stay black until someone brings them back
+        playMood(mood.moodId, true)
         return
     }
 
     // back from a slide with its own image
     const live = getLiveVisuals()
-    if (live?.covered) playMood(live.moodId || mood.moodId)
+    if (live?.covered) playMood(live.moodId || mood.moodId, true)
 }
 
 /** when everything is cleared, the song can start its mood again */

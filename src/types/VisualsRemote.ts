@@ -1,4 +1,4 @@
-import type { VisualCell, VisualLayer } from "./Visuals"
+import type { VisualCell, VisualLayer, VisualsBlack } from "./Visuals"
 
 /** what the iPad & phone page needs to know (REMOTE channel "VISUALS") */
 export interface VisualsRemoteState {
@@ -12,6 +12,7 @@ export interface VisualsRemoteState {
     live: { moodId: string; layers: { [layerId: string]: { columnId: string; clipId: string } } }
     /** something is playing (also if something else covers it), so it can be faded out */
     playing: boolean
+    black: VisualsBlack
     locked: boolean
     outputId: string
 }

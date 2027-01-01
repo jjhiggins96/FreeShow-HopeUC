@@ -3,7 +3,8 @@
     import { translateText } from "../../utils/language"
     import Icon from "../helpers/Icon.svelte"
     import T from "../helpers/T.svelte"
-    import { clearVisuals, getLiveVisuals, getMoods, playMood } from "./visuals"
+    import { clearVisuals, getLiveVisuals, getMaster, getMoods, master, playMood, showVisuals } from "./visuals"
+    import { isDark } from "./visualsHelper"
 
     // Big buttons to change the visuals on the fly (right column, also in volunteer mode)
 
@@ -43,6 +44,16 @@
         <p class="empty"><T id="visuals.mood_empty" /></p>
     {/each}
 
+    {#if isDark(getMaster(live, $master))}
+        <button
+            class="mood fade dark"
+            disabled={$outLocked}
+            on:click={(e) => {
+                blur(e)
+                showVisuals()
+            }}><T id="visuals.bring_back" /></button
+        >
+    {/if}
     {#if moods.length}
         <button
             class="mood fade"
@@ -106,6 +117,12 @@
         min-height: 36px;
         border-inline-start-width: 1px;
         border-color: var(--primary-lighter);
+    }
+
+    .dark,
+    .dark:hover:not(:disabled) {
+        color: black;
+        background-color: #ff8a1f;
     }
 
     .empty {

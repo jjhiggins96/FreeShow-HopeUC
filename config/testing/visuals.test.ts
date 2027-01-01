@@ -608,6 +608,11 @@ test("The grid and faders on the iPad", async () => {
         await iPad.getByLabel("Layer 2 fader").fill("0.3")
         await expect.poll(() => styleOf(2)).toContain("opacity: 0.3")
         await expect(layer(2).locator(".fader input")).toHaveValue("0.3")
+        await iPad.getByText("Blackout", { exact: true }).tap()
+        await expect(iPad.locator(".now")).toContainText("The visuals are black")
+        await expect.poll(() => outputWindow.getByTestId("visuals_black").getAttribute("style")).toContain("opacity: 1;")
+        await iPad.getByText("Blackout", { exact: true }).tap()
+        await expect.poll(() => outputWindow.getByTestId("visuals_black").getAttribute("style")).toContain("opacity: 0;")
         await iPad.getByLabel("Layer 2 fader").fill("1")
         await expectShown(["Neon Tunnel"], 2)
         await iPad.getByText("Layer 2", { exact: true }).tap()
@@ -635,6 +640,80 @@ test("The grid and faders on the iPad", async () => {
         await browser.close()
     }
     await tab("Show")
+})
+
+test("Mix with the faders page, and go to black behind the words", async () => {
+    test.setTimeout(120_000)
+    const faders = main.getByTestId("visuals_faders")
+    const channel = (index: number | "master") => main.getByTestId(`channel_${index}`)
+    const button = (name: string) => faders.locator("button", { hasText: name })
+    const darkness = () => outputWindow.getByTestId("visuals_black").evaluate((a) => Number(getComputedStyle(a).opacity))
+    const words = () => expect(outputWindow.locator("body")).toContainText("second slide text")
+
+    await tab("Visuals")
+    await main.getByRole("tab", { name: "Faders" }).click()
+    await expect(main.getByTestId("clips")).toHaveCount(0)
+    await button("Cube party").click()
+    await expectShown(["Mono Cubes"])
+    await expect(button("Cube party")).toHaveClass(/on/)
+    await expect(channel(1).locator("img")).toBeVisible()
+    await delay(500)
+    await screenshot("faders")
+
+    // LAYERS, also in the grid
+    await channel(3).locator("input").fill("0.4")
+    await expect.poll(() => styleOf(3)).toContain("opacity: 0.4")
+    await expect(layer(3).locator(".fader input")).toHaveValue("0.4")
+    await channel(2).getByLabel("Hide layer").click()
+    await expect.poll(() => styleOf(2)).toContain("opacity: 0;")
+    await channel(2).getByLabel("Hide layer").click()
+
+    // MASTER
+    const full = await getBrightness()
+    await channel("master").locator("input").fill("0.5")
+    await expect.poll(darkness).toBe(0.5)
+    await expect.poll(getBrightness).toBeLessThan(full * 0.75)
+    await channel("master").locator("input").fill("1")
+    await expect.poll(darkness).toBe(0)
+
+    // slowly to black, and right away when it takes too long
+    await button("Fade to black").click()
+    await expect.poll(darkness, { intervals: [50] }).toBeGreaterThan(0)
+    expect(await darkness()).toBeLessThan(0.9)
+    await button("Blackout").click()
+    await expect.poll(darkness, { timeout: 1_000 }).toBe(1)
+    await words()
+    await screenshot("faders-black")
+    if (SCREENSHOTS) await outputWindow.screenshot({ path: `${SCREENSHOTS}/output-black.png` })
+
+    // another column can be made ready in the dark
+    await button("Sermon").click()
+    await expectShown(["Teal Drift"])
+    expect(await darkness()).toBe(1)
+    await button("Blackout").click()
+    await expect.poll(darkness, { timeout: 1_000 }).toBe(0)
+
+    // a mood button always brings them back
+    await button("Fade to black").click()
+    await expect.poll(darkness).toBe(1)
+    await expect(main.locator(".header").getByText("Bring visuals back")).toBeVisible()
+    await tab("Show")
+    await expect(quickMood("Bring visuals back")).toBeVisible()
+    await quickMood("Cube party").click()
+    await expect.poll(darkness).toBe(0)
+    await expect(quickMood("Bring visuals back")).toHaveCount(0)
+
+    // CLEAR BUTTON beside the other ones
+    await tab("Visuals")
+    await button("Blackout").click()
+    await main.locator(".clear button[data-title='Clear visuals']").click()
+    await expectShown([])
+    await expect.poll(darkness).toBe(0)
+    await words()
+    await expect(button("Blackout")).toBeDisabled()
+    await expect(main.getByText("Bring visuals back")).toHaveCount(0)
+    await main.getByRole("tab", { name: "Clips" }).click()
+    await expect(main.getByTestId("clips")).toBeVisible()
 })
 
 test("A mood on a slide starts when the slide goes live", async () => {

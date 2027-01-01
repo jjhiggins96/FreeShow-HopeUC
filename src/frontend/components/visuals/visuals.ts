@@ -11,7 +11,7 @@ import { doesMediaExist, getExtension, getFileName, getMediaType, removeExtensio
 import { getActiveOutputs, getAllActiveOutputIds } from "../helpers/output"
 import { clearBackground } from "../output/clear"
 import { addReadyMadeColumns, getCell, getColumnClip, getColumnName, getColumns, getColumnTargets, getLayers, getOutLayers, newColumn, newLayer, placeClips, setCell, type Cell, type Targets } from "./visualsGrid"
-import { DEFAULT_FADE, MAX_LAYERS, MOOD_COLORS, sortReadyMade } from "./visualsHelper"
+import { DEFAULT_FADE, FULL_MASTER, isDark, MAX_LAYERS, MOOD_COLORS, pressBlack, showMaster, sortReadyMade, type Master } from "./visualsHelper"
 
 // Visuals: looping clips behind the words, that keep playing when the slide changes.
 // They are in a grid of layers & columns, like in Resolume. A mood is a column with a button.
@@ -39,6 +39,9 @@ export function getLiveVisuals(updater: Outputs = get(outputs)): OutVisuals | nu
     return updater[id]?.out?.visuals || null
 }
 export const getLiveLayers = (live: OutVisuals | null): OutVisualsLayer[] => (live && !live.covered && live.layers) || []
+
+/** the part below the grid */
+export const visualsTab = writable<"clips" | "faders">("clips")
 
 /** the cell that is changed, and that clips are put into */
 export const selectedCell = writable<Cell | null>(null)
@@ -81,8 +84,10 @@ export async function playColumn(columnId: string) {
 }
 
 /** a button without the grid next to it, so it can always be seen: faded out & hidden layers come back */
-export function playMood(columnId: string) {
+export function playMood(columnId: string, keepBlack = false) {
     if (get(outLocked)) return
+
+    if (!keepBlack) showVisuals()
 
     const { layers, columns } = getGrid()
     const column = columns.find((a) => a.id === columnId)
@@ -113,6 +118,7 @@ function updateLive(targets: Targets = {}, { moodId, replacesBackground = false 
 
     const now = Date.now()
     const grid = getGrid()
+    const { level, black } = getMaster()
     outputs.update((a) => {
         ids.forEach((id) => {
             if (!a[id]) return
@@ -121,7 +127,7 @@ function updateLive(targets: Targets = {}, { moodId, replacesBackground = false 
             const isCovered = !!current?.covered && !isStarting
             const layers = getOutLayers(grid, (isCovered ? current?.layers : getLiveLayers(current)) || [], targets, now)
             const isEmpty = !layers.some((layer) => layer.clip)
-            a[id].out = { ...a[id].out, visuals: isEmpty ? null : { moodId: moodId ?? current?.moodId ?? "", layers, fade: getFade() * 1000, covered: isCovered } }
+            a[id].out = { ...a[id].out, visuals: isEmpty ? null : { moodId: moodId ?? current?.moodId ?? "", layers, fade: getFade() * 1000, covered: isCovered, master: level, black, masterFade: (!current?.covered && current?.masterFade) || 0 } }
         })
         return a
     })
@@ -129,6 +135,7 @@ function updateLive(targets: Targets = {}, { moodId, replacesBackground = false 
 
 export function clearVisuals() {
     if (get(outLocked)) return
+    master.set(FULL_MASTER)
 
     const ids = getAllActiveOutputIds().filter((id) => get(outputs)[id]?.out?.visuals)
     if (!ids.length) return
@@ -136,6 +143,56 @@ export function clearVisuals() {
     outputs.update((a) => {
         ids.forEach((id) => (a[id].out = { ...a[id].out, visuals: null }))
         return a
+    })
+}
+
+// MASTER: all layers together, without the words
+
+const SLIDER_FADE = 200
+
+/** used for the next visuals when nothing is playing */
+export const master = writable<Master>(FULL_MASTER)
+
+export const getMaster = (live = getLiveVisuals(), next = get(master)): Master => (live ? { level: live.master ?? 1, black: live.black || "" } : next)
+
+function setMaster({ level, black }: Master, masterFade: number) {
+    if (get(outLocked)) return
+
+    master.set({ level, black })
+    const ids = getAllActiveOutputIds().filter((id) => get(outputs)[id]?.out?.visuals)
+    if (!ids.length) return
+
+    outputs.update((a) => {
+        ids.forEach((id) => (a[id].out = { ...a[id].out, visuals: { ...a[id].out!.visuals!, master: level, black, masterFade } }))
+        return a
+    })
+}
+
+const getBlackFade = () => Math.max(1, getFade()) * 1000
+
+export function toggleBlack(button: "fade" | "cut") {
+    const { level, black } = getMaster()
+    setMaster({ level, black: pressBlack(black, button) }, button === "fade" ? getBlackFade() : 0)
+}
+
+/** if they are black, or the master is all the way down */
+export function showVisuals() {
+    if (isDark(getMaster())) setMaster(showMaster(getMaster()), getBlackFade())
+}
+
+// a slider can change more often than the screens can be updated
+let waiting: { [id: string]: number } = {}
+/** the id of a layer, or "master" */
+export function moveFader(id: string, value: number) {
+    if (!Object.keys(waiting).length) setTimeout(moveFaders, 40)
+    waiting[id] = value
+}
+function moveFaders() {
+    const values = Object.entries(waiting)
+    waiting = {}
+    values.forEach(([id, value]) => {
+        if (id !== "master") return changeLayer(id, { opacity: value })
+        setMaster({ ...getMaster(), level: value }, SLIDER_FADE)
     })
 }
 

@@ -53,6 +53,7 @@
     const slideActions = [
         "start_show",
         "clear_background",
+        "clear_visuals",
         "clear_overlays",
         "clear_audio",
         // "change_volume",

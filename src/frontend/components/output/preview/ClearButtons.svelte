@@ -1,7 +1,7 @@
 <script lang="ts">
     import { createEventDispatcher } from "svelte"
     import { clearAudio } from "../../../audio/audioFading"
-    import { activeTimers, dictionary, isFadingOut, isTimelinePlaying, labelsDisabled, media, outLocked, outputCache, outputs, overlayTimers, playingAudio, playingMetronome, styles, timelineRecordingAction } from "../../../stores"
+    import { activeTimers, dictionary, isFadingOut, isTimelinePlaying, labelsDisabled, media, outLocked, outputCache, outputs, overlayTimers, playingAudio, playingMetronome, styles, timelineRecordingAction, visuals } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import { presentationControllersKeysDisabled } from "../../../utils/shortcuts"
     import Icon from "../../helpers/Icon.svelte"
@@ -9,6 +9,7 @@
     import { getActiveOutputs, getOutputContent, isOutCleared } from "../../helpers/output"
     import T from "../../helpers/T.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
+    import { clearVisuals } from "../../visuals/visuals"
     import { clearAll, clearBackground, clearOverlays, clearScene, clearSlide, clearTimers, restoreOutput } from "../clear"
 
     export let autoChange: any
@@ -35,6 +36,7 @@
 
     const clearActions = {
         background: () => clearBackground(),
+        visuals: () => clearVisuals(),
         slide: () => clearSlide(),
         overlays: () => clearOverlays(),
         audio: () => clearAudio("", { clearPlaylist: true, clearMicrophones: true, commonClear: true }),
@@ -66,6 +68,7 @@
     $: outputContent = getOutputContent("", $outputs)
 
     $: backgroundCleared = isOutCleared("background", $outputs)
+    $: visualsCleared = isOutCleared("visuals", $outputs)
     $: outputId = getActiveOutputs($outputs, true, true, true)[0] || ""
     $: output = $outputs[outputId] || {}
     $: outputStyle = $styles[output.style || ""] || {}
@@ -151,6 +154,14 @@
                         {/if}
                     </MaterialButton>
                 {/if}
+            </div>
+        {/if}
+
+        {#if $visuals.clips?.length || !visualsCleared}
+            <div class="combinedButton" style="align-self: flex-start;">
+                <MaterialButton style="padding: 0.3em 0.6em;" disabled={$outLocked || visualsCleared} title={$outLocked || visualsCleared ? "" : "clear.visuals"} on:click={() => clear("visuals")} red>
+                    <Icon id="visuals" size={1.2} white />
+                </MaterialButton>
             </div>
         {/if}
 
@@ -257,7 +268,7 @@
         flex-direction: column;
         flex-grow: 1;
     }
-    .combinedButton :global(button:last-child) {
+    .combinedButton :global(button:last-child:not(:first-child)) {
         padding: 5px !important;
     }
 </style>
