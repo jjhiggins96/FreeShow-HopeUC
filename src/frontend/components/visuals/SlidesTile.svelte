@@ -13,6 +13,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
+        color: white;
         background-color: black;
     }
 </style>

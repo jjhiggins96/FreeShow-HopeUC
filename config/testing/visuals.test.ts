@@ -941,6 +941,7 @@ test("The words can go through the visuals, chosen in Settings", async () => {
     await expect(settings().getByLabel("Speed")).toHaveCount(0)
     await settings().getByLabel("Scale").fill("1.5")
     await expect.poll(() => style("transform")).toContain("1.5")
+    await expect(main.getByTestId("clip_preview").locator("p")).toHaveAttribute("style", /scale\(1\.5/)
     await delay(300)
     await screenshot("flow-look")
     await settings().getByText("Reset").click()

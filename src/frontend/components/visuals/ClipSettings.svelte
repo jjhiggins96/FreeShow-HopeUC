@@ -68,8 +68,8 @@
 
 <div class="panel" data-testid="clip_settings">
     <div class="preview" data-testid="clip_preview">
-        <VisualsStack data={preview}
-            >{#if isSlides(clip)}<p class="sample">Abc</p>{/if}</VisualsStack
+        <VisualsStack data={preview} let:wordsStyle
+            >{#if isSlides(clip)}<p class="sample" style={wordsStyle}>Abc</p>{/if}</VisualsStack
         >
     </div>
 
