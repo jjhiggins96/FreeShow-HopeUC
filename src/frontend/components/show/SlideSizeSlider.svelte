@@ -53,7 +53,7 @@
     }
 
     /* the pictures say enough when the label would push it down to a second row */
-    @container (max-width: 980px) {
+    @container (max-width: 1040px) {
         .text {
             display: none;
         }

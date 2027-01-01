@@ -16,13 +16,19 @@ export const transitionTypes: { id: TransitionType; name: string }[] = [
     { id: "blur", name: "transition.blur" },
     { id: "spin", name: "transition.spin" },
     { id: "scale", name: "transition.scale" },
-    { id: "slide", name: "transition.slide" }
+    { id: "slide", name: "transition.slide" },
+    { id: "lyrics", name: "transition.lyrics" }
 ]
+
+/** the scrolling lyrics replaces the whole slide, so it's not for backgrounds or single items */
+export const getTransitionTypes = (onlyText: boolean) => transitionTypes.filter((a) => onlyText || a.id !== "lyrics")
 
 export const transitions: { [key in TransitionType]: any } = {
     none: (node, data) => fade(node, { ...data, duration: 0 }),
     blur,
     fade,
+    // see ScrollingLyrics.svelte, this is for everything that is not a song
+    lyrics: fade,
     crossfade,
     fly,
     scale,

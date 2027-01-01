@@ -1783,6 +1783,7 @@
         "scale": "Scale",
         "spin": "Spin",
         "slide": "Slide",
+        "lyrics": "Scrolling lyrics",
         "fade_in_offset": "Fade in offset"
     },
     "slide_size": {
@@ -1800,6 +1801,8 @@
         "dissolve_tip": "Blends straight into the next one",
         "fade": "Fade",
         "fade_tip": "The old words start to go before the new ones appear",
+        "lyrics": "Scroll",
+        "lyrics_tip": "Scrolling lyrics, like in Spotify: the words to sing now are bright, and the song scrolls along. Only for songs",
         "more": "More",
         "more_tip": "Blur, spin, scale, slide and more options",
         "custom": "Custom",

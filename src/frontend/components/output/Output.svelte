@@ -8,7 +8,7 @@
     import type { OutData } from "../../../types/Output"
     import type { Styles } from "../../../types/Settings"
     import type { AnimationData, Item, LayoutRef, OutBackground, OutScene, OutSlide, Slide, SlideData, Template, Overlays as TOverlays, Transition } from "../../../types/Show"
-    import { allOutputs, colorbars, currentWindow, drawSettings, drawTool, effects, media, outputs, overlays, showsCache, special, styles, templates, transitionData, visualsLyrics } from "../../stores"
+    import { allOutputs, categories, colorbars, currentWindow, drawSettings, drawTool, effects, media, outputs, overlays, showsCache, special, styles, templates, transitionData, visualsLyrics } from "../../stores"
     import { wait } from "../../utils/common"
     import { custom } from "../../utils/transitions"
     import Draw from "../draw/Draw.svelte"
@@ -24,9 +24,11 @@
     import Overlay from "./layers/Overlay.svelte"
     import Overlays from "./layers/Overlays.svelte"
     import PdfOutput from "./layers/PdfOutput.svelte"
+    import ScrollingLyrics from "./layers/ScrollingLyrics.svelte"
     import SceneMedia from "./layers/SceneMedia.svelte"
     import VisualsStack from "./layers/VisualsStack.svelte"
     import SlideContent from "./layers/SlideContent.svelte"
+    import { getLyrics, isSong, type LyricsView } from "./lyrics/scrollingLyrics"
     import RepaintTick from "./RepaintTick.svelte"
     import Window from "./Window.svelte"
 
@@ -419,6 +421,25 @@
             slide ? updateLinesTime : 0
         )
     }
+
+    // SCROLLING LYRICS
+    // the words are in a column instead of on the slide, and the rest of the slide is shown as always
+    $: lyricsTransition = getOutputTransitions(actualSlideData, currentStyle.transition, $transitionData, false).text
+    $: lyricsSong = lyricsTransition?.type === "lyrics" && actualSlide && !actualSlide.type && isSong($showsCache[actualSlide.id], $categories) ? $showsCache[actualSlide.id] : null
+    let lyrics: { view: LyricsView; rest: Item[] } | null = null
+    $: lyrics = lyricsSong && actualSlide && !isSlideClearing ? getLyrics(lyricsSong, actualSlide, actualCurrentSlide?.items || [], lines[`${actualSlide.id}_${actualSlide.index}`]) : null
+    // the normal slide is cleared & replaced (the same way as when clearing), as the text can get stuck if it's just removed from it
+    let hadLyrics = false
+    let isSlideSwitching = false
+    $: if (!isSlideClearing && !!lyrics !== hadLyrics) {
+        hadLyrics = !!lyrics
+        isSlideSwitching = true
+        setTimeout(() => {
+            slideInstance++
+            isSlideSwitching = false
+        })
+    }
+    $: lyricsSlide = lyrics && actualCurrentSlide ? { ...actualCurrentSlide, items: lyrics.rest } : null
 </script>
 
 <Zoomed id={outputId} background={backgroundColor} checkered={(preview || mirror) && backgroundColor === "transparent"} backgroundDuration={layerSwitching || transitions.media?.type === "none" ? 0 : (transitions.media?.duration ?? 800)} align={alignPosition} center {style} {resolution} styleIdOverride={styleId} {mirror} {drawZoom} {cropping} bind:ratio>
@@ -458,6 +479,11 @@
         <Overlays {outputId} overlays={clonedOverlays} activeOverlays={outUnderlays} transition={transitions.overlay} {mirror} {preview} styleIdOverride={styleIdOverride || sceneStyleId} />
     {/if}
 
+    <!-- the words of a song -->
+    <div style={lyricsStyle} data-testid="visuals_scrolling_lyrics">
+        <ScrollingLyrics view={lyrics?.view || null} duration={mirror && !preview ? 0 : (lyricsTransition?.duration ?? 500)} />
+    </div>
+
     <!-- slide -->
     {#if actualSlide?.type === "pdf" && layers.includes("background")}
         <span style="zoom: {1 / ratio};">
@@ -472,11 +498,11 @@
     {:else}
         <div style={lyricsStyle} data-testid="visuals_lyrics">
             {#each actualSlide && actualSlide.type !== "pdf" ? [{ id: slideInstance, outSlide: actualSlide }] : [] as { id, outSlide } (id)}
-                <SlideContent {outputId} {outSlide} isClearing={isSlideClearing} slideData={actualSlideData} currentSlide={actualCurrentSlide} {currentStyle} {animationData} currentLineId={actualCurrentLineId} {lines} {ratio} {mirror} {preview} transition={actualTextTransition} transitionEnabled={!mirror || preview} styleIdOverride={styleIdOverride || sceneStyleId} refreshCounter={slideRemountCounter} />
+                <SlideContent {outputId} {outSlide} isClearing={isSlideClearing || isSlideSwitching} slideData={actualSlideData} currentSlide={lyricsSlide || actualCurrentSlide} {currentStyle} {animationData} currentLineId={actualCurrentLineId} {lines} {ratio} {mirror} {preview} transition={actualTextTransition} transitionEnabled={!mirror || preview} styleIdOverride={styleIdOverride || sceneStyleId} refreshCounter={slideRemountCounter} />
 
                 <!-- metadata -->
                 <!-- {#if !layers.includes("!metadata")} -->
-                <Overlay overlay={{ items: currentMetadataItems }} isClearing={isMetadataClearing || isSlideClearing} {outputId} transition={actualTextTransition} styleIdOverride={styleIdOverride || sceneStyleId} />
+                <Overlay overlay={{ items: currentMetadataItems }} isClearing={isMetadataClearing || isSlideClearing || isSlideSwitching} {outputId} transition={actualTextTransition} styleIdOverride={styleIdOverride || sceneStyleId} />
                 <!-- {/if} -->
             {/each}
 
