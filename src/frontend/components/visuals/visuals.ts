@@ -5,8 +5,8 @@ import type { Outputs } from "../../../types/Output"
 import type { OutData } from "../../../types/Output"
 import type { OutVisuals, OutVisualsLayer, VisualClip, VisualClipSettings, VisualLayer, VisualMood, VisualsFlow } from "../../../types/Visuals"
 import { requestMain } from "../../IPC/main"
-import { outLocked, outputs, visuals } from "../../stores"
-import { newToast } from "../../utils/common"
+import { loadedState, outLocked, outputs, special, visuals } from "../../stores"
+import { newToast, waitForStore } from "../../utils/common"
 import { translateText } from "../../utils/language"
 import { mediaBinUpdated } from "../drawer/media/mediaBin"
 import { doesMediaExist, forgetMedia, getExtension, getFileName, getMediaType, locateMediaFile, removeExtension } from "../helpers/media"
@@ -177,6 +177,15 @@ export function changeFlow(flow: VisualsFlow) {
     if (get(outLocked)) return
     visuals.update((a) => ({ ...a, flow }))
     updateLive()
+}
+
+/** the output windows don't have the grid */
+export async function syncFlow() {
+    await waitForStore(loadedState, (a) => a.includes("synced_settings"), 60_000)
+    visuals.subscribe((a) => {
+        const lyricsFlow = getFlow(a) === "lyrics"
+        if (!!get(special).lyricsFlow !== lyricsFlow) special.update((b) => ({ ...b, lyricsFlow }))
+    })
 }
 
 export function clearVisuals() {

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import type { OutData } from "../../../../types/Output"
     import { onMount } from "svelte"
     import { actions, activePage, activePopup, activeShow, activeTimers, contextActive, focusMode, groups, guideActive, isOptimizedMode, outLocked, outputs, overlayTimers, playingAudio, playingMetronome, resized, slideTimers, special, visuals } from "../../../stores"
     import { DEFAULT_WIDTH, isDarkTheme } from "../../../utils/common"
@@ -34,6 +35,7 @@
     import SpotifyController from "./SpotifyController.svelte"
     import MoodButtons from "../../visuals/MoodButtons.svelte"
     import { getMoods } from "../../visuals/visuals"
+    import { areWordsHidden } from "../../visuals/visualsHelper"
 
     $: allActiveOutputs = getActiveOutputs($outputs, true, true, true)
     $: outputId = allActiveOutputs[0]
@@ -250,6 +252,10 @@
     // the moods are the only tool volunteers get
     $: hasMoods = getMoods($visuals).length > 0
 
+    // the slide is live, but its words can't be seen on any screen
+    $: wordsHidden = getActiveOutputs($outputs, true, true).some((id) => isHidden($outputs[id]?.out, !!$special.lyricsFlow))
+    const isHidden = (out: OutData | undefined, isLyricsFlow: boolean) => !!out?.slide && !["pdf", "ppt"].includes(out.slide.type || "") && areWordsHidden(isLyricsFlow, out.visuals)
+
     // HIDE PREVIEW
 
     let enablePreview = true
@@ -323,6 +329,10 @@
         </div>
     {/if}
 
+    {#if isPresenting && wordsHidden}
+        <p class="words-hidden" data-testid="words_hidden"><Icon id="warning" size={0.9} white /><T id="visuals.words_hidden" /></p>
+    {/if}
+
     {#if isPresenting}
         <div class="section clear-btns" style="margin-top: 2px;">
             <ClearButtons bind:autoChange activeClear={updatedActiveClear} on:update={(e) => (activeClear = e.detail)} />
@@ -359,6 +369,20 @@
 </div>
 
 <style>
+    .words-hidden {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 4px 5px 2px;
+        padding: 6px 10px;
+        font-size: 0.85em;
+        white-space: normal;
+        color: var(--text);
+        background-color: var(--primary);
+        border-inline-start: 4px solid #ff8a1f;
+        border-radius: 5px;
+    }
+
     .main {
         /* max-height: 50%; */
         flex: 1;

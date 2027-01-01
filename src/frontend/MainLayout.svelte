@@ -7,6 +7,7 @@
     import LazyLoad from "./components/helpers/LazyLoad.svelte"
     import { initMediaBin } from "./components/drawer/media/mediaBin"
     import { mergeBackgrounds } from "./components/drawer/navigation/showFolders"
+    import { syncFlow } from "./components/visuals/visuals"
     import ChatWidget from "./components/chat/ChatWidget.svelte"
     import ProfileChangerMenu from "./components/main/ProfileChangerMenu.svelte"
     import ServiceClearAll from "./components/main/ServiceClearAll.svelte"
@@ -33,6 +34,7 @@
     if (!$currentWindow) initMenuBar()
     if (!$currentWindow) initMediaBin()
     if (!$currentWindow) mergeBackgrounds()
+    if (!$currentWindow) syncFlow()
 
     $: page = $activePage
     // the drawing page is hidden (components/draw)

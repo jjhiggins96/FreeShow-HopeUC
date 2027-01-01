@@ -29,6 +29,9 @@ export const SLIDES_CLIP: VisualClip = { id: "slides", name: "Slides", path: "",
 export const isSlides = (clip: { type: VisualClip["type"] } | null | undefined) => clip?.type === "slides"
 export const withoutSlides = (layers: OutVisualsLayer[]) => layers.map((a) => (isSlides(a.clip) ? { ...a, clip: null } : a))
 
+/** when the lyrics go through the visuals, they are only seen where the slides are in something that's playing */
+export const areWordsHidden = (isLyricsFlow: boolean, visuals: OutVisuals | null | undefined) => isLyricsFlow && !visuals?.layers?.some((a) => isSlides(a.clip))
+
 export const MOOD_COLORS = ["#1f6feb", "#8957e5", "#d63384", "#e5534b", "#e8890c", "#d4a72c", "#2da44e", "#1b9e9e"]
 /** white = black & white */
 export const TINTS = ["#ffffff", ...MOOD_COLORS]

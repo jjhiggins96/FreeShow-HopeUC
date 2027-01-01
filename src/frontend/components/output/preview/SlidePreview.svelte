@@ -80,7 +80,8 @@
         if (content !== previousContent) refresh++
         previousContent = content
 
-        previewOut = { ...out, refresh }
+        // all the words have to be seen while editing
+        previewOut = { ...out, refresh, showWords: $activePage === "edit" }
     }
 
     // QUICK EDIT (scripture can't be edited)

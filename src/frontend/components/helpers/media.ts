@@ -137,6 +137,7 @@ export async function getSlideThumbnail(data: API_slide_thumbnail, extraOutData:
         output.style = ""
         output.out = { slide: output.out.slide }
     }
+    output.out.showWords = true
 
     if (extraOutData.backgroundImage) output.out.background = { path: extraOutData.backgroundImage }
     if (extraOutData.overlays) output.out.overlays = extraOutData.overlays

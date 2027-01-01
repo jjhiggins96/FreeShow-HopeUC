@@ -19,4 +19,4 @@
     }
 </script>
 
-<Output {outputId} style={getStyleResolution(resolution, resolution.width, resolution.height, "fit")} styleIdOverride={styleId} outOverride={out?.slide ? out : getExample(Number(style.lines || 0))} mirror />
+<Output {outputId} style={getStyleResolution(resolution, resolution.width, resolution.height, "fit")} styleIdOverride={styleId} outOverride={{ ...(out?.slide ? out : getExample(Number(style.lines || 0))), showWords: true }} mirror />

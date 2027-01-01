@@ -1046,10 +1046,29 @@ test("The words can go through the visuals, chosen in Settings", async () => {
     await expect.poll(getBrightness).toBeGreaterThan(0.3)
     await main.getByRole("tab", { name: "Clips" }).click()
 
-    // without visuals they are shown as always
+    // the words are only seen while the input is playing, also when another slide is clicked
+    const hint = main.getByTestId("words_hidden")
+    await expect(hint).toHaveCount(0)
+    await mood("Worship").click()
+    await expectShown(["Blue flow"])
+    await expect.poll(() => style("opacity")).toBe("0")
+    await expect(hint).toBeVisible()
+    await screenshot("flow-words-hidden")
+    await play(under)
+    await expect.poll(() => style("opacity")).toBe("1")
+    await expect(hint).toHaveCount(0)
     await fadeOutAll()
-    await expect.poll(() => style("display")).toBe("contents")
-    await expect(words).toContainText("slide text")
+    await expect.poll(() => style("opacity")).toBe("0")
+    await tab("Show")
+    const slide = (index: number) => main.locator(".flowItem.isActive .grid > .main").nth(index)
+    await slide(0).click()
+    await expect(words).toContainText("first slide text")
+    await delay(700)
+    expect(await style("opacity")).toBe("0")
+    expect(await getBrightness()).toBeLessThan(0.3)
+    await slide(1).click()
+    await expect(words).toContainText("second slide text")
+    await tab("Visuals")
 
     // AND BACK: the input does nothing
     await play(under)
