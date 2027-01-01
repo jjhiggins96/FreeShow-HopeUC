@@ -6,11 +6,13 @@
     import { dictionary, mediaFolders } from "../../stores"
     import { translateText } from "../../utils/language"
     import { imageExtensions, videoExtensions } from "../../values/extensions"
-    import { addToMediaBin, MEDIA_BIN_ID, mediaBinUpdated } from "../drawer/media/mediaBin"
+    import { addToMediaBin, canEditMediaBin, MEDIA_BIN_ID, mediaBinUpdated } from "../drawer/media/mediaBin"
     import { previewMedia } from "../drawer/media/playMedia"
+    import BinFolderRow from "../drawer/media/BinFolderRow.svelte"
+    import { createBinFolder, setBinFolderOpen } from "../drawer/media/binFolders"
+    import { serviceMode } from "../main/serviceMode"
     import MediaBinDropZone from "../drawer/media/MediaBinDropZone.svelte"
     import { encodeFilePath, getExtension, getFileName, getMediaType, loadThumbnail, mediaSize, removeExtension } from "../helpers/media"
-    import Icon from "../helpers/Icon.svelte"
     import T from "../helpers/T.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import { stagedMedia } from "../output/preview/slidePreview"
@@ -29,19 +31,11 @@
     let contents: { [path: string]: FolderContent } = {}
     async function readFolders(paths: string[]) {
         const data = await requestMain(Main.READ_FOLDER, { path: paths })
-        paths.forEach((path) => (contents[path] = getFolderContent(path, data || {})))
+        paths.forEach((path) => (contents[path] = getFolderContent(path, data || {}, path.startsWith(binPath))))
     }
 
     // other folders can be big, they are only read when they are open
     $: if (binPath && $mediaBinUpdated >= 0) readFolders([binPath, ...[...$openFolders].filter((a) => !isReadyMadeFolder(a))])
-
-    function toggleFolder(e: MouseEvent, path: string) {
-        if (e.detail) (e.currentTarget as HTMLElement).blur()
-        openFolders.update((a) => {
-            if (!a.delete(path)) a.add(path)
-            return a
-        })
-    }
 
     let search = ""
     $: searchText = search.trim().toLowerCase()
@@ -108,7 +102,8 @@
 
 <div class="bin border" data-testid="visuals_media_bin">
     <div class="heading">
-        <p><T id="media.bin" /></p>
+        <BinFolderRow path={binPath} name={translateText("media.bin", $dictionary)} icon="media" isTop hasArrow={false} />
+        {#if canEditMediaBin() && !$serviceMode}<MaterialButton icon="folder" title="new.folder" on:click={() => createBinFolder()} small />{/if}
         <MaterialButton icon="add" title="media.bin_add_files" on:click={pickFiles} small />
     </div>
     <input class="search" type="text" bind:value={search} placeholder={translateText("main.search", $dictionary)} aria-label={translateText("main.search", $dictionary)} />
@@ -117,12 +112,7 @@
         <div class="files">
             {#each rows as row (row.id)}
                 {#if row.type === "folder"}
-                    <button class="folder" style="--depth: {row.depth};" aria-expanded={row.isOpen} on:click={(e) => toggleFolder(e, row.path)}>
-                        <Icon id={row.isOpen ? "arrow_down" : "arrow_right"} size={1.3} white />
-                        <Icon id="folder" size={1.1} white />
-                        <span class="name">{row.label ? translateText(row.label, $dictionary) : row.name}</span>
-                        {#if row.count !== null}<span class="count">{row.count}</span>{/if}
-                    </button>
+                    <BinFolderRow path={row.path} name={row.label ? translateText(row.label, $dictionary) : row.name} depth={row.depth} count={row.count} isOpen={row.isOpen} on:open={() => setBinFolderOpen(row.path, !row.isOpen)} on:toggle={() => setBinFolderOpen(row.path, !row.isOpen)} />
                 {:else if row.type === "empty"}
                     <p class="note" style="--depth: {row.depth};"><T id="visuals.no_media_in_folder" /></p>
                 {:else}
@@ -164,7 +154,7 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 4px 6px 4px 10px;
+        padding: 4px 6px 4px 0;
         font-weight: bold;
     }
     .search {
@@ -194,7 +184,6 @@
         border: none;
         cursor: pointer;
     }
-    .files .folder,
     .file {
         flex: 0 0 auto;
         display: flex;
@@ -207,11 +196,9 @@
         padding-inline-end: 8px;
         border-radius: 5px;
     }
-    .files .folder:hover,
     .file:hover {
         background-color: var(--hover);
     }
-    .name,
     .files .title {
         flex: 1;
         min-width: 0;
@@ -219,13 +206,6 @@
         text-overflow: ellipsis;
         white-space: nowrap;
         font-size: 0.9em;
-    }
-    .name {
-        font-weight: 600;
-    }
-    .count {
-        font-size: 0.8em;
-        font-variant-numeric: tabular-nums;
     }
     .files .title {
         align-self: stretch;

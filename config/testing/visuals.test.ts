@@ -222,9 +222,8 @@ test("Media started later covers the visuals", async () => {
     await expectShown(["Violet haze"])
 
     await main.locator(".drawer #shows").click()
-    await main.getByTestId("library_media").click()
     const zone = main.getByTestId("media_bin_drop_zone")
-    await zone.getByText("Media bin", { exact: true }).click()
+    await zone.getByText("Backgrounds", { exact: true }).click()
     await zone.locator(".selectElem", { hasText: "Ember" }).locator(".over").click()
     await expectShown([])
     await expect(quickMood("Quiet")).toHaveAttribute("aria-pressed", "false")
@@ -523,6 +522,19 @@ test("The media bin is beside the grid, and its files can be dragged into it", a
     await bin.locator(".search").fill("")
     await delay(500)
     await screenshot("media-bin")
+
+    // in another folder it's still the same clip in the grid
+    await drag(file("Welcome picture").locator(".title"), folder("Easter"))
+    await expect(file("Welcome picture")).toHaveCount(0)
+    expect(fs.existsSync(path.join(binPath, "Easter", "Welcome picture.png"))).toBe(true)
+    await fadeOutAll()
+    await cell(4, 1).locator(".play").click()
+    await expectShown(["Welcome picture"], 4)
+    await folder("Easter").click()
+    await drag(file("Welcome picture").locator(".title"), folder("Backgrounds").first())
+    await folder("Easter").click()
+    await expect(file("Welcome picture")).toBeVisible()
+    expect(fs.existsSync(path.join(binPath, "Welcome picture.png"))).toBe(true)
 
     // put it back like it was
     fs.rmSync(path.join(binPath, "Easter"), { recursive: true })
@@ -1116,7 +1128,7 @@ test("A mood on a slide starts when the slide goes live", async () => {
 
     // it's used instead of a background on the same slide
     await main.locator(".drawer #shows").click()
-    await main.getByTestId("library_media").click()
+    await main.getByTestId("library_backgrounds").getByText("Backgrounds", { exact: true }).click()
     await drag(main.getByTestId("media_bin_drop_zone").locator(".selectElem", { hasText: "Ember" }).first(), slide(0))
     await delay(1_000)
     await text(0).click()

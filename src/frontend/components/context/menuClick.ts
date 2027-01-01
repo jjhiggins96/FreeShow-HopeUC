@@ -101,7 +101,9 @@ import { midiInListen } from "../actions/midi"
 import { hidInListen } from "../actions/hid"
 import { createScriptureShow, openActiveInRouteBible } from "../drawer/bible/scripture"
 import { deleteCalendarEvents } from "../drawer/calendar/calendars"
-import { removeFromMediaBin } from "../drawer/media/mediaBin"
+import { createBinFolder, removeBinFolder, startBinFolderRename } from "../drawer/media/binFolders"
+import { MEDIA_BIN_ID, removeFromMediaBin } from "../drawer/media/mediaBin"
+import { createShowFolder } from "../drawer/navigation/showFolders"
 import { startOutputRecording, stopMediaRecorder } from "../drawer/live/recorder"
 import { playPauseGlobal } from "../drawer/timers/timers"
 import { addChords } from "../edit/scripts/chords"
@@ -123,6 +125,7 @@ import { defaultThemes } from "../settings/tabs/defaultThemes"
 import { activeProject } from "./../../stores"
 import type { ContextMenuItem } from "./contextMenus"
 import { moveThemeSlide } from "../themes/themeEditor"
+import { isInFolder } from "../helpers/themeFolders"
 import { getThemeSlides, packTheme } from "../helpers/themeSlides"
 
 interface ObjData {
@@ -871,7 +874,10 @@ const clickActions = {
 
         function toggleArchive(a) {
             obj.sel!.data.forEach((id) => {
-                a[id].isArchive = !a[id].isArchive
+                const isArchive = !a[id].isArchive
+                a[id].isArchive = isArchive
+                // show categories are checked one by one
+                if (obj.sel?.id === "category_shows") Object.keys(a).forEach((subfolder) => isInFolder(a, subfolder, id) && (a[subfolder].isArchive = isArchive))
             })
             return a
         }
@@ -974,7 +980,10 @@ const clickActions = {
         history({ id: "UPDATE", location: { page: "drawer", id } })
     },
     newThemeFolder: () => createThemeFolder(),
-    newSubfolder: (obj: ObjData) => createThemeFolder(obj.sel?.data?.[0]),
+    newSubfolder: (obj: ObjData) => (obj.sel?.id === "category_shows" ? createShowFolder(obj.sel.data?.[0]) : createThemeFolder(obj.sel?.data?.[0])),
+    newBinFolder: (obj: ObjData) => createBinFolder(obj.contextElem?.dataset.binFolder),
+    bin_folder_rename: (obj: ObjData) => startBinFolderRename(obj.contextElem?.dataset.binFolder || ""),
+    bin_folder_remove: (obj: ObjData) => removeBinFolder(obj.contextElem?.dataset.binFolder || ""),
     newScripture: () => activePopup.set("import_scripture"),
 
     open_reference: (obj: ObjData) => {
@@ -1787,6 +1796,11 @@ const clickActions = {
         if (obj.contextElem?.classList.contains("#media_preview") || obj.contextElem?.classList.contains("#audio_preview")) {
             const path = obj.contextElem.id
             if (path) sendMain(Main.SYSTEM_OPEN, path)
+            return
+        }
+        const binFolderPath = obj.contextElem?.dataset.binFolder
+        if (binFolderPath !== undefined) {
+            sendMain(Main.SYSTEM_OPEN, binFolderPath || get(mediaFolders)[MEDIA_BIN_ID]?.path || "")
             return
         }
 

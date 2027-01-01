@@ -17,7 +17,7 @@ import type { AIProviderId, AiSetupOptions, EngineStatus } from "../ai/Ai"
 import type { SttEngineOptions } from "../ai/AiSettings"
 import type { ErrorLog, FileFolder, LessonsData, LyricSearchResult, MainFilePaths, Media, MediaCodecInfo, MenuBarState, OS, SpotifyState, Subtitle, UpdateStatus } from "../Main"
 import type { Output } from "../Output"
-import type { MediaBinFile, MediaBinResult } from "../Main"
+import type { MediaBinFile, MediaBinMoves, MediaBinResult } from "../Main"
 import type { Folders, Projects } from "../Projects"
 import type { Dictionary, Resolution, Themes } from "../Settings"
 import type { Overlays, Show, Shows, Templates, TrimmedShows } from "../Show"
@@ -158,6 +158,9 @@ export enum Main {
     GET_MEDIA_BIN_PATH = "GET_MEDIA_BIN_PATH",
     ADD_TO_MEDIA_BIN = "ADD_TO_MEDIA_BIN",
     REMOVE_FROM_MEDIA_BIN = "REMOVE_FROM_MEDIA_BIN",
+    CREATE_MEDIA_BIN_FOLDER = "CREATE_MEDIA_BIN_FOLDER",
+    RENAME_MEDIA_BIN_FOLDER = "RENAME_MEDIA_BIN_FOLDER",
+    MOVE_IN_MEDIA_BIN = "MOVE_IN_MEDIA_BIN",
     ADD_READY_MADE_VISUALS = "ADD_READY_MADE_VISUALS",
     MEDIA_FOLDER_COPY = "MEDIA_FOLDER_COPY",
     READ_BIBLES_FOLDER = "READ_BIBLES_FOLDER",
@@ -291,8 +294,11 @@ export interface MainSendPayloads {
     [Main.GET_SIMILAR]: { paths: string[] }
     [Main.BUNDLE_MEDIA_FILES]: { openFolder?: boolean; outputPath?: string }
     [Main.MEDIA_FOLDER_COPY]: { paths: string[] }
-    [Main.ADD_TO_MEDIA_BIN]: { files: MediaBinFile[] }
+    [Main.ADD_TO_MEDIA_BIN]: { files: MediaBinFile[]; folder?: string }
     [Main.REMOVE_FROM_MEDIA_BIN]: { paths: string[] }
+    [Main.CREATE_MEDIA_BIN_FOLDER]: { name: string; parent?: string }
+    [Main.RENAME_MEDIA_BIN_FOLDER]: { path: string; name: string }
+    [Main.MOVE_IN_MEDIA_BIN]: { paths: string[]; folder?: string }
     /** all of them without any names */
     [Main.ADD_READY_MADE_VISUALS]: { names?: string[] }
     [Main.FILE_INFO]: string
@@ -426,6 +432,9 @@ export interface MainReturnPayloads {
     [Main.GET_MEDIA_BIN_PATH]: string
     [Main.ADD_TO_MEDIA_BIN]: Promise<MediaBinResult>
     [Main.ADD_READY_MADE_VISUALS]: Promise<ReadyMadeVisuals>
+    [Main.CREATE_MEDIA_BIN_FOLDER]: Promise<string>
+    [Main.RENAME_MEDIA_BIN_FOLDER]: Promise<MediaBinMoves>
+    [Main.MOVE_IN_MEDIA_BIN]: Promise<MediaBinMoves>
     [Main.REMOVE_FROM_MEDIA_BIN]: Promise<{ removed: string[]; failed: string[] }>
     [Main.READ_BIBLES_FOLDER]: { path: string; name: string }[]
     [Main.FILE_INFO]: { path: string; stat: Stats; extension: string; folder: boolean } | null

@@ -34,6 +34,7 @@
         UPDATE_category_overlays: "Updated overlays category",
         UPDATE_category_templates: "Updated theme folder",
         UPDATE_category_templates_key: "Moved theme folder",
+        UPDATE_category_shows_key: "Moved category",
         UPDATE_category_media: "Updated media folder",
         UPDATE_category_audio: "Updated audio folder",
         UPDATE_overlay: "Updated overlay",

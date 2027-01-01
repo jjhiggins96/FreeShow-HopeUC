@@ -8,7 +8,7 @@ import { getReadyMadeType, sortReadyMade } from "./visualsHelper"
 export type MediaItem = { path: string; name: string }
 export type FolderContent = { folders: MediaItem[]; files: MediaItem[] }
 
-type FolderRow = { type: "folder"; id: string; depth: number; path: string; name: string; label?: string; count: number | null; isOpen: boolean }
+type FolderRow = { type: "folder"; id: string; depth: number; path: string; name: string; label?: string; count: number | null; isOpen: boolean; hasFolders: boolean }
 type FileRow = { type: "file"; id: string; depth: number; file: MediaItem }
 type EmptyRow = { type: "empty"; id: string; depth: number }
 export type MediaRow = FolderRow | FileRow | EmptyRow
@@ -16,8 +16,8 @@ export type MediaRow = FolderRow | FileRow | EmptyRow
 /** paths, kept while the app is open */
 export const openFolders = writable<Set<string>>(new Set())
 
-const READY_MADE_FOLDERS = ["backgrounds", "effects"] as const
-const READY_MADE_ID = "ready_made_"
+export const READY_MADE_FOLDERS = ["backgrounds", "effects"] as const
+export const READY_MADE_ID = "ready_made_"
 export const isReadyMadeFolder = (path: string) => path.startsWith(READY_MADE_ID)
 
 // folders that look like one file on a Mac, e.g. the library of Photos
@@ -27,12 +27,12 @@ const byName = (a: MediaItem, b: MediaItem) => a.name.localeCompare(b.name, unde
 const toItem = ({ path, name }: MediaItem): MediaItem => ({ path, name })
 
 /** from the response of READ_FOLDER, which can hold several folders */
-export function getFolderContent(path: string, data: { [path: string]: FileFolder }): FolderContent {
+export function getFolderContent(path: string, data: { [path: string]: FileFolder }, keepEmpty = false): FolderContent {
     const folder = data[path]
     const items = folder?.isFolder ? folder.files.flatMap((a) => data[a] || []).filter((a) => !a.name.startsWith(".")) : []
     return {
         folders: items
-            .filter((a) => a.isFolder && a.files.length && !isPackage(a.name))
+            .filter((a) => a.isFolder && (keepEmpty || a.files.length) && !isPackage(a.name))
             .map(toItem)
             .sort(byName),
         files: items
@@ -52,7 +52,7 @@ export function getRows(contents: { [path: string]: FolderContent }, binPath: st
         const id = `${parent}>${path}`
         const content = contents[path]
         const isOpen = open.has(path)
-        rows.push({ type: "folder", id, depth, path, name, count: content ? content.files.length + content.folders.length : null, isOpen })
+        rows.push({ type: "folder", id, depth, path, name, count: content ? content.files.length + content.folders.length : null, isOpen, hasFolders: !!content?.folders.length })
         if (!isOpen || !content) return
 
         content.folders.forEach((a) => addFolder(a, depth + 1, id))
@@ -66,7 +66,7 @@ export function getRows(contents: { [path: string]: FolderContent }, binPath: st
 
         const path = READY_MADE_ID + type
         const isOpen = open.has(path)
-        rows.push({ type: "folder", id: path, depth: 0, path, name: "", label: `visuals.${path}`, count: paths.length, isOpen })
+        rows.push({ type: "folder", id: path, depth: 0, path, name: "", label: `visuals.${path}`, count: paths.length, isOpen, hasFolders: false })
         if (isOpen)
             addFiles(
                 paths.map((a) => bin.files.find((file) => file.path === a)!),

@@ -210,6 +210,11 @@ export interface MediaBinFile {
     path?: string
     data?: string
 }
+export interface MediaBinMoves {
+    moved: { from: string; to: string }[]
+    /** names */
+    failed: string[]
+}
 export interface MediaBinResult {
     /** paths in the media bin, including files that were already there */
     added: string[]

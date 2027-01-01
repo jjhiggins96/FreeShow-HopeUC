@@ -366,6 +366,13 @@ export async function repairClips(clips = getClips()) {
     return missing.filter((a) => !found[a.id])
 }
 
+/** files that were moved to another folder */
+export function moveClips(getPath: (path: string) => string) {
+    if (!getClips().some((a) => getPath(a.path) !== a.path)) return
+    visuals.update((a) => ({ ...a, clips: getClips(a).map((clip) => ({ ...clip, path: getPath(clip.path) })) }))
+    updateLive()
+}
+
 export function putInCell(cell: Cell, clipIds: string[]) {
     updateColumns((columns) => placeClips(columns, cell, clipIds))
     // it would do nothing otherwise

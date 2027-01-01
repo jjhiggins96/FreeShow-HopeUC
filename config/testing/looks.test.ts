@@ -202,8 +202,7 @@ test("Text is removed when a live slide is clicked again and cleared right away"
 
 test("Backgrounds can be on one screen only", async () => {
     await main.locator(".drawer #shows").click()
-    await main.getByTestId("library_media").click()
-    await main.getByTestId("media_bin_drop_zone").getByText("Media bin", { exact: true }).click()
+    await main.getByTestId("media_bin_drop_zone").getByText("Backgrounds", { exact: true }).click()
 
     const image = path.join(dataFolder, `background${path.extname(IMAGE)}`)
     fs.copyFileSync(IMAGE, image)

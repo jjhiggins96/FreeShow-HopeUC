@@ -2,7 +2,7 @@ import fs from "fs"
 import os from "os"
 import path from "path"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { addReadyMadeVisuals, addToMediaBin, removeFromMediaBin } from "./mediaBin"
+import { addReadyMadeVisuals, addToMediaBin, createMediaBinFolder, moveInMediaBin, removeFromMediaBin, renameMediaBinFolder } from "./mediaBin"
 
 const mocks = vi.hoisted(() => ({ bin: "", trashItem: vi.fn(async () => {}) }))
 
@@ -120,5 +120,60 @@ describe("addReadyMadeVisuals", () => {
         const write = vi.spyOn(fs.promises, "writeFile").mockRejectedValueOnce(Object.assign(new Error(), { code: "ENOSPC" }))
         expect(await addReadyMadeVisuals(["Aurora", "Dust"], path.join(root, "app"))).toEqual({ backgrounds: [], effects: [path.join(mocks.bin, "Dust.mp4")], failed: ["Aurora"], isDiskFull: true })
         write.mockRestore()
+    })
+})
+
+describe("folders in the media bin", () => {
+    const exists = (...names: string[]) => fs.existsSync(path.join(mocks.bin, ...names))
+
+    it("makes folders inside each other, with their own name", async () => {
+        const easter = await createMediaBinFolder("Easter")
+        expect(easter).toBe(path.join(mocks.bin, "Easter"))
+        expect(await createMediaBinFolder("Easter")).toBe(path.join(mocks.bin, "Easter 2"))
+        expect(await createMediaBinFolder("../Good/Friday", easter)).toBe(path.join(easter, "GoodFriday"))
+        // never outside
+        expect(await createMediaBinFolder("New", root)).toBe("")
+    })
+
+    it("adds files to a folder", async () => {
+        const easter = await createMediaBinFolder("Easter")
+        const { added } = await addToMediaBin([createFile("cross.png", "cross")], easter)
+        expect(added).toEqual([path.join(easter, "cross.png")])
+    })
+
+    it("moves files & folders without replacing any", async () => {
+        const easter = await createMediaBinFolder("Easter")
+        fs.writeFileSync(path.join(easter, "cross.png"), "other")
+        fs.writeFileSync(path.join(mocks.bin, "cross.png"), "cross")
+
+        const result = await moveInMediaBin([path.join(mocks.bin, "cross.png")], easter)
+        expect(result.moved).toEqual([{ from: path.join(mocks.bin, "cross.png"), to: path.join(easter, "cross 2.png") }])
+        expect(fs.readFileSync(path.join(easter, "cross.png"), "utf8")).toBe("other")
+
+        const friday = await createMediaBinFolder("Good Friday")
+        await moveInMediaBin([friday], easter)
+        expect(exists("Easter", "Good Friday")).toBe(true)
+        // back to the top
+        await moveInMediaBin([path.join(easter, "cross 2.png")])
+        expect(exists("cross 2.png")).toBe(true)
+    })
+
+    it("doesn't move a folder into itself, or anything from outside", async () => {
+        const easter = await createMediaBinFolder("Easter")
+        const friday = await createMediaBinFolder("Good Friday", easter)
+        const outside = createFile("photo.png", "photo").path
+        expect((await moveInMediaBin([easter], friday)).failed).toEqual(["Easter"])
+        expect((await moveInMediaBin([easter], easter)).failed).toEqual(["Easter"])
+        expect((await moveInMediaBin([outside], easter)).failed).toEqual(["photo.png"])
+        expect((await moveInMediaBin([easter], root)).failed).toEqual(["Easter"])
+        expect(fs.existsSync(outside)).toBe(true)
+        expect(exists("Easter", "Good Friday")).toBe(true)
+    })
+
+    it("renames a folder, also to other capital letters", async () => {
+        const folder = await createMediaBinFolder("New folder")
+        expect((await renameMediaBinFolder(folder, "easter")).moved[0].to).toBe(path.join(mocks.bin, "easter"))
+        expect((await renameMediaBinFolder(path.join(mocks.bin, "easter"), "Easter")).moved[0].to).toBe(path.join(mocks.bin, "Easter"))
+        expect((await renameMediaBinFolder(mocks.bin, "Other")).failed).toEqual(["bin"])
     })
 })

@@ -215,7 +215,7 @@ test("Themes are sorted in folders inside folders", async () => {
     const folder = (name: string) => list.locator(".selectElem").filter({ has: main.getByText(name, { exact: true }) })
     const newInside = async (parent: string, name: string) => {
         await folder(parent).click({ button: "right" })
-        await main.locator(".contextMenu").getByText("New folder inside").click()
+        await main.locator(".contextMenu").getByText("New subfolder").click()
         await list.locator("input").fill(name)
         await main.keyboard.press("Enter")
         await expect(folder(name)).toBeVisible()

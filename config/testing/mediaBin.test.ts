@@ -109,8 +109,7 @@ async function dragFiles(paths: string[], events: string[], selector = "[data-te
 
 test("Files dropped in the media drawer are kept in the media bin", async () => {
     await main.locator(".drawer #shows").click()
-    await main.getByTestId("library_media").click()
-    await zone().getByText("Media bin", { exact: true }).click()
+    await zone().getByText("Backgrounds", { exact: true }).click()
     await expect(zone()).toContainText("Drag images, videos and audio here")
     await screenshot("empty")
 
@@ -120,7 +119,7 @@ test("Files dropped in the media drawer are kept in the media bin", async () => 
     fs.writeFileSync(text, "text")
 
     await dragFiles([image], ["dragover"])
-    await expect(zone()).toContainText("Drop to add to the media bin")
+    await expect(zone()).toContainText("Drop to add to Backgrounds")
     await screenshot("drag")
 
     await dragFiles([image, audio, text], ["dragover", "drop"])
@@ -150,6 +149,7 @@ test("Files dropped in the media drawer are kept in the media bin", async () => 
     await expect(main.getByTestId("slide_preview")).toHaveCount(0)
 
     // the sidebar works too, and files are added from any media tab
+    await main.getByTestId("library_inputs").click()
     await zone().getByText("Online", { exact: true }).click()
     await dragFiles([createImage("offering.webp")], ["dragover", "drop"], "[data-testid=media_bin_drop_zone] .categories")
     await expect(card("offering")).toBeVisible()
@@ -163,6 +163,102 @@ test("Files dropped in the media drawer are kept in the media bin", async () => 
     expect(binFiles()).not.toContain("internal.webp")
 })
 
+const folderRow = (name: string) => main.getByTestId("library_backgrounds").locator(".folder", { hasText: name })
+const libraryFolders = () => main.getByTestId("library_backgrounds").locator(".folder .name").allInnerTexts()
+
+test("Backgrounds can be sorted in folders", async () => {
+    const files = (...names: string[]) => fs.readdirSync(path.join(dataFolder, "Media Bin", ...names)).sort()
+    const typeName = async (name: string) => {
+        await main.locator("input._rename").fill(name)
+        await main.keyboard.press("Enter")
+    }
+
+    // a new folder gets its name right away
+    await folderRow("Backgrounds").click()
+    await main.getByTestId("library_backgrounds").getByText("New folder").click()
+    await typeName("Easter services")
+    await expect(folderRow("Easter services")).toBeVisible()
+    await expect.poll(() => files()).toContain("Easter services")
+
+    // with the button while it's open, or in the menu
+    await folderRow("Easter services").click()
+    await expect(zone()).toContainText("Drag images, videos and audio here")
+    await main.getByTestId("library_backgrounds").getByText("New subfolder").click()
+    await typeName("Good Friday")
+    await expect(folderRow("Good Friday")).toBeVisible()
+    await expect.poll(() => files("Easter services")).toEqual(["Good Friday"])
+
+    // drag files into it, and add files to the one that is open
+    await folderRow("Backgrounds").click()
+    await expect(card("welcome")).toBeVisible()
+    await card("welcome").dragTo(folderRow("Good Friday"))
+    await expect(card("welcome")).toHaveCount(0)
+    await folderRow("Good Friday").click()
+    await expect(card("welcome")).toBeVisible()
+    await dragFiles([createImage("candles.webp")], ["dragover", "drop"])
+    await expect(card("candles")).toBeVisible()
+    expect(files("Easter services", "Good Friday")).toEqual(["candles.webp", "welcome.webp"])
+    // it's still the same file for everything that uses it
+    await delay(900)
+    await card("welcome").locator(".over").click()
+    await expect.poll(() => main.evaluate(() => document.querySelectorAll('[data-testid="media_bin_drop_zone"] .main.active').length)).toBe(1)
+    await delay(1_500)
+    await screenshot("folders")
+
+    // rename in the menu
+    await folderRow("Easter services").click({ button: "right" })
+    await main.locator(".contextMenu").getByText("Rename").click()
+    await typeName("Easter")
+    await expect.poll(libraryFolders).toEqual(["Backgrounds", "Easter", "Good Friday"])
+    await expect(card("welcome")).toBeVisible()
+    expect(files("Easter", "Good Friday")).toEqual(["candles.webp", "welcome.webp"])
+
+    // move a folder, close one, and put the file back
+    await folderRow("Good Friday").dragTo(folderRow("Backgrounds"))
+    await expect.poll(() => files()).toContain("Good Friday")
+    await folderRow("Good Friday").dragTo(folderRow("Easter"))
+    await expect.poll(() => files("Easter")).toEqual(["Good Friday"])
+    await folderRow("Easter").locator(".arrow").click()
+    await expect(folderRow("Good Friday")).toHaveCount(0)
+    await folderRow("Easter").locator(".arrow").click()
+    await folderRow("Good Friday").click()
+    await card("welcome").dragTo(folderRow("Backgrounds"))
+    await expect(card("welcome")).toHaveCount(0)
+    await folderRow("Backgrounds").click()
+    await expect(card("welcome")).toBeVisible()
+    expect(files()).toEqual(["Easter", "offering.webp", "walk-in.wav", "welcome.webp"])
+
+    await app.evaluate(({ shell }) => {
+        shell.trashItem = async (filePath: string) => process.getBuiltinModule("fs").rmSync(filePath, { recursive: true })
+    })
+    await folderRow("Easter").click({ button: "right" })
+    await main.locator(".contextMenu").getByText("Delete").click()
+    await main.locator(".popup").getByText("Yes", { exact: true }).click()
+    await expect.poll(libraryFolders).toEqual(["Backgrounds"])
+})
+
+test("Show categories can be inside each other", async () => {
+    const list = main.getByTestId("library_shows")
+    const row = (name: string) => list.locator(".selectElem", { hasText: name })
+    await row("Songs").click()
+    await list.getByText("New subfolder").click()
+    await main.locator("input._rename").fill("Carols")
+    await main.keyboard.press("Enter")
+    await expect(row("Carols")).toBeVisible()
+    await screenshot("categories")
+
+    const indent = (name: string) => row(name).evaluate((a) => a.querySelector("svg")!.getBoundingClientRect().left)
+    expect(await indent("Carols")).toBeGreaterThan(await indent("Songs"))
+    // to another one, and to the top
+    await row("Carols").dragTo(row("All").first())
+    await expect.poll(async () => (await indent("Carols")) - (await indent("Songs"))).toBe(0)
+    await row("Carols").dragTo(row("Presentations"))
+    await expect.poll(async () => (await indent("Carols")) - (await indent("Songs"))).toBeGreaterThan(0)
+    await list.getByRole("button", { name: "Show or hide the folders inside", exact: true }).click()
+    await expect(row("Carols")).toHaveCount(0)
+    await main.getByTestId("library_backgrounds").getByText("Backgrounds", { exact: true }).click()
+})
+
 test("Remove files, and add files in service mode", async () => {
     await app.evaluate(({ shell }) => {
         // no trash in the test environment
@@ -170,7 +266,7 @@ test("Remove files, and add files in service mode", async () => {
     })
 
     await card("offering").click({ button: "right" })
-    await main.locator(".contextMenu").getByText("Remove from media bin").click()
+    await main.locator(".contextMenu").getByText("Remove from Backgrounds").click()
     await main.locator(".popup").getByText("Yes", { exact: true }).click()
     await expect(card("offering")).toHaveCount(0)
     expect(binFiles()).toEqual(["walk-in.wav", "welcome.webp"])

@@ -16,6 +16,9 @@ import { setDrawerTabData } from "../../helpers/historyHelpers"
 
 export const MEDIA_BIN_ID = "media_bin"
 
+/** the folder that is open in the Library: a path, a group of ready-made clips (isReadyMadeFolder), or empty for the files in none */
+export const binFolder = writable("")
+
 /** changes when files are added or removed */
 export const mediaBinUpdated = writable(0)
 
@@ -58,9 +61,9 @@ export function canEditMediaBin() {
     return getAccess("media").global !== "read"
 }
 
-export async function dropFilesInMediaBin(files: File[], showFiles = true) {
+export async function dropFilesInMediaBin(files: File[], showFiles = true, folder = "") {
     if (!files.length || !canEditMediaBin()) return []
-    return await addToMediaBin(await Promise.all(files.map(convertFile)), showFiles)
+    return await addToMediaBin(await Promise.all(files.map(convertFile)), showFiles, folder)
 }
 
 async function convertFile(file: File): Promise<MediaBinFile> {
@@ -82,12 +85,12 @@ async function convertFile(file: File): Promise<MediaBinFile> {
 }
 
 /** returns the paths of the copies */
-export async function addToMediaBin(files: MediaBinFile[], showFiles = true): Promise<string[]> {
+export async function addToMediaBin(files: MediaBinFile[], showFiles = true, folder = ""): Promise<string[]> {
     if (!files.length || !canEditMediaBin()) return []
 
     // only noticeable with large files
     const copyingTimeout = setTimeout(() => newToast("media.bin_adding"), 800)
-    const result = await requestMain(Main.ADD_TO_MEDIA_BIN, { files }, undefined, COPY_TIMEOUT)
+    const result = await requestMain(Main.ADD_TO_MEDIA_BIN, { files, folder }, undefined, COPY_TIMEOUT)
     clearTimeout(copyingTimeout)
 
     if (!result) {
@@ -107,6 +110,7 @@ export async function addToMediaBin(files: MediaBinFile[], showFiles = true): Pr
 
     // show the new files
     if (showFiles && LIBRARY_TABS.includes(get(activeDrawerTab))) {
+        binFolder.set(folder)
         setDrawerTabData("media", MEDIA_BIN_ID)
         activeDrawerTab.set("media")
     }

@@ -5,31 +5,28 @@
     import { drawerTabsData, media, mediaFolders, providerConnections, special } from "../../../stores"
     import { keysToID } from "../../helpers/array"
     import { countFolderMediaItems } from "../../helpers/media"
-    import { MEDIA_BIN_ID, mediaBinUpdated } from "../media/mediaBin"
+    import { mediaBinUpdated } from "../media/mediaBin"
     import NavigationSections from "./NavigationSections.svelte"
+
+    /** "media" has the files, and "inputs" everything live & online */
+    export let group: "media" | "inputs"
 
     $: activeSubTab = $drawerTabsData.media?.activeSubTab || ""
 
     $: allFolders = keysToID($mediaFolders)
-    $: binPath = $mediaFolders[MEDIA_BIN_ID]?.path || ""
     $: favoritesListLength = Object.values($media).filter((a) => !a.audio && a.favourite).length
 
     let allCount = 0
-    let folderLengths: { [key: string]: number } = {}
-    $: if (allFolders.length || $mediaBinUpdated) getCounts()
+    $: if (group === "media" && (allFolders.length || $mediaBinUpdated)) getCounts()
     async function getCounts() {
         const folderPaths = allFolders.map((a) => a.path || "")
         const data = keysToID((await requestMain(Main.READ_FOLDER, { path: folderPaths })) || {})
-        const newFolderLengths: { [key: string]: number } = {}
         allCount = 0
 
         folderPaths.forEach((folderPath) => {
             const count = countFolderMediaItems(folderPath, data)
-            newFolderLengths[folderPath] = count.folder + count.video + count.image + (folderPath === binPath ? count.audio : 0)
             allCount += count.video + count.image
         })
-
-        folderLengths = newFolderLengths
     }
 
     // Content providers with libraries, and are currently connected
@@ -51,17 +48,22 @@
 
     $: curriculumProviders = contentProviders.filter((a) => (a.providerId !== "churchApps" || $special.churchAppsCloudOnly !== true) && a.providerId !== "canva")
 
-    let sections: any[] = []
-    $: sections = [
+    let fileSections: any[] = []
+    let inputSections: any[] = []
+    $: fileSections = [
         [
-            { id: MEDIA_BIN_ID, label: "media.bin", icon: "media", count: folderLengths[binPath] },
-            { id: "all", label: "category.all", icon: "all", count: allCount },
+            { id: "all", label: "media.all_images_videos", icon: "all", count: allCount },
             { id: "favourites", label: "category.favourites", icon: "star", count: favoritesListLength, hidden: !favoritesListLength && activeSubTab !== "favourites" }
+        ]
+    ]
+    $: inputSections = [
+        [
+            { id: "inputs", label: "media.cameras_screens", icon: "input" },
+            { id: "online", label: "media.online", icon: "web" }
         ],
-        ...(curriculumProviders.length ? [[{ id: "TITLE", label: "Curriculum" }, ...curriculumProviders.map((a) => ({ id: a.providerId, label: a.displayName, icon: "web" }))]] : []),
-        [{ id: "inputs", label: "emitters.inputs", icon: "input" }, "SEPARATOR", { id: "online", label: "media.online", icon: "web" }].filter(Boolean)
+        ...(curriculumProviders.length ? [[{ id: "TITLE", label: "Curriculum" }, ...curriculumProviders.map((a) => ({ id: a.providerId, label: a.displayName, icon: "web" }))]] : [])
     ]
 </script>
 
 <!-- linked folders are no longer listed (files are dropped in the media bin instead), but their files are still in "All" -->
-<NavigationSections {sections} active={activeSubTab} />
+<NavigationSections sections={group === "media" ? fileSections : inputSections} active={activeSubTab} autoSelect={false} />

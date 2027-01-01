@@ -25,7 +25,7 @@ import { ContentProviderRegistry } from "../contentProviders/ContentProviderRegi
 import { deleteBackup, getBackups, restoreFiles } from "../data/backup"
 import { getLocalIPs } from "../data/bonjour"
 import { checkIfMediaDownloaded, downloadLessonsMedia, downloadMedia } from "../data/downloadMedia"
-import { addReadyMadeVisuals, addToMediaBin, getMediaBinPath, removeFromMediaBin } from "../data/mediaBin"
+import { addReadyMadeVisuals, addToMediaBin, createMediaBinFolder, getMediaBinPath, moveInMediaBin, removeFromMediaBin, renameMediaBinFolder } from "../data/mediaBin"
 import { save } from "../data/save"
 import { _store, appDataPath, config, createStores, getStore, getStoreValue, setStoreValue } from "../data/store"
 import { captureSlide, doesMediaExist, getThumbnail, getThumbnailFolderPath, pdfToImage, saveImage } from "../data/thumbnails"
@@ -197,9 +197,12 @@ export const mainResponses: MainResponses = {
     [Main.GET_SIMILAR]: (data) => getSimularPaths(data),
     [Main.BUNDLE_MEDIA_FILES]: (data) => bundleMediaFiles(data),
     [Main.GET_MEDIA_BIN_PATH]: () => getMediaBinPath(),
-    [Main.ADD_TO_MEDIA_BIN]: (data) => addToMediaBin(data.files),
+    [Main.ADD_TO_MEDIA_BIN]: (data) => addToMediaBin(data.files, data.folder),
     [Main.ADD_READY_MADE_VISUALS]: (data) => addReadyMadeVisuals(data?.names),
     [Main.REMOVE_FROM_MEDIA_BIN]: (data) => removeFromMediaBin(data.paths),
+    [Main.CREATE_MEDIA_BIN_FOLDER]: (data) => createMediaBinFolder(data.name, data.parent),
+    [Main.RENAME_MEDIA_BIN_FOLDER]: (data) => renameMediaBinFolder(data.path, data.name),
+    [Main.MOVE_IN_MEDIA_BIN]: (data) => moveInMediaBin(data.paths, data.folder),
     [Main.MEDIA_FOLDER_COPY]: (data) => addToMediaFolder(data.paths),
     [Main.READ_BIBLES_FOLDER]: () => readBiblesFolder(),
     [Main.FILE_INFO]: (data) => getFileInfo(data),
