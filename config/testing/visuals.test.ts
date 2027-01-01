@@ -864,99 +864,111 @@ test("The words can go through the visuals, chosen in Settings", async () => {
         await settingsWindow.locator(".close, .popup-close, .window-close").first().click()
         await expect(settingsWindow).toHaveCount(0)
     }
-    const lyrics = main.getByTestId("layer_5")
-    const words = outputWindow.getByTestId("visuals_lyrics")
-    const style = (key: "opacity" | "mixBlendMode" | "display") => words.evaluate((a, key) => getComputedStyle(a)[key], key)
-    /** the number of layers that are drawn after the words */
-    const over = () => words.evaluate((a) => [...document.querySelectorAll("[data-testid^=visuals_layer_]")].filter((b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING).length)
+    const words = outputWindow.getByTestId("visuals_words")
+    const style = (key: "opacity" | "mixBlendMode" | "display" | "transform") => words.evaluate((a, key) => getComputedStyle(a)[key], key)
+    /** the numbers of the layers that are drawn after the words */
+    const over = () => words.evaluate((a) => [...document.querySelectorAll<HTMLElement>("[data-testid^=visuals_layer_]")].filter((b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING).map((b) => b.dataset.testid!.split("_").pop()))
     const picture = async (name: string) => {
         if (SCREENSHOTS) await outputWindow.screenshot({ path: `${SCREENSHOTS}/${name}.png` })
     }
+    const input = main.getByTestId("inputs").locator(".clip", { hasText: "Slides" })
 
-    // visuals behind the slides
+    // VISUALS BEHIND THE SLIDES
     await tab("Visuals")
-    await expect(lyrics).toHaveCount(0)
     await mood("Worship").click()
     await expectShown(["Blue flow"])
     expect(await style("display")).toBe("contents")
-    expect(await over()).toBe(0)
-
-    // the slides can be added and removed as a layer in the grid
-    await main.getByText("Edit grid").click()
-    await delay(300)
-    await screenshot("flow-add-slides")
-    await main.getByText("Add slides", { exact: true }).click()
-    await expect(lyrics).toContainText("Slides")
-    await expect(main.getByText("Add slides", { exact: true })).toHaveCount(0)
-    await expect.poll(() => style("display")).toBe("block")
-    await main
-        .getByTestId("grid_editor")
-        .locator("button", { has: main.locator("svg") })
-        .last()
-        .click()
-    await expect(lyrics).toHaveCount(0)
-    await expect.poll(() => style("display")).toBe("contents")
-    await main.getByText("Done", { exact: true }).click()
-
-    // the same as in Settings
+    expect(await over()).toEqual([])
     await choose("Lyrics through the visuals")
-    await expect(lyrics).toContainText("Slides")
-    await expect(lyrics.locator(".cell")).toHaveCount(0)
-    await expect.poll(() => style("display")).toBe("block")
-    await expect(words).toContainText("slide text")
-    await expectShown(["Blue flow"])
-    expect(await over()).toBe(0)
+    await choose("Visuals behind the slides")
 
-    // under a clip, so that is only seen in the words
+    // AN INPUT, in another place in each column
+    const column = await grid().locator("[data-column]").count()
     await main.getByText("Edit grid", { exact: true }).click()
-    await lyrics.locator(".name").click()
-    for (let i = 0; i < 4; i++) await main.getByTestId("grid_editor").locator("[data-title='Move down']").click()
+    for (let i = 0; i < 2; i++) await grid().getByLabel("Add column").click()
     await main.getByText("Done", { exact: true }).click()
-    await expect(layer(1)).toContainText("Slides")
-    await expect.poll(over).toBe(4)
-    await layer(2).locator("select").selectOption({ label: "Multiply" })
-    await delay(2_500)
-    await expectShown(["Blue flow"])
-    // black around the words
-    const [, , blue] = await getColor()
-    expect(blue).toBeGreaterThan(0.5)
-    expect(blue).toBeLessThan(60)
+    const [under, top] = [column + 1, column + 2]
+    const play = (index: number) =>
+        grid()
+            .locator("[data-column]")
+            .nth(index - 1)
+            .click()
+
+    await fill(1, under, "Blue flow")
+    await drag(input.locator(".play"), cell(2, under))
+    await expect(cell(2, under)).toContainText("Slides")
+    await fill(3, under, "Ember")
+    await fill(1, top, "Blue flow")
+    await cell(4, top).locator(".label").click()
+    await input.locator(".play").click()
+    await expect(cell(4, top)).toContainText("Slides")
+
+    await play(under)
+    await expectShown(["Ember"], 3)
+    await expect(cell(2, under)).toHaveClass(/live/)
+    await expect.poll(over).toEqual(["3", "4"])
+    await expect(words).toContainText("slide text")
+    await delay(500)
     await screenshot("flow-grid")
+    await picture("output-flow-under")
+
+    // a clip that is in both columns keeps playing while the words move
+    await outputWindow.evaluate(() => ((document.querySelector("[data-testid=visuals_layer_1] video") as any).isSame = true))
+    await play(top)
+    await expectShown([], 3)
+    await expect.poll(over).toEqual([])
+    expect(await outputWindow.evaluate(() => (document.querySelector("[data-testid=visuals_layer_1] video") as any).isSame)).toBe(true)
+    expect(await isPlaying()).toBe(true)
+
+    // the video is only seen in the words
+    await play(under)
+    await cell(1, under).locator(".label").click()
+    await layer(1).getByLabel("Clear layer").click()
+    await expectShown([])
+    await layer(3).locator("select").selectOption({ label: "Multiply" })
+    await delay(2_500)
+    const [red] = await getColor()
+    expect(red).toBeGreaterThan(0.3)
+    expect(red).toBeLessThan(60)
     await picture("output-flow-words")
 
-    // the same fader & blend modes as the clips, but never unreadable without visuals
-    await layer(1).locator("select").selectOption({ label: "Multiply" })
-    await expect.poll(() => style("mixBlendMode")).toBe("multiply")
-    await layer(1).locator(".fader input").fill("0.5")
+    // the same fader, blend modes & look as a clip
+    await layer(2).locator(".fader input").fill("0.5")
     await expect.poll(() => style("opacity")).toBe("0.5")
-    await layer(2).getByLabel("Only show this layer").click()
-    await expect.poll(() => style("opacity")).toBe("0")
-    await fadeOutAll()
-    await expect.poll(() => style("mixBlendMode")).toBe("normal")
-    await expect.poll(() => style("opacity")).toBe("0.5")
-    await layer(2).getByLabel("Only show this layer").click()
-    await layer(1).locator("select").selectOption({ label: "Normal" })
-    await layer(1).locator(".fader input").fill("1")
+    await layer(2).locator("select").selectOption({ label: "Difference" })
+    await expect.poll(() => style("mixBlendMode")).toBe("difference")
+    await cell(2, under).locator(".label").click()
+    await expect(settings().getByLabel("Speed")).toHaveCount(0)
+    await settings().getByLabel("Scale").fill("1.5")
+    await expect.poll(() => style("transform")).toContain("1.5")
+    await delay(300)
+    await screenshot("flow-look")
+    await settings().getByText("Reset").click()
+    await layer(2).locator("select").selectOption({ label: "Screen" })
+    await layer(2).locator(".fader input").fill("1")
 
-    // the black buttons include the words
-    await mood("Worship").click()
-    await expectShown(["Blue flow"])
+    // black, together with the words
     await main.getByRole("tab", { name: "Faders" }).click()
-    await expect(main.getByTestId("channel_1")).toContainText("Slides")
-    await screenshot("flow-faders")
-    await main.getByTestId("visuals_faders").locator("button", { hasText: "Blackout" }).click()
-    await expect.poll(getBrightness).toBeLessThan(0.5)
-    await main.getByTestId("visuals_faders").locator("button", { hasText: "Blackout" }).click()
-    await expect.poll(getBrightness).toBeGreaterThan(0.5)
+    const blackout = main.getByTestId("visuals_faders").locator("button", { hasText: "Blackout" })
+    await blackout.click()
+    await expect.poll(getBrightness).toBeLessThan(0.3)
+    await blackout.click()
+    await expect.poll(getBrightness).toBeGreaterThan(0.3)
     await main.getByRole("tab", { name: "Clips" }).click()
 
-    // and back
+    // without visuals they are shown as always
+    await fadeOutAll()
+    await expect.poll(() => style("display")).toBe("contents")
+    await expect(words).toContainText("slide text")
+
+    // AND BACK: the input does nothing
+    await play(under)
+    await expect.poll(over).toEqual(["3", "4"])
     await choose("Visuals behind the slides")
     await expect.poll(() => style("display")).toBe("contents")
-    await expect.poll(over).toBe(0)
-    await expect(layer(1)).not.toContainText("Slides")
-    await expectShown(["Blue flow"])
-    await layer(1).locator("select").selectOption({ label: "Normal" })
+    await expect.poll(over).toEqual([])
+    await expect(cell(2, under)).not.toHaveClass(/live/)
+    await layer(3).locator("select").selectOption({ label: "Screen" })
     await fadeOutAll()
     await tab("Show")
 })

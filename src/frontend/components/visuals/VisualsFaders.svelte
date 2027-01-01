@@ -4,8 +4,8 @@
     import Icon from "../helpers/Icon.svelte"
     import T from "../helpers/T.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
-    import { changeColumn, changeLayer, clearLayer, clearVisuals, getGrid, getLiveLayers, getLiveVisuals, getMaster, master, moveFader, playColumn, toggleBlack } from "./visuals"
-    import { getColumnClip, getColumnName, getFlow, getLayerName } from "./visualsGrid"
+    import { changeColumn, changeLayer, clearLayer, clearVisuals, getFlow, getGrid, getLiveLayers, getLiveVisuals, getMaster, master, moveFader, playColumn, toggleBlack } from "./visuals"
+    import { getColumnClip, getColumnName, getLayerName } from "./visualsGrid"
 
     // Laid out like a small fader controller: a channel for each layer, and the columns as buttons below
 
@@ -36,7 +36,7 @@
     <div class="channels">
         {#each grid.layers as layer, i (layer.id)}
             {@const clip = getLiveClip(layer.id, liveLayers)}
-            {@const name = getLayerName(layer, grid.layers, translate("layer", $dictionary))}
+            {@const name = getLayerName(layer, i, translate("layer", $dictionary))}
             {@const value = layer.opacity ?? 1}
             <div class="channel" data-testid="channel_{i + 1}">
                 <p data-title={name}>{name}</p>

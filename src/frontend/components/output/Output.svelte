@@ -8,7 +8,7 @@
     import type { OutData } from "../../../types/Output"
     import type { Styles } from "../../../types/Settings"
     import type { AnimationData, Item, LayoutRef, OutBackground, OutScene, OutSlide, Slide, SlideData, Template, Overlays as TOverlays, Transition } from "../../../types/Show"
-    import { allOutputs, categories, colorbars, currentWindow, drawSettings, drawTool, effects, media, outputs, overlays, showsCache, special, styles, templates, transitionData, visualsLyrics } from "../../stores"
+    import { allOutputs, categories, colorbars, currentWindow, drawSettings, drawTool, effects, media, outputs, overlays, showsCache, special, styles, templates, transitionData } from "../../stores"
     import { wait } from "../../utils/common"
     import { custom } from "../../utils/transitions"
     import Draw from "../draw/Draw.svelte"
@@ -371,12 +371,8 @@
 
     // VISUALS
     // a screen without them shows the words as always
-    $: lyricsLayer = layers.includes("background") ? $visualsLyrics : null
-    $: hideVisuals = sceneHideLayers || slide?.type === "pdf" || slide?.type === "ppt"
+    $: hideVisuals = !layers.includes("background") || sceneHideLayers || slide?.type === "pdf" || slide?.type === "ppt"
     $: outVisuals = hideVisuals ? null : out.visuals || null
-    // some blend modes can't be seen on black, so the words are only mixed while something is playing
-    $: isMixing = !!outVisuals && !outVisuals.covered
-    $: lyricsStyle = lyricsLayer ? `position: absolute;inset: 0;transition: opacity 200ms linear;mix-blend-mode: ${isMixing ? lyricsLayer.blend : "normal"};opacity: ${isMixing && lyricsLayer.isMuted ? 0 : lyricsLayer.opacity};` : "display: contents;"
 
     // CLEARING
     $: if (slide !== undefined || currentStyle || layers || sceneHideLayers !== undefined) updateSlide()
@@ -458,65 +454,58 @@
         <Background data={backgroundData} {outputId} transition={transitions.media} {currentStyle} {slideFilter} {ratio} animationStyle={animationData.style?.background || ""} {mirror} />
     {/if}
 
-    <!-- looping visuals, covers the background unless that was started later -->
-    {#if layers.includes("background")}
-        <VisualsStack data={outVisuals} part={lyricsLayer ? "under" : "all"} above={lyricsLayer?.above} />
-    {/if}
+    <!-- looping visuals, covers the background unless that was started later. The words can be between the layers. -->
+    <VisualsStack data={outVisuals} let:wordsStyle>
+        <!-- colorbars for testing -->
+        {#if $colorbars[outputId]}
+            <Image path="./assets/{$colorbars[outputId]}" mediaStyle={{ rendering: "pixelated", fit: "fill" }} />
+        {/if}
 
-    <!-- colorbars for testing -->
-    {#if $colorbars[outputId]}
-        <Image path="./assets/{$colorbars[outputId]}" mediaStyle={{ rendering: "pixelated", fit: "fill" }} />
-    {/if}
+        <!-- effects -->
+        {#if effectsUnderSlide && !layers.includes("!effects")}
+            <EffectOutput ids={effectsUnderSlide} transition={transitions.overlay} {mirror} />
+        {/if}
 
-    <!-- effects -->
-    {#if effectsUnderSlide && !layers.includes("!effects")}
-        <EffectOutput ids={effectsUnderSlide} transition={transitions.overlay} {mirror} />
-    {/if}
+        <!-- "underlays" -->
+        {#if overlaysActive}
+            <!-- && outUnderlays?.length -->
+            <Overlays {outputId} overlays={clonedOverlays} activeOverlays={outUnderlays} transition={transitions.overlay} {mirror} {preview} styleIdOverride={styleIdOverride || sceneStyleId} />
+        {/if}
 
-    <!-- "underlays" -->
-    {#if overlaysActive}
-        <!-- && outUnderlays?.length -->
-        <Overlays {outputId} overlays={clonedOverlays} activeOverlays={outUnderlays} transition={transitions.overlay} {mirror} {preview} styleIdOverride={styleIdOverride || sceneStyleId} />
-    {/if}
-
-    <!-- the words of a song -->
-    <div style={lyricsStyle} data-testid="visuals_scrolling_lyrics">
-        <ScrollingLyrics view={lyrics?.view || null} duration={mirror && !preview ? 0 : (lyricsTransition?.duration ?? 500)} />
-    </div>
-
-    <!-- slide -->
-    {#if actualSlide?.type === "pdf" && layers.includes("background")}
-        <span style="zoom: {1 / ratio};">
-            <PdfOutput slide={actualSlide} {currentStyle} transition={slideMediaTransition} />
-        </span>
-    {:else if actualSlide?.type === "ppt" && layers.includes("slide")}
-        <span style="zoom: {1 / ratio};">
-            {#if actualSlide?.screen?.id}
-                <Window id={actualSlide?.screen?.id} class="media" style="width: 100%;height: 100%;" />
-            {/if}
-        </span>
-    {:else}
-        <div style={lyricsStyle} data-testid="visuals_lyrics">
-            {#each actualSlide && actualSlide.type !== "pdf" ? [{ id: slideInstance, outSlide: actualSlide }] : [] as { id, outSlide } (id)}
-                <SlideContent {outputId} {outSlide} isClearing={isSlideClearing || isSlideSwitching} slideData={actualSlideData} currentSlide={lyricsSlide || actualCurrentSlide} {currentStyle} {animationData} currentLineId={actualCurrentLineId} {lines} {ratio} {mirror} {preview} transition={actualTextTransition} transitionEnabled={!mirror || preview} styleIdOverride={styleIdOverride || sceneStyleId} refreshCounter={slideRemountCounter} />
-
-                <!-- metadata -->
-                <!-- {#if !layers.includes("!metadata")} -->
-                <Overlay overlay={{ items: currentMetadataItems }} isClearing={isMetadataClearing || isSlideClearing || isSlideSwitching} {outputId} transition={actualTextTransition} styleIdOverride={styleIdOverride || sceneStyleId} />
-                <!-- {/if} -->
-            {/each}
-
-            <!-- it goes black together with the words -->
-            {#if lyricsLayer && actualSlide?.attributionString}
-                <p class="attributionString">{actualSlide.attributionString.slice(0, 135)}</p>
-            {/if}
+        <!-- the words of a song -->
+        <div style={wordsStyle ? "position: absolute;inset: 0;" + wordsStyle : "display: contents;"}>
+            <ScrollingLyrics view={lyrics?.view || null} duration={mirror && !preview ? 0 : (lyricsTransition?.duration ?? 500)} />
         </div>
-    {/if}
 
-    <!-- visuals over the words -->
-    {#if lyricsLayer}
-        <VisualsStack data={outVisuals} part="over" above={lyricsLayer.above} />
-    {/if}
+        <!-- slide -->
+        {#if actualSlide?.type === "pdf" && layers.includes("background")}
+            <span style="zoom: {1 / ratio};">
+                <PdfOutput slide={actualSlide} {currentStyle} transition={slideMediaTransition} />
+            </span>
+        {:else if actualSlide?.type === "ppt" && layers.includes("slide")}
+            <span style="zoom: {1 / ratio};">
+                {#if actualSlide?.screen?.id}
+                    <Window id={actualSlide?.screen?.id} class="media" style="width: 100%;height: 100%;" />
+                {/if}
+            </span>
+        {:else}
+            <div style={wordsStyle ? "position: absolute;inset: 0;" + wordsStyle : "display: contents;"} data-testid="visuals_words">
+                {#each actualSlide && actualSlide.type !== "pdf" ? [{ id: slideInstance, outSlide: actualSlide }] : [] as { id, outSlide } (id)}
+                    <SlideContent {outputId} {outSlide} isClearing={isSlideClearing || isSlideSwitching} slideData={actualSlideData} currentSlide={lyricsSlide || actualCurrentSlide} {currentStyle} {animationData} currentLineId={actualCurrentLineId} {lines} {ratio} {mirror} {preview} transition={actualTextTransition} transitionEnabled={!mirror || preview} styleIdOverride={styleIdOverride || sceneStyleId} refreshCounter={slideRemountCounter} />
+
+                    <!-- metadata -->
+                    <!-- {#if !layers.includes("!metadata")} -->
+                    <Overlay overlay={{ items: currentMetadataItems }} isClearing={isMetadataClearing || isSlideClearing || isSlideSwitching} {outputId} transition={actualTextTransition} styleIdOverride={styleIdOverride || sceneStyleId} />
+                    <!-- {/if} -->
+                {/each}
+
+                <!-- it goes black together with the words -->
+                {#if outVisuals?.withWords && actualSlide?.attributionString}
+                    <p class="attributionString">{actualSlide.attributionString.slice(0, 135)}</p>
+                {/if}
+            </div>
+        {/if}
+    </VisualsStack>
 
     <!-- effects -->
     {#if effectsOverSlide && !layers.includes("!effects")}
@@ -530,7 +519,7 @@
     {/if}
 
     <!-- !layers.includes("!metadata") -->
-    {#if actualSlide?.attributionString && layers.includes("slide") && !lyricsLayer}
+    {#if actualSlide?.attributionString && layers.includes("slide") && !outVisuals?.withWords}
         {#if mirror}
             <p class="attributionString">{actualSlide.attributionString.slice(0, 135)}</p>
         {:else}

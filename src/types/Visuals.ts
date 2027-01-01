@@ -1,8 +1,11 @@
+/** "slides" is an input instead of a file: the words that are live */
+export type VisualType = "video" | "image" | "slides"
+
 export interface VisualClip {
     id: string
     name: string
     path: string
-    type: "video" | "image"
+    type: VisualType
     /** on a black background, and shown on top of the other clips */
     isEffect?: boolean
 }
@@ -62,7 +65,7 @@ export interface VisualMood {
     layers?: string[]
 }
 
-/** the order of the signal: visuals go behind the slides, or the words go through the visuals (as a layer) */
+/** the order of the signal: the visuals are behind the slides, or the words go through the visuals */
 export type VisualsFlow = "background" | "lyrics"
 
 export interface Visuals {
@@ -91,7 +94,7 @@ export interface ReadyMadeVisuals {
 
 export interface OutVisualsClip extends VisualCell {
     path: string
-    type: "video" | "image"
+    type: VisualType
     /** the column it was started from */
     columnId: string
     /** keeps the same loop in step on every screen */
@@ -106,17 +109,6 @@ export interface OutVisualsLayer {
     clip: OutVisualsClip | null
 }
 
-/** the words as a layer of the visuals, the same on all screens */
-export interface OutVisualsLyrics {
-    blend: VisualBlend
-    /** 0 when they are hidden */
-    opacity: number
-    /** hidden because another layer is shown alone */
-    isMuted: boolean
-    /** ids of the layers on top of them */
-    above: string[]
-}
-
 /** "fade" goes slowly to black, and "cut" right away */
 export type VisualsBlack = "" | "fade" | "cut"
 
@@ -128,6 +120,8 @@ export interface OutVisuals {
     layers: OutVisualsLayer[]
     /** milliseconds */
     fade: number
+    /** the words go through the visuals: where the slides are in the layers (or on top), and black together with them */
+    withWords?: boolean
     /** a slide or media background was started after this, and is shown instead */
     covered?: boolean
     /** the brightness of all layers together, 0 to 1 */

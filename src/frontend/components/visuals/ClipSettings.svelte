@@ -7,7 +7,7 @@
     import VisualsStack from "../output/layers/VisualsStack.svelte"
     import { changeCell, getGrid, selectedCell, updateColumns } from "./visuals"
     import { getCell, getOutLayers, setCell, type Cell } from "./visualsGrid"
-    import { CLIP_RANGES, TINTS, type ClipRange } from "./visualsHelper"
+    import { CLIP_RANGES, isSlides, TINTS, type ClipRange } from "./visualsHelper"
 
     // The look of the selected clip. It changes right away if it's live.
 
@@ -15,7 +15,7 @@
     $: cell = $selectedCell ? getCell(grid.columns, $selectedCell) : null
     $: clip = grid.clips.find((a) => a.id === cell?.clipId)
 
-    const ranges = Object.keys(CLIP_RANGES) as ClipRange[]
+    $: ranges = (Object.keys(CLIP_RANGES) as ClipRange[]).filter((a) => a !== "speed" || !isSlides(clip))
     const translate = (id: string, _updater: any) => translateText(`visuals.${id}`)
 
     function formatValue(key: ClipRange, value: number) {
@@ -67,7 +67,11 @@
 </script>
 
 <div class="panel" data-testid="clip_settings">
-    <div class="preview" data-testid="clip_preview"><VisualsStack data={preview} /></div>
+    <div class="preview" data-testid="clip_preview">
+        <VisualsStack data={preview}
+            >{#if isSlides(clip)}<p class="sample">Abc</p>{/if}</VisualsStack
+        >
+    </div>
 
     {#if cell && clip}
         <div class="settings">
@@ -99,6 +103,16 @@
 </div>
 
 <style>
+    .sample {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 3em;
+        font-weight: bold;
+        color: white;
+    }
     .panel {
         display: flex;
         gap: 12px;

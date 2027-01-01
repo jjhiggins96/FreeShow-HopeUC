@@ -4,8 +4,7 @@
     import { outLocked, visuals } from "../../stores"
     import Icon from "../helpers/Icon.svelte"
     import T from "../helpers/T.svelte"
-    import { changeFlow } from "../visuals/visuals"
-    import { getFlow } from "../visuals/visualsGrid"
+    import { changeFlow, getFlow } from "../visuals/visuals"
 
     const flows = [
         { id: "background", steps: ["menu.visuals", "visuals.flow_slides", "visuals.flow_screens"] },

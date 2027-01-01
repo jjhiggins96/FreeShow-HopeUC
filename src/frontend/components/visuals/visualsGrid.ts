@@ -1,6 +1,6 @@
 import { uid } from "uid"
-import type { OutVisualsClip, OutVisualsLayer, OutVisualsLyrics, VisualBlend, VisualCell, VisualClip, VisualClipSettings, VisualLayer, VisualLayerSettings, VisualMood, Visuals, VisualsFlow } from "../../../types/Visuals"
-import { BLENDS, CLIP_RANGES, getDefaultMoods, isReadyMade, TINTS } from "./visualsHelper"
+import type { OutVisualsClip, OutVisualsLayer, VisualBlend, VisualCell, VisualClip, VisualClipSettings, VisualLayer, VisualLayerSettings, VisualMood, Visuals } from "../../../types/Visuals"
+import { BLENDS, CLIP_RANGES, getDefaultMoods, isReadyMade, isSlides, TINTS } from "./visualsHelper"
 
 // The grid of the visuals: layers (rows) & columns, with a clip in some of the cells.
 // No store imports, so this can be unit tested & used by the iPad page.
@@ -11,37 +11,7 @@ const DEFAULT_COLUMNS = 10
 export const newLayer = (id: string, index: number): VisualLayer => ({ id, name: "", blend: index ? "screen" : "normal" })
 export const newColumn = (id = uid()): VisualMood => ({ id, name: "", color: "" })
 
-/** the layer with the words, when they go through the visuals. It has no clips. */
-export const LYRICS_LAYER = "lyrics"
-export const isLyrics = (layer: { id: string }) => layer.id === LYRICS_LAYER
-export const getClipLayers = <T extends { id: string }>(layers: T[]) => layers.filter((a) => !isLyrics(a))
-
-export const getFlow = (data: Visuals): VisualsFlow => data.flow || "background"
-const getAllLayers = (data: Visuals): VisualLayer[] => data.layers || Array.from({ length: DEFAULT_LAYERS }, (_, i) => newLayer(`layer${i + 1}`, i))
-export const getLayers = (data: Visuals): VisualLayer[] => (getFlow(data) === "lyrics" ? getAllLayers(data) : getClipLayers(getAllLayers(data)))
-
-/** what is saved: the words keep their place while they aren't used */
-export function setLayers(data: Visuals, layers: VisualLayer[]): VisualLayer[] {
-    const index = getFlow(data) === "lyrics" ? -1 : (data.layers || []).findIndex(isLyrics)
-    return index < 0 ? layers : [...layers.slice(0, index), data.layers![index], ...layers.slice(index)]
-}
-
-/** the words start on top of all the layers, so nothing looks different at first */
-export function setFlow(data: Visuals, flow: VisualsFlow, name: string): Visuals {
-    const layers = getAllLayers(data)
-    const isNew = flow === "lyrics" && !layers.some(isLyrics)
-    return { ...data, flow, layers: isNew ? [...layers, { id: LYRICS_LAYER, name, blend: "normal" }] : layers, moods: getColumns(data) }
-}
-
-/** nothing if the words aren't a layer */
-export function getOutLyrics(data: Visuals): OutVisualsLyrics | null {
-    const layers = getLayers(data)
-    const index = layers.findIndex(isLyrics)
-    if (index < 0) return null
-
-    const { blend = "normal", opacity = 1, hidden, solo } = layers[index]
-    return { blend, opacity: hidden ? 0 : opacity, isMuted: !solo && layers.some((a) => a.solo), above: layers.slice(index + 1).map((a) => a.id) }
-}
+export const getLayers = (data: Visuals): VisualLayer[] => data.layers || Array.from({ length: DEFAULT_LAYERS }, (_, i) => newLayer(`layer${i + 1}`, i))
 
 export function getColumns(data: Visuals): VisualMood[] {
     const columns = data.moods || getDefaultMoods()
@@ -60,16 +30,12 @@ export function getColumns(data: Visuals): VisualMood[] {
 }
 
 export const getColumnName = (column: VisualMood | undefined, index: number, fallback = "Column") => column?.name || `${fallback} ${index + 1}`
-/** the layer with the words isn't counted */
-export const getLayerName = (layer: VisualLayer, layers: VisualLayer[], fallback = "Layer") => layer.name || `${fallback} ${getClipLayers(layers).indexOf(layer) + 1}`
+export const getLayerName = (layer: VisualLayer | undefined, index: number, fallback = "Layer") => layer?.name || `${fallback} ${index + 1}`
 
-/** the clip of its lowest layer */
+/** the clip of its lowest layer (the slides have no picture, so they're only used if there is nothing else) */
 export function getColumnClip(column: VisualMood, layers: VisualLayer[], clips: VisualClip[]) {
-    for (const layer of layers) {
-        const clip = clips.find((a) => a.id === column.cells?.[layer.id]?.clipId)
-        if (clip) return clip
-    }
-    return null
+    const columnClips = layers.flatMap((layer) => clips.find((a) => a.id === column.cells?.[layer.id]?.clipId) || [])
+    return columnClips.find((a) => !isSlides(a)) || columnClips[0] || null
 }
 
 // CHANGE
@@ -165,7 +131,7 @@ export function getColumnTargets({ layers, columns, clips }: Grid, columnId: str
 export function getOutLayers({ layers, columns, clips }: Grid, previous: OutVisualsLayer[], targets: Targets, now: number): OutVisualsLayer[] {
     const isSolo = layers.some((a) => a.solo)
 
-    return getClipLayers(layers).map((layer) => {
+    const outLayers = layers.map((layer) => {
         const current = previous.find((a) => a.id === layer.id)?.clip || null
         const isVisible = !layer.hidden && (!isSolo || layer.solo)
         const out = { id: layer.id, blend: layer.blend || "normal", opacity: isVisible ? (layer.opacity ?? 1) : 0 }
@@ -181,6 +147,15 @@ export function getOutLayers({ layers, columns, clips }: Grid, previous: OutVisu
 
         return { ...out, clip: getOutClip(cell, clip, columnId, current, now) }
     })
+    return keepOneSlides(outLayers, targets)
+}
+
+/** the words can only be in one place: the last started, or the highest */
+function keepOneSlides(layers: OutVisualsLayer[], targets: Targets) {
+    const all = layers.filter((a) => isSlides(a.clip)).reverse()
+    if (all.length < 2) return layers
+    const kept = all.find((a) => targets[a.id]) || all[0]
+    return layers.map((a) => (isSlides(a.clip) && a !== kept ? { ...a, clip: null } : a))
 }
 
 function getOutClip(cell: VisualCell, clip: VisualClip, columnId: string, current: OutVisualsClip | null, now: number): OutVisualsClip {
@@ -221,7 +196,6 @@ export function addReadyMadeColumns(columns: VisualMood[], layers: VisualLayer[]
     const isUsed = (id: string) => columns.some((column) => Object.values(column.cells || {}).some((a) => a.clipId === id))
     const isEmpty = (column: VisualMood) => !Object.keys(column.cells || {}).length
 
-    const clipLayers = getClipLayers(layers)
     READY_MADE_COLUMNS.forEach(([id, ...names]) => {
         const clips = names.map((name) => readyMade.find((a) => name && isReadyMade(a.path, name)))
         if (!clips[BACKGROUND] || (!id && isUsed(clips[BACKGROUND].id))) return
@@ -235,7 +209,7 @@ export function addReadyMadeColumns(columns: VisualMood[], layers: VisualLayer[]
 
         const cells: VisualMood["cells"] = {}
         ;[BACKGROUND, EFFECT].forEach((i) => {
-            const layer = clipLayers[i]
+            const layer = layers[i]
             if (layer && clips[i]) cells[layer.id] = { clipId: clips[i]!.id }
         })
         const columnId = column.id
