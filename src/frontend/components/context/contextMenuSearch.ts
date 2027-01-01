@@ -29,7 +29,8 @@ export function handleKeydown(e: KeyboardEvent, contextActive: boolean, searchQu
     if (!contextActive) return null
 
     if (e.key === "Escape") {
-        closeContextMenu()
+        // not right away, as Escape clears the screens when no menu is open
+        setTimeout(closeContextMenu, 20)
         return { searchQuery: "", highlightedItemId: null, highlightedPath: [] }
     }
 

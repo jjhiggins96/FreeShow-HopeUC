@@ -194,6 +194,20 @@ export const contextMenuItems: { [key: string]: ContextMenuItem } = {
     play_no_filters: { label: "media.play_no_filters", icon: "play", iconColor: "#7d81ff" },
     favourite: { label: "media.favourite", icon: "star", iconColor: "#fff1ad" },
     effects_library_add: { label: "media.effects_library_add", icon: "effect", iconColor: "#fff1ad" },
+    // VISUALS
+    visuals_preview: { label: "visuals.show_in_preview", icon: "eye" },
+    visuals_cut: { label: "actions.cut", icon: "cut", iconColor: "#97c7ff" },
+    visuals_copy: { label: "actions.copy", icon: "copy", iconColor: "#97c7ff" },
+    visuals_paste: { label: "actions.paste", icon: "paste", iconColor: "#97c7ff" },
+    visuals_reset: { label: "visuals.reset_look", icon: "reset" },
+    visuals_remove_clip: { label: "visuals.remove_from_grid", icon: "delete", iconColor: "#ff5454" },
+    visuals_rename: { label: "actions.rename", icon: "rename", iconColor: "#6effbe" },
+    visuals_mood: { label: "visuals.mood_button", icon: "visuals" },
+    visuals_insert_column: { label: "visuals.insert_column", icon: "add" },
+    visuals_empty_column: { label: "visuals.empty_column", icon: "clear" },
+    visuals_remove_column: { label: "visuals.remove_column", icon: "delete", iconColor: "#ff5454" },
+    visuals_empty_layer: { label: "visuals.empty_layer", icon: "clear" },
+    visuals_remove_layer: { label: "visuals.remove_layer", icon: "delete", iconColor: "#ff5454" },
     media_bin_remove: { label: "media.bin_remove", icon: "delete", iconColor: "#ff5454" },
     createSlideshow: { label: "context.create_slideshow", icon: "slide" },
     system_open: { label: "main.system_open", icon: "launch" },
@@ -417,6 +431,11 @@ export const contextMenuLayouts: { [key: string]: string[] } = {
     bible_book_local: ["rename"],
     scripture_search_result: ["open_reference"],
 
+    // VISUALS
+    visuals_cell: ["visuals_preview", "SEPARATOR", "visuals_cut", "visuals_copy", "visuals_paste", "SEPARATOR", "visuals_reset", "visuals_remove_clip"],
+    visuals_cell_empty: ["visuals_paste"],
+    visuals_column: ["visuals_rename", "visuals_mood", "visuals_insert_column", "SEPARATOR", "visuals_empty_column", "visuals_remove_column"],
+    visuals_layer: ["visuals_rename", "SEPARATOR", "visuals_empty_layer", "visuals_remove_layer"],
     // STAGE
     stage_slide: ["GROUP_rename_only", "move_connections", "disable", "SEPARATOR", "export", "SEPARATOR", "duplicate", "delete"], // "GROUP_duplicate_delete"
     stage_slide_readonly: ["move_connections"],

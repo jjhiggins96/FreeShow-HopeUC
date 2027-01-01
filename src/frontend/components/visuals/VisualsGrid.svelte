@@ -8,6 +8,7 @@
     import T from "../helpers/T.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import { stagedMedia } from "../output/preview/slidePreview"
+    import { renameRequest } from "./gridMenu"
     import SlidesTile from "./SlidesTile.svelte"
     import { addColumn, addLayer, changeColumn, changeLayer, clearLayer, draggedMedia, getFlow, getGrid, getLiveLayers, getLiveVisuals, getStagedId, moveFader, playCell, playColumn, previewCell, putFileInCell, putInCell, removeColumn, removeLayer, selectedCell, setIsMood, updateColumns, updateLayers } from "./visuals"
     import { getColumnName, getLayerName, moveCell, moveItem, type Cell } from "./visualsGrid"
@@ -63,6 +64,18 @@
     function editLayer(id: string) {
         editedColumn = ""
         editedLayer = id
+    }
+
+    // from the right click menus
+    $: if ($renameRequest) rename($renameRequest)
+    async function rename({ columnId, layerId }: NonNullable<typeof $renameRequest>) {
+        renameRequest.set(null)
+        if (columnId) return editColumn(columnId)
+        editing = true
+        await tick()
+        editLayer(layerId || "")
+        await tick()
+        nameInput?.select()
     }
 
     function clickColumn(e: MouseEvent, id: string) {
@@ -127,7 +140,7 @@
             <MaterialButton icon="delete" title="visuals.remove_column" disabled={grid.columns.length < 2} on:click={() => deleteColumn(editedColumn)} />
         {:else if layer}
             {#key layer.id}
-                <input class="edit" type="text" aria-label={translate("name", $dictionary)} placeholder={getLayerName(layer, grid.layers.indexOf(layer), translate("layer", $dictionary))} value={layer.name} on:input={(e) => changeLayer(editedLayer, { name: e.currentTarget.value })} />
+                <input bind:this={nameInput} class="edit" type="text" aria-label={translate("name", $dictionary)} placeholder={getLayerName(layer, grid.layers.indexOf(layer), translate("layer", $dictionary))} value={layer.name} on:input={(e) => changeLayer(editedLayer, { name: e.currentTarget.value })} />
             {/key}
             <label><input type="checkbox" checked={!!layer.keep} on:change={(e) => changeLayer(editedLayer, { keep: e.currentTarget.checked })} />{translate("keep_layer", $dictionary)}</label>
             <span class="space" />
@@ -153,7 +166,7 @@
         </div>
         {#each grid.columns as column, i (column.id)}
             {@const isLive = !!live && !live.covered && live.moodId === column.id}
-            <button class="column" class:live={isLive} class:selected={editedColumn === column.id} class:mood={column.isMood} style={column.isMood ? `--color: ${column.color};` : ""} disabled={$outLocked && !editing} aria-pressed={isLive} data-column={column.id} data-title={translate(editing ? "edit_column" : "play_column", $dictionary)} on:click={(e) => clickColumn(e, column.id)}>
+            <button class="column context #visuals_column" class:live={isLive} class:selected={editedColumn === column.id} class:mood={column.isMood} style={column.isMood ? `--color: ${column.color};` : ""} disabled={$outLocked && !editing} aria-pressed={isLive} data-column={column.id} data-column-id={column.id} data-title={translate(editing ? "edit_column" : "play_column", $dictionary)} on:click={(e) => clickColumn(e, column.id)}>
                 <!-- the same number is on the faders page -->
                 {#if column.name}<span class="number">{i + 1}</span>{/if}{getColumnName(column, i, translate("column", $dictionary))}
             </button>
@@ -165,7 +178,7 @@
         {@const liveClip = getLiveClip(layer.id, liveLayers)}
         {@const name = getLayerName(layer, index, translate("layer", $dictionary))}
         <div class="row" data-testid="layer_{index + 1}">
-            <div class="strip" class:selected={editedLayer === layer.id}>
+            <div class="strip context #visuals_layer" data-layer-id={layer.id} class:selected={editedLayer === layer.id}>
                 <button class="square clear" disabled={$outLocked || !liveClip} aria-label={translate("clear_layer", $dictionary)} data-title={translate("clear_layer", $dictionary)} on:click={() => clearLayer(layer.id)}><Icon id="clear" white /></button>
                 <div class="controls">
                     <div class="buttons">
@@ -208,7 +221,7 @@
                 {@const cell = { layerId: layer.id, columnId: column.id }}
                 {@const clip = clipsById[column.cells?.[layer.id]?.clipId || ""]}
                 {@const isOff = isSlides(clip) && getFlow($visuals) !== "lyrics"}
-                <div class="cell" class:live={!!clip && liveClip?.columnId === column.id && liveClip.clipId === clip.id} class:selected={isSelected(cell, $selectedCell)} class:over={!!over && isSelected(cell, over)} role="gridcell" tabindex="-1" on:dragover={(e) => dragover(e, cell)} on:dragleave={() => (over = null)} on:drop={(e) => drop(e, cell)}>
+                <div class="cell context #visuals_cell{clip ? '' : '_empty'}" data-layer-id={layer.id} data-column-id={column.id} class:live={!!clip && liveClip?.columnId === column.id && liveClip.clipId === clip.id} class:selected={isSelected(cell, $selectedCell)} class:over={!!over && isSelected(cell, over)} role="gridcell" tabindex="-1" on:dragover={(e) => dragover(e, cell)} on:dragleave={() => (over = null)} on:drop={(e) => drop(e, cell)} on:contextmenu={() => selectedCell.set(cell)}>
                     <button
                         class="play"
                         draggable={!!clip}
