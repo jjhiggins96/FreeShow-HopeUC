@@ -921,6 +921,17 @@ const slideDrop = {
             addSlideAction(drop.index ?? -1, "start_scene", { id: sceneId })
         })
     },
+    visuals_mood: ({ drag, drop }: Data) => {
+        const slide = getLayoutRef()[drop.index ?? -1]
+        if (!slide || !drag.data[0]?.id) return
+
+        if (_show().get("slides")?.[slide.parent?.id || slide.id]?.locked) {
+            newToast("output.state_locked")
+            return
+        }
+
+        addSlideAction(drop.index!, "start_mood", { id: drag.data[0].id })
+    },
     audio_effect: ({ drag, drop }: Data, h: History) => slideDrop.audio({ drag, drop }, h),
     microphone: ({ drag, drop }: Data, h: History) => {
         if (drop.index === undefined) return

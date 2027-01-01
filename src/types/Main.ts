@@ -137,6 +137,7 @@ export type SelectIds =
     | "variable"
     | "scene"
     | "scene_overlay"
+    | "visuals_mood"
     | "interaction"
     | "audio_stream"
     | "chord"

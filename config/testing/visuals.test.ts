@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Locator, type Page } from "@playwright/test"
 import { execFileSync } from "child_process"
 import fs from "fs"
 import path from "path"
@@ -90,6 +90,19 @@ const settings = () => main.getByTestId("clip_settings")
 const effect = (name: string) => main.getByTestId("effects").locator(".clip", { hasText: name })
 const clip = (name: string) => main.getByTestId("clips").locator(".clip", { hasText: name })
 const quickMood = (name: string) => main.getByTestId("mood_buttons").locator("button", { hasText: name })
+
+/** in small steps, as the places to drop on show up after it has started */
+async function drag(source: Locator, target: Locator) {
+    const from = (await source.boundingBox())!
+    const to = (await target.boundingBox())!
+    await main.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+    await main.mouse.down()
+    await main.mouse.move(from.x + from.width / 2 - 20, from.y + from.height / 2, { steps: 4 })
+    await main.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 15 })
+    await delay(200)
+    await main.mouse.move(to.x + to.width / 2 + 3, to.y + to.height / 2, { steps: 3 })
+    await main.mouse.up()
+}
 
 /** names of the clips that can be seen on the actual screen */
 const shown = (index = 1) =>
@@ -622,6 +635,88 @@ test("The grid and faders on the iPad", async () => {
         await browser.close()
     }
     await tab("Show")
+})
+
+test("A mood on a slide starts when the slide goes live", async () => {
+    test.setTimeout(120_000)
+    const slide = (index: number) => main.locator(".flowItem.isActive .grid > .main").nth(index)
+    const label = (index: number) => slide(index).getByTestId("slide_mood")
+    const text = (index: number) => slide(index).locator(".slide.context")
+
+    await tab("Show")
+    const fadeOut = quickMood("Fade visuals out")
+    if (await fadeOut.isEnabled()) await fadeOut.click()
+    await expectShown([])
+    await drag(quickMood("Worship"), slide(0))
+    await expect(label(0)).toHaveText("Worship")
+    // nothing starts yet
+    expect(await shown()).toEqual([])
+    await text(0).click()
+    await expectShown(["Blue flow"])
+    await expect(quickMood("Worship")).toHaveAttribute("aria-pressed", "true")
+
+    // another one that is tapped stays on the next slides
+    await quickMood("Upbeat").click()
+    await expectShown(["Ember"])
+    await text(1).click()
+    await expect(outputWindow.locator("body")).toContainText("second slide text")
+    await delay(2_500)
+    expect(await shown()).toEqual(["Ember"])
+
+    // a slide has one mood, and it's removed with a click
+    await drag(quickMood("Quiet"), slide(1))
+    await drag(quickMood("Sermon"), slide(1))
+    await expect(label(1)).toHaveText("Sermon")
+    await delay(500)
+    await screenshot("slide-moods")
+    await text(0).click()
+    await expectShown(["Blue flow"])
+    await text(1).click()
+    await expectShown(["Teal Drift"])
+    await label(1).locator("button").click()
+    await expect(label(1)).toHaveCount(0)
+    await expect(label(0)).toHaveCount(1)
+
+    // ANOTHER SONG: also when it's started from the middle
+    await main.locator(".drawer #shows").click()
+    await main.getByTestId("library_shows").getByText("All", { exact: true }).click()
+    await main.getByText("New show").first().click()
+    await main.locator("#name").fill("Second Song")
+    await main.getByText("Quick Lyrics").click()
+    await main.getByPlaceholder("[Verse]").fill("[Verse]\nthird slide text\n\n[Chorus]\nfourth slide text")
+    await main.getByTestId("create.show.popup.new.show").click()
+    await expect(text(0)).toContainText("third slide text")
+    // the right column moves a bit when it's opened
+    await delay(1_000)
+    await drag(quickMood("Quiet"), slide(0))
+    await expect(label(0)).toHaveText("Quiet")
+    await text(1).click()
+    await expectShown(["Violet haze"])
+    await expect(outputWindow.locator("body")).toContainText("fourth slide text")
+
+    // after everything is cleared
+    const clearAll = main.locator("button.clearAll", { hasText: /clear all/i }).first()
+    await clearAll.click()
+    await expectShown([])
+    await text(1).click()
+    await expectShown(["Violet haze"])
+
+    // it's used instead of a background on the same slide
+    await main.locator(".drawer #shows").click()
+    await main.getByTestId("library_media").click()
+    await drag(main.getByTestId("media_bin_drop_zone").locator(".selectElem", { hasText: "Ember" }).first(), slide(0))
+    await delay(1_000)
+    await text(0).click()
+    await delay(1_500)
+    expect(await shown()).toEqual(["Violet haze"])
+    await expect(outputWindow.locator("video:not([data-testid^=visuals_layer] video)")).toHaveCount(0)
+    await screenshot("slide-mood-background")
+    // and without the mood, the background is back
+    await label(0).locator("button").click()
+    await text(1).click()
+    await text(0).click()
+    await expectShown([])
+    await clearAll.click()
 })
 
 test("Volunteers can change moods, and Clear All removes them", async () => {

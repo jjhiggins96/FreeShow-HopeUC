@@ -10,7 +10,7 @@ import { mediaBinUpdated } from "../drawer/media/mediaBin"
 import { doesMediaExist, getExtension, getFileName, getMediaType, removeExtension } from "../helpers/media"
 import { getActiveOutputs, getAllActiveOutputIds } from "../helpers/output"
 import { clearBackground } from "../output/clear"
-import { addReadyMadeColumns, getCell, getColumnClip, getColumns, getColumnTargets, getLayers, getOutLayers, newColumn, newLayer, placeClips, setCell, type Cell, type Targets } from "./visualsGrid"
+import { addReadyMadeColumns, getCell, getColumnClip, getColumnName, getColumns, getColumnTargets, getLayers, getOutLayers, newColumn, newLayer, placeClips, setCell, type Cell, type Targets } from "./visualsGrid"
 import { DEFAULT_FADE, MAX_LAYERS, MOOD_COLORS, sortReadyMade } from "./visualsHelper"
 
 // Visuals: looping clips behind the words, that keep playing when the slide changes.
@@ -24,6 +24,13 @@ export const getGrid = (data = get(visuals)) => ({ layers: getLayers(data), colu
 export function getMoods(data = get(visuals)) {
     const { layers, columns, clips } = getGrid(data)
     return columns.filter((a) => a.isMood && getColumnClip(a, layers, clips))
+}
+
+/** empty if it has been removed */
+export function getMoodName(id: string, data = get(visuals)) {
+    const columns = getColumns(data)
+    const index = columns.findIndex((a) => a.id === id)
+    return index < 0 ? "" : getColumnName(columns[index], index)
 }
 
 /** what the first active screen is playing */

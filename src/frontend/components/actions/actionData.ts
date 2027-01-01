@@ -69,6 +69,7 @@ export const actionData = {
     // id_select_output_style: { name: "actions.id_select_output_style", icon: "styles", input: "id" },
     change_output_style: { slideId: "outputStyle", common: true, canAddMultiple: true, name: "actions.change_output_style", icon: "styles", input: "change_output_style" },
     change_look: { common: true, name: "actions.change_look", icon: "looks", input: "id" },
+    start_mood: { common: true, name: "actions.start_mood", icon: "visuals", input: "id" },
     change_transition: { name: "actions.change_transition", icon: "transition", input: "transition" },
 
     // STAGE
