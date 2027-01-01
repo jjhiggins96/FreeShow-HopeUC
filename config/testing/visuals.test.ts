@@ -888,6 +888,11 @@ test("The words can go through the visuals, chosen in Settings", async () => {
     for (let i = 0; i < 2; i++) await grid().getByLabel("Add column").click()
     await main.getByText("Done", { exact: true }).click()
     const [under, top] = [column + 1, column + 2]
+    // (the other tests change these)
+    for (const index of [2, 3]) {
+        await layer(index).locator(".fader input").fill("1")
+        await layer(index).locator("select").selectOption({ label: "Screen" })
+    }
     const play = (index: number) =>
         grid()
             .locator("[data-column]")
@@ -897,14 +902,14 @@ test("The words can go through the visuals, chosen in Settings", async () => {
     await fill(1, under, "Blue flow")
     await drag(input.locator(".play"), cell(2, under))
     await expect(cell(2, under)).toContainText("Slides")
-    await fill(3, under, "Ember")
+    await fill(3, under, "Violet haze")
     await fill(1, top, "Blue flow")
     await cell(4, top).locator(".label").click()
     await input.locator(".play").click()
     await expect(cell(4, top)).toContainText("Slides")
 
     await play(under)
-    await expectShown(["Ember"], 3)
+    await expectShown(["Violet haze"], 3)
     await expect(cell(2, under)).toHaveClass(/live/)
     await expect.poll(over).toEqual(["3", "4"])
     await expect(words).toContainText("slide text")
@@ -971,7 +976,6 @@ test("The words can go through the visuals, chosen in Settings", async () => {
     await expect(cell(2, under)).not.toHaveClass(/live/)
     await layer(3).locator("select").selectOption({ label: "Screen" })
     await fadeOutAll()
-    await tab("Show")
 })
 
 test("A mood on a slide starts when the slide goes live", async () => {
