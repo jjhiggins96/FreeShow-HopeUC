@@ -2,6 +2,7 @@ import { get, writable } from "svelte/store"
 import { uid } from "uid"
 import { Main } from "../../../types/IPC/Main"
 import type { Outputs } from "../../../types/Output"
+import type { OutData } from "../../../types/Output"
 import type { OutVisuals, OutVisualsLayer, VisualClip, VisualClipSettings, VisualLayer, VisualMood } from "../../../types/Visuals"
 import { requestMain } from "../../IPC/main"
 import { outLocked, outputs, visuals } from "../../stores"
@@ -11,6 +12,7 @@ import { mediaBinUpdated } from "../drawer/media/mediaBin"
 import { doesMediaExist, forgetMedia, getExtension, getFileName, getMediaType, locateMediaFile, removeExtension } from "../helpers/media"
 import { getActiveOutputs, getAllActiveOutputIds } from "../helpers/output"
 import { clearBackground } from "../output/clear"
+import { stageMedia, unstageMedia } from "../output/preview/slidePreview"
 import { addReadyMadeColumns, getCell, getColumnClip, getColumnName, getColumns, getColumnTargets, getLayers, getOutLayers, newColumn, newLayer, placeClips, setCell, type Cell, type Targets } from "./visualsGrid"
 import { DEFAULT_FADE, FULL_MASTER, getReadyMadeName, isDark, isReadyMade, MAX_LAYERS, MOOD_COLORS, pressBlack, showMaster, sortReadyMade, type Master } from "./visualsHelper"
 
@@ -60,7 +62,29 @@ export async function playCell({ layerId, columnId }: Cell) {
         return
     }
 
+    unstageMedia(getStagedId({ layerId, columnId }))
     updateLive({ [layerId]: columnId }, { moodId: "", replacesBackground: layers[0]?.id === layerId })
+}
+
+export const getStagedId = ({ layerId, columnId }: Cell) => `${layerId}_${columnId}`
+
+/** the clip with what is live around it, in the preview */
+export function previewCell(cell: Cell) {
+    const isClip = () => !!getCell(getGrid().columns, cell)
+    if (!isClip()) return
+
+    const now = Date.now()
+    const getOut = (live: OutData): OutData => {
+        if (!isClip()) return live
+        const current = live.visuals || null
+        const layers = getOutLayers(getGrid(), getLiveLayers(current), { [cell.layerId]: cell.columnId }, now)
+        // it can be seen with its fader down as well
+        layers.forEach((layer) => {
+            if (layer.id === cell.layerId && layer.opacity < 0.05) layer.opacity = 1
+        })
+        return { ...live, visuals: { moodId: "", layers, fade: 0, covered: false } }
+    }
+    stageMedia({ id: getStagedId(cell), getOut, play: () => playCell(cell) })
 }
 
 /** starts all clips of the column, and clears the layers it has none in */

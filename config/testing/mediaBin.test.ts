@@ -136,6 +136,19 @@ test("Files dropped in the media drawer are kept in the media bin", async () => 
     await card("welcome").locator(".over").click()
     await expect.poll(() => main.evaluate(() => document.querySelectorAll('[data-testid="media_bin_drop_zone"] .main.active').length)).toBe(1)
 
+    // a click on the name only shows it in the preview
+    const active = () => main.evaluate(() => document.querySelectorAll('[data-testid="media_bin_drop_zone"] .main.active').length)
+    await delay(900)
+    await card("welcome").locator(".over").click()
+    await expect.poll(active).toBe(0)
+    await card("welcome").locator(".label").click()
+    await expect(main.getByTestId("slide_preview").locator("img").first()).toBeVisible()
+    expect(await active()).toBe(0)
+    await delay(900)
+    await main.getByTestId("slide_preview_go_live").click()
+    await expect.poll(active).toBe(1)
+    await expect(main.getByTestId("slide_preview")).toHaveCount(0)
+
     // the sidebar works too, and files are added from any media tab
     await zone().getByText("Online", { exact: true }).click()
     await dragFiles([createImage("offering.webp")], ["dragover", "drop"], "[data-testid=media_bin_drop_zone] .categories")

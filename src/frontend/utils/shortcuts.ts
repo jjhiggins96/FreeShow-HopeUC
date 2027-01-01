@@ -16,7 +16,7 @@ import { getFirstActiveOutput, refreshOut, setOutput, startFolderTimer, toggleOu
 import { OutputHelper } from "../components/helpers/OutputHelper"
 import { VideoPlayer } from "../components/media/video/videoPlayer"
 import { clearAll, clearBackground, clearSlide } from "../components/output/clear"
-import { goLive, stagedSlide } from "../components/output/preview/slidePreview"
+import { goLive, stagedMedia, stagedSlide } from "../components/output/preview/slidePreview"
 import { getRecentlyUsedProjects, openProject } from "../components/show/project"
 import { importFromClipboard } from "../converters/importHelpers"
 import { addSection } from "../converters/project"
@@ -413,7 +413,7 @@ export const previewShortcuts = {
     },
     Enter: () => {
         // preview mode
-        if (!["show", "scripture"].includes(get(activePage)) || get(activePopup) || get(contextActive) || !get(stagedSlide)) return false
+        if (!["show", "scripture", "visuals"].includes(get(activePage)) || get(activePopup) || get(contextActive) || (!get(stagedSlide) && !get(stagedMedia))) return false
 
         goLive()
         return true

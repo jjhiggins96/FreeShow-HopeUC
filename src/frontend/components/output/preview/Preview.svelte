@@ -30,7 +30,7 @@
     import { serviceMode } from "../../main/serviceMode"
     import SideTools from "../tools/SideTools.svelte"
     import SlidePreview from "./SlidePreview.svelte"
-    import { previewMode } from "./slidePreview"
+    import { previewMode, stagedMedia } from "./slidePreview"
     import SpotifyController from "./SpotifyController.svelte"
     import MoodButtons from "../../visuals/MoodButtons.svelte"
     import { getMoods } from "../../visuals/visuals"
@@ -276,13 +276,14 @@
         observer.observe(parent)
         return () => observer.disconnect()
     })
-    $: compact = $previewMode && enablePreview && isPresenting && availableHeight > 0 && availableHeight < mainWidth * 1.125 + 250
+    $: showsPreview = $previewMode || !!$stagedMedia
+    $: compact = showsPreview && enablePreview && isPresenting && availableHeight > 0 && availableHeight < mainWidth * 1.125 + 250
 
     // several screens scroll if there's not enough space, so the controls below are always visible
     $: hasSeveralScreens = Object.values($outputs).filter((a) => a.enabled && !a.hideFromPreview).length > 1
     $: screenHeight = mainWidth * 0.5625 + 26
     // height of the buttons, timers & preview that are also in this column
-    $: controlsHeight = 270 + ($activePage === "show" && !$focusMode && !$serviceMode ? 160 : 0) + ($previewMode && !compact ? screenHeight + 60 : 0)
+    $: controlsHeight = 270 + ($activePage === "show" && !$focusMode && !$serviceMode ? 160 : 0) + (showsPreview && !compact ? screenHeight + 60 : 0)
     $: screensSpace = isPresenting && hasSeveralScreens && availableHeight > 0 ? availableHeight - controlsHeight : 0
     $: screensHeight = screensSpace ? Math.max(150, screensSpace) : 0
     // e.g. drawer opened on a laptop

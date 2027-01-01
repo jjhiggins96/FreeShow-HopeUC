@@ -472,7 +472,7 @@ test("Clips come back after their files are gone", async () => {
 
 test("The media bin is beside the grid, and its files can be dragged into it", async () => {
     const bin = main.getByTestId("visuals_media_bin")
-    const file = (name: string) => bin.locator(".files button", { hasText: name })
+    const file = (name: string) => bin.locator(".file", { hasText: name })
     await main.getByRole("tab", { name: "Faders" }).click()
     await expect(file("Sunrise")).toBeVisible()
     await expect(file("Dust")).toHaveCount(1)
@@ -488,8 +488,8 @@ test("The media bin is beside the grid, and its files can be dragged into it", a
     await tab("Show")
     await tab("Visuals")
     await bin.locator(".search").fill("welcome")
-    await expect(bin.locator(".files button")).toHaveCount(1)
-    await drag(file("Welcome picture"), cell(4, 1))
+    await expect(bin.locator(".file")).toHaveCount(1)
+    await drag(file("Welcome picture").locator(".play"), cell(4, 1))
     await expect(cell(4, 1)).toContainText("Welcome picture")
     await cell(4, 1).locator(".play").click()
     await expectShown(["Welcome picture"], 4)
@@ -505,6 +505,50 @@ test("The media bin is beside the grid, and its files can be dragged into it", a
     await main.locator(".popup").getByText("Yes").click()
     await main.getByText("Done").first().click()
     await expect(cell(4, 1)).not.toContainText("Welcome picture")
+})
+
+test("A click on the name of a clip or file shows it in the preview first", async () => {
+    const preview = main.getByTestId("slide_preview")
+    const previewed = () => preview.locator("[data-testid=visuals_layer_1] [data-path]").evaluateAll((all) => all.map((a) => (a as HTMLElement).dataset.path!.split("/").pop()))
+    await cell(1, 1).locator(".play").click()
+    await expectShown(["Blue flow"])
+    // it stays there until it's closed
+    const close = async () => {
+        await preview.locator(".tools button").last().click()
+        await expect(preview).toHaveCount(0)
+    }
+    if (await preview.count()) await close()
+
+    await cell(1, 2).locator(".label").click()
+    await expect(preview).toBeVisible()
+    await expect.poll(previewed).toEqual(["Ember.mp4"])
+    await expect(preview).toContainText("second slide text")
+    await delay(1_000)
+    await screenshot("preview-clip")
+    expect(await shown()).toEqual(["Blue flow"])
+
+    await main.getByTestId("slide_preview_go_live").click()
+    await expectShown(["Ember"])
+    await expect(preview).toHaveCount(0)
+
+    // a file of the media bin goes up like from the library
+    await main.getByTestId("visuals_media_bin").locator(".file", { hasText: "Sunrise" }).locator(".title").click()
+    await expect(preview.locator("video")).toHaveCount(1)
+    expect(await shown()).toEqual(["Ember"])
+    await main.keyboard.press("Enter")
+    await expectShown([])
+    await expect(outputWindow.locator("video[src*=Sunrise]")).toHaveCount(1)
+
+    // and it can be taken back
+    await cell(1, 1).locator(".label").click()
+    await expect(preview).toBeVisible()
+    await close()
+    // or started with its picture
+    await cell(1, 1).locator(".label").click()
+    await expect(preview).toBeVisible()
+    await cell(1, 1).locator(".play").click()
+    await expect(preview).toHaveCount(0)
+    await expectShown(["Blue flow"])
 })
 
 async function fadeOutAll() {

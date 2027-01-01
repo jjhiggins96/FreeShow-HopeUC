@@ -21,8 +21,28 @@ export type StagedSlide = {
 export const previewMode = derived(special, ($special) => !!$special?.previewMode)
 export const stagedSlide: Writable<StagedSlide | null> = writable(null)
 
+/** a clip or media file, sent to the preview with a click on its name */
+export type StagedMedia = {
+    id: string
+    getOut: (live: OutData, outputId: string) => OutData
+    play: () => void
+}
+/** works without preview mode as well, as clicking on the picture still plays it right away */
+export const stagedMedia: Writable<StagedMedia | null> = writable(null)
+// one thing at a time
+stagedSlide.subscribe((a) => a && stagedMedia.set(null))
+
+export function stageMedia(data: StagedMedia) {
+    stagedSlide.set(null)
+    stagedMedia.set(data)
+}
+
+/** it was started in another way */
+export const unstageMedia = (id: string) => stagedMedia.update((a) => (a?.id === id ? null : a))
+
 export function togglePreviewMode() {
     stagedSlide.set(null)
+    stagedMedia.set(null)
     special.update((a) => ({ ...a, previewMode: !a.previewMode }))
 }
 
@@ -124,6 +144,13 @@ export async function getStagedOut(staged: StagedSlide, outputId: string): Promi
 /** send the staged slide to the outputs */
 export async function goLive() {
     if (get(outLocked)) return
+
+    const mediaToPlay = get(stagedMedia)
+    if (mediaToPlay) {
+        stagedMedia.set(null)
+        mediaToPlay.play()
+        return
+    }
 
     const current = get(stagedSlide)
     const staged = current ? locateStaged(current) : null

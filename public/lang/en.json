@@ -2186,6 +2186,7 @@
         "select_tip": "Select a cell in the grid, then click a clip below to put it there. You can also drag clips, or files from your computer.",
         "mood_empty": "No moods yet. Open Visuals to put clips in the grid.",
         "missing": "Could not find the file for this clip.",
+        "preview_clip": "Click the name to see it in the preview first",
         "missing_clips": "These files are gone. Add them to the media bin again with the same names:",
         "look_again": "Look again",
         "disk_full": "The disk is full.",

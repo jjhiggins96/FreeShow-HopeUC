@@ -8,13 +8,14 @@
     import { translateText } from "../../../utils/language"
     import { getKey } from "../../../values/keys"
     import Icon from "../../helpers/Icon.svelte"
-    import { getMediaLayerType, getMediaStyle, getMediaType, loadThumbnail } from "../../helpers/media"
-    import { findMatchingOut, getAllActiveOutputs, getFirstActiveOutput, setOutput } from "../../helpers/output"
+    import { getMediaStyle, getMediaType, loadThumbnail } from "../../helpers/media"
+    import { findMatchingOut, getAllActiveOutputs, getFirstActiveOutput } from "../../helpers/output"
     import Button from "../../inputs/Button.svelte"
-    import { clearBackground, clearSlide } from "../../output/clear"
+    import { clearBackground } from "../../output/clear"
     import SelectElem from "../../system/SelectElem.svelte"
     import Card from "../Card.svelte"
     import MediaLoader from "./MediaLoader.svelte"
+    import { playMedia, previewMedia } from "./playMedia"
 
     export let name: string
     export let path: string
@@ -125,19 +126,12 @@
             return
         }
 
-        let videoType = getMediaLayerType(path, mediaStyle)
-        let loop = contentProvider || videoType === "foreground" ? false : true
-        let muted = videoType === "background" ? true : false
+        play()
+    }
 
-        const isStandalone = videoType === "foreground"
-        if (isStandalone) clearSlide(true)
-
-        // get style per output
-        activeOutputs.forEach((output) => {
-            const currentOutputStyle = $styles[output.style || ""]
-            const currentMediaStyle = getMediaStyle($media[path], currentOutputStyle)
-            setOutput("background", { path, type, loop, muted, startAt: 0, ...currentMediaStyle, isStandalone }, false, output.id)
-        })
+    const getFile = () => ({ path, type, isProvider: !!contentProvider })
+    function play() {
+        playMedia(getFile())
 
         // unsplash requires the download to be triggered when using their images
         if (credits && credits.type === "unsplash" && credits.trigger_download) {
@@ -222,6 +216,7 @@
         icon={thumbnail ? icon : null}
         white={type === "image"}
         showPlayOnHover
+        onLabelClick={() => previewMedia(getFile(), play)}
         checkered={$mediaOptions.mode === "grid" && mediaStyle.fit !== "blur" && !failed}
         on:mousedown={mousedown}
         on:click={click}

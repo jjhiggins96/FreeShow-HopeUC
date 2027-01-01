@@ -24,6 +24,8 @@
     export let showPlayOnHover = false
     export let showApplyOnHover = false
     export let checkered = false
+    /** something else than clicking on the picture */
+    export let onLabelClick: ((e: MouseEvent) => void) | null = null
     export let mode: "grid" | "list" | "lyrics" = "grid"
     export let resolution: Resolution = getResolution(null, { $outputs, $styles })
     $: resolution = getResolution(resolution, { $outputs, $styles })
@@ -54,7 +56,7 @@
             {/if}
             <slot />
         </div>
-        <Label {label} {count} {renameId} {title} {icon} {white} {color} {mode} />
+        <Label {label} {count} {renameId} {title} {icon} {white} {color} {mode} onClick={mode === "grid" ? onLabelClick : null} />
     </div>
 </div>
 

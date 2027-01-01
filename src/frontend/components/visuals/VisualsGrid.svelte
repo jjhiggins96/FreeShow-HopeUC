@@ -7,7 +7,8 @@
     import Icon from "../helpers/Icon.svelte"
     import T from "../helpers/T.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
-    import { addColumn, addLayer, changeColumn, changeLayer, clearLayer, draggedMedia, getGrid, getLiveLayers, getLiveVisuals, moveFader, playCell, playColumn, putFileInCell, putInCell, removeColumn, removeLayer, selectedCell, setIsMood, updateColumns, updateLayers } from "./visuals"
+    import { stagedMedia } from "../output/preview/slidePreview"
+    import { addColumn, addLayer, changeColumn, changeLayer, clearLayer, draggedMedia, getGrid, getLiveLayers, getLiveVisuals, getStagedId, moveFader, playCell, playColumn, previewCell, putFileInCell, putInCell, removeColumn, removeLayer, selectedCell, setIsMood, updateColumns, updateLayers } from "./visuals"
     import { getColumnName, getLayerName, moveCell, moveItem, type Cell } from "./visualsGrid"
     import { BLENDS, CELL_SIZES, MAX_LAYERS, MOOD_COLORS } from "./visualsHelper"
 
@@ -187,7 +188,7 @@
                     <button class="name" data-title={name} on:click={() => editing && editLayer(layer.id)}>{name}</button>
                 </div>
                 <div class="fader" data-title={translate("fader", $dictionary)}>
-                    <input type="range" min="0" max="1" step="0.01" value={layer.opacity ?? 1} disabled={$outLocked} aria-label={translate("fader", $dictionary)} on:input={(e) => moveFader(layer.id, Number(e.currentTarget.value))} on:change={blur} />
+                    <input type="range" min="0" max="1" step="0.01" style="--value: {layer.opacity ?? 1};" value={layer.opacity ?? 1} disabled={$outLocked} aria-label={translate("fader", $dictionary)} on:input={(e) => moveFader(layer.id, Number(e.currentTarget.value))} on:change={blur} />
                 </div>
                 <div class="playing" data-testid="playing">
                     {#if liveClip}
@@ -221,13 +222,16 @@
                             {/await}
                         {/if}
                     </button>
-                    <!-- only selects it, like in Resolume -->
+                    <!-- selects it and shows it in the preview, like in Resolume -->
                     <button
                         class="label"
+                        class:staged={$stagedMedia?.id === getStagedId(cell)}
+                        data-title={clip ? translate("preview_clip", $dictionary) : ""}
                         tabindex="-1"
                         on:click={(e) => {
                             blur(e)
                             selectedCell.set(cell)
+                            if (!editing) previewCell(cell)
                         }}>{clip?.name || ""}</button
                     >
                 </div>
@@ -348,8 +352,21 @@
         inset: 5px 6px;
         width: 18px;
         height: calc(100% - 10px);
-        accent-color: var(--control);
+        margin: 0;
+        appearance: none;
+        /* like on the faders page */
+        background: linear-gradient(to top, var(--control) calc(8px + var(--value) * (100% - 16px)), black 0) center / 4px 100% no-repeat;
         cursor: pointer;
+    }
+    .fader input::-webkit-slider-thumb {
+        appearance: none;
+        width: 18px;
+        height: 16px;
+        background:
+            linear-gradient(white, white) center / 100% 2px no-repeat,
+            linear-gradient(to bottom, #858585, #4d4d4d 20%, #3a3a3a);
+        border: 1px solid black;
+        border-radius: 3px;
     }
     .playing {
         width: 96px;
@@ -516,5 +533,10 @@
         box-shadow:
             0 0 0 2px var(--primary),
             0 0 0 4px white;
+    }
+    /* the same green as the preview */
+    .cell .label.staged {
+        color: white;
+        background-color: #1e8a3c;
     }
 </style>

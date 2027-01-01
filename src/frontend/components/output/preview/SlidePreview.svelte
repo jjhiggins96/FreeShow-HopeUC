@@ -1,9 +1,10 @@
 <script lang="ts">
     import { onDestroy } from "svelte"
     import type { OutData } from "../../../../types/Output"
-    import { activeEdit, activePage, activePopup, activeProfile, activeShow, media, outLocked, outputs, overlays, popupData, showsCache, styles, templates } from "../../../stores"
+    import { activeEdit, activePage, activePopup, activeProfile, activeShow, media, outLocked, outputs, overlays, popupData, showsCache, styles, templates, visuals } from "../../../stores"
     import { getAccess } from "../../../utils/profile"
     import Icon from "../../helpers/Icon.svelte"
+    import { clone } from "../../helpers/array"
     import { getResolution } from "../../helpers/output"
     import { getLayoutRef, isSlideLocked } from "../../helpers/show"
     import { _show } from "../../helpers/shows"
@@ -12,7 +13,7 @@
     import { getStyleResolution } from "../../slide/getStyleResolution"
     import Output from "../Output.svelte"
     import { isTextbox } from "./quickEdit"
-    import { getPreviewOutputId, getStagedOut, goLive, isSameSlide, locateStaged, previewMode, stagedSlide, stageShowSlide, togglePreviewMode } from "./slidePreview"
+    import { getPreviewOutputId, getStagedOut, goLive, isSameSlide, locateStaged, previewMode, stagedMedia, stagedSlide, stageShowSlide, togglePreviewMode } from "./slidePreview"
 
     // EDIT: always preview the slide being edited
 
@@ -27,7 +28,7 @@
 
     let previousEditKey = ""
     $: editKey = editSlide ? JSON.stringify(editSlide) : ""
-    $: if (editKey !== previousEditKey || (editKey && !$stagedSlide)) {
+    $: if (editKey !== previousEditKey || (editKey && !$stagedSlide && !$stagedMedia)) {
         previousEditKey = editKey
         if (editSlide) stageShowSlide(editSlide.showId, editSlide.layout, editSlide.index)
     }
@@ -41,7 +42,7 @@
 
     let updateId = 0
     let timeout: NodeJS.Timeout | null = null
-    $: queueUpdate($stagedSlide, $showsCache, $outputs, $overlays, $media, $templates)
+    $: queueUpdate($stagedSlide, $stagedMedia, $showsCache, $outputs, $overlays, $media, $templates, $visuals)
     function queueUpdate(..._updaters: any[]) {
         if (timeout) clearTimeout(timeout)
         timeout = setTimeout(update, 50)
@@ -61,6 +62,10 @@
         }
 
         outputId = getPreviewOutputId(staged)
+        if ($stagedMedia) {
+            previewOut = $stagedMedia.getOut(clone($outputs[outputId]?.out || {}), outputId)
+            return
+        }
         if (!staged) {
             previewOut = null
             return
@@ -100,20 +105,21 @@
     $: resolution = getResolution(null, [$outputs, $styles], false, outputId, previewOut?.scene?.style)
     $: isUpdate = isSameSlide($stagedSlide?.slide, $outputs[outputId]?.out?.slide)
 
-    $: canGoLive = !!$stagedSlide && !$outLocked
+    $: staged = $stagedSlide || $stagedMedia
+    $: canGoLive = !!staged && !$outLocked
     // the edit page always has a slide in the preview, so a pulse would never stop there
-    $: isReady = canGoLive && !!previewOut && !editSlide
+    $: isReady = canGoLive && !!previewOut && (!editSlide || !!$stagedMedia)
 </script>
 
-<div class="slidePreview" class:enabled={$previewMode}>
+<div class="slidePreview" class:enabled={$previewMode || $stagedMedia}>
     <MaterialButton style="width: 100%;padding: 6px 10px;justify-content: space-between;border-radius: 0;" title="slide_preview.toggle_tip" on:click={togglePreviewMode}>
         <span class="label"><Icon id="eye" size={1.1} white={!$previewMode} /><T id="slide_preview.preview_first" /></span>
         <span class="switch" class:on={$previewMode}><T id={$previewMode ? "slide_preview.on" : "slide_preview.off"} /></span>
     </MaterialButton>
 
-    {#if $previewMode}
+    {#if $previewMode || $stagedMedia}
         <div class="screen" class:canEdit class:ready={isReady} data-testid="slide_preview" role="none" on:dblclick={quickEdit} style="aspect-ratio: {resolution.width}/{resolution.height};">
-            {#if $stagedSlide && previewOut}
+            {#if staged && previewOut}
                 {#key outputId}
                     <Output {outputId} style={getStyleResolution(resolution, resolution.width, resolution.height, "fit")} outOverride={previewOut} mirror />
                 {/key}
@@ -122,8 +128,8 @@
                     {#if canEdit}
                         <MaterialButton icon="edit" style="padding: 6px;background-color: rgb(0 0 0 / 0.6);" title="slide_preview.quick_edit_tip" on:click={quickEdit} />
                     {/if}
-                    {#if !editSlide}
-                        <MaterialButton icon="close" style="padding: 6px;background-color: rgb(0 0 0 / 0.6);" title="slide_preview.discard" on:click={() => stagedSlide.set(null)} />
+                    {#if !editSlide || $stagedMedia}
+                        <MaterialButton icon="close" style="padding: 6px;background-color: rgb(0 0 0 / 0.6);" title="slide_preview.discard" on:click={() => (stagedSlide.set(null), stagedMedia.set(null))} />
                     {/if}
                 </div>
             {:else}

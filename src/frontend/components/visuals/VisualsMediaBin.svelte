@@ -8,10 +8,12 @@
     import { translateText } from "../../utils/language"
     import { imageExtensions, videoExtensions } from "../../values/extensions"
     import { addToMediaBin, MEDIA_BIN_ID, mediaBinUpdated } from "../drawer/media/mediaBin"
+    import { previewMedia } from "../drawer/media/playMedia"
     import MediaBinDropZone from "../drawer/media/MediaBinDropZone.svelte"
     import { encodeFilePath, getExtension, getFileName, getMediaType, loadThumbnail, mediaSize, removeExtension } from "../helpers/media"
     import T from "../helpers/T.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
+    import { stagedMedia } from "../output/preview/slidePreview"
     import { draggedMedia, putFileInCell, selectedCell } from "./visuals"
 
     // The images & videos of the media bin beside the grid, to drag them into it. The ready-made clips are files there as well.
@@ -39,6 +41,11 @@
         // space and the arrow keys should still change the slide after a click
         if (e.detail) (e.currentTarget as HTMLElement).blur()
         if ($selectedCell) putFileInCell($selectedCell, filePath)
+    }
+
+    function preview(e: MouseEvent, { path: filePath, name }: File) {
+        if (e.detail) (e.currentTarget as HTMLElement).blur()
+        previewMedia({ path: filePath, type: getMediaType(getExtension(name)) })
     }
 
     let hovered = ""
@@ -69,28 +76,31 @@
         <div class="files">
             {#each shown as file (file.path)}
                 {@const isVideo = getMediaType(getExtension(file.name)) === "video"}
-                <button
-                    draggable="true"
-                    data-title={file.name}
-                    on:click={(e) => click(e, file.path)}
-                    on:mouseenter={() => (hovered = file.path)}
-                    on:mouseleave={() => (hovered = "")}
-                    on:dragstart={(e) => {
-                        draggedMedia.set(file.path)
-                        e.dataTransfer?.setData("text", file.name)
-                    }}
-                    on:dragend={() => draggedMedia.set("")}
-                >
-                    <div class="picture">
-                        {#await loadThumbnail(file.path, mediaSize.drawerSize) then src}
-                            <img src={encodeFilePath(src || file.path)} alt="" draggable="false" loading="lazy" />
-                        {/await}
-                        {#if hovered === file.path && isVideo}
-                            <video src={encodeFilePath(file.path)} muted loop autoplay />
-                        {/if}
-                    </div>
-                    <span>{removeExtension(file.name)}</span>
-                </button>
+                <div class="file">
+                    <button
+                        class="play"
+                        draggable="true"
+                        data-title={file.name}
+                        on:click={(e) => click(e, file.path)}
+                        on:mouseenter={() => (hovered = file.path)}
+                        on:mouseleave={() => (hovered = "")}
+                        on:dragstart={(e) => {
+                            draggedMedia.set(file.path)
+                            e.dataTransfer?.setData("text", file.name)
+                        }}
+                        on:dragend={() => draggedMedia.set("")}
+                    >
+                        <div class="picture">
+                            {#await loadThumbnail(file.path, mediaSize.drawerSize) then src}
+                                <img src={encodeFilePath(src || file.path)} alt="" draggable="false" loading="lazy" />
+                            {/await}
+                            {#if hovered === file.path && isVideo}
+                                <video src={encodeFilePath(file.path)} muted loop autoplay />
+                            {/if}
+                        </div>
+                    </button>
+                    <button class="title" class:staged={$stagedMedia?.id === file.path} data-title={translateText("visuals.preview_clip", $dictionary)} on:click={(e) => preview(e, file)}>{removeExtension(file.name)}</button>
+                </div>
             {/each}
             {#if loaded && !files.length}
                 <p class="empty"><T id="media.bin_empty" /></p>
@@ -135,16 +145,23 @@
         padding: 0 8px 12px;
         overflow-y: auto;
     }
+    .file {
+        min-width: 0;
+        overflow: hidden;
+        background-color: var(--primary);
+        border-radius: 6px;
+    }
     .files button {
+        display: block;
+        width: 100%;
         min-width: 0;
         padding: 0;
         overflow: hidden;
         font: inherit;
         text-align: start;
         color: var(--text);
-        background-color: var(--primary);
+        background: none;
         border: none;
-        border-radius: 6px;
         cursor: pointer;
     }
     .files button:hover {
@@ -163,13 +180,15 @@
         height: 100%;
         object-fit: cover;
     }
-    span {
-        display: block;
+    .files .title {
         padding: 4px 7px;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
         font-size: 0.85em;
+    }
+    .files .title.staged {
+        background-color: #1e8a3c;
     }
     .empty {
         grid-column: 1 / -1;
