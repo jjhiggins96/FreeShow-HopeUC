@@ -8,9 +8,10 @@
     import T from "../helpers/T.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import { stagedMedia } from "../output/preview/slidePreview"
-    import { addColumn, addLayer, changeColumn, changeLayer, clearLayer, draggedMedia, getGrid, getLiveLayers, getLiveVisuals, getStagedId, moveFader, playCell, playColumn, previewCell, putFileInCell, putInCell, removeColumn, removeLayer, selectedCell, setIsMood, updateColumns, updateLayers } from "./visuals"
+    import SlidesTile from "./SlidesTile.svelte"
+    import { addColumn, addLayer, changeColumn, changeLayer, clearLayer, draggedMedia, getFlow, getGrid, getLiveLayers, getLiveVisuals, getStagedId, moveFader, playCell, playColumn, previewCell, putFileInCell, putInCell, removeColumn, removeLayer, selectedCell, setIsMood, updateColumns, updateLayers } from "./visuals"
     import { getColumnName, getLayerName, moveCell, moveItem, type Cell } from "./visualsGrid"
-    import { BLENDS, CELL_SIZES, MAX_LAYERS, MOOD_COLORS } from "./visualsHelper"
+    import { BLENDS, CELL_SIZES, isSlides, MAX_LAYERS, MOOD_COLORS } from "./visualsHelper"
 
     /** names, colors, order... instead of playing */
     export let editing = false
@@ -192,9 +193,13 @@
                 </div>
                 <div class="playing" data-testid="playing">
                     {#if liveClip}
-                        {#await loadThumbnail(liveClip.path, mediaSize.slideSize) then src}
-                            <img src={encodeFilePath(src)} alt="" draggable="false" />
-                        {/await}
+                        {#if isSlides(liveClip)}
+                            <SlidesTile />
+                        {:else}
+                            {#await loadThumbnail(liveClip.path, mediaSize.slideSize) then src}
+                                <img src={encodeFilePath(src)} alt="" draggable="false" />
+                            {/await}
+                        {/if}
                     {/if}
                 </div>
             </div>
@@ -202,13 +207,15 @@
             {#each grid.columns as column (column.id)}
                 {@const cell = { layerId: layer.id, columnId: column.id }}
                 {@const clip = clipsById[column.cells?.[layer.id]?.clipId || ""]}
+                {@const isOff = isSlides(clip) && getFlow($visuals) !== "lyrics"}
                 <div class="cell" class:live={!!clip && liveClip?.columnId === column.id && liveClip.clipId === clip.id} class:selected={isSelected(cell, $selectedCell)} class:over={!!over && isSelected(cell, over)} role="gridcell" tabindex="-1" on:dragover={(e) => dragover(e, cell)} on:dragleave={() => (over = null)} on:drop={(e) => drop(e, cell)}>
                     <button
                         class="play"
                         draggable={!!clip}
                         disabled={$outLocked && !editing}
                         aria-label={clip ? clip.name : translate("empty_cell", $dictionary)}
-                        data-title={clip?.name || ""}
+                        class:off={isOff}
+                        data-title={isOff ? translate("slides_off", $dictionary) : clip?.name || ""}
                         on:click={(e) => clickCell(e, cell)}
                         on:dragstart={(e) => {
                             draggedCell = cell
@@ -217,9 +224,13 @@
                         on:dragend={() => (draggedCell = over = null)}
                     >
                         {#if clip}
-                            {#await loadThumbnail(clip.path, mediaSize.slideSize) then src}
-                                <img src={encodeFilePath(src)} alt="" draggable="false" />
-                            {/await}
+                            {#if isSlides(clip)}
+                                <SlidesTile />
+                            {:else}
+                                {#await loadThumbnail(clip.path, mediaSize.slideSize) then src}
+                                    <img src={encodeFilePath(src)} alt="" draggable="false" />
+                                {/await}
+                            {/if}
                         {/if}
                     </button>
                     <!-- selects it and shows it in the preview, like in Resolume -->
@@ -424,6 +435,7 @@
         background-color: var(--primary);
     }
     .play {
+        position: relative;
         display: block;
         width: 100%;
         padding: 0;
@@ -431,6 +443,7 @@
         overflow: hidden;
         background-color: rgb(0 0 0 / 0.35);
     }
+    .play.off,
     .play:disabled {
         opacity: 0.5;
     }

@@ -369,6 +369,11 @@
     $: zoomActive = currentOutput.active || (mirror && !preview)
     $: drawZoom = $drawTool === "zoom" && zoomActive ? ($drawSettings.zoom?.size || 200) / 100 : 1
 
+    // VISUALS
+    // a screen without them shows the words as always
+    $: hideVisuals = !layers.includes("background") || sceneHideLayers || slide?.type === "pdf" || slide?.type === "ppt"
+    $: outVisuals = hideVisuals ? null : out.visuals || null
+
     // CLEARING
     $: if (slide !== undefined || currentStyle || layers || sceneHideLayers !== undefined) updateSlide()
     let actualSlide: OutSlide | null = null
@@ -449,52 +454,58 @@
         <Background data={backgroundData} {outputId} transition={transitions.media} {currentStyle} {slideFilter} {ratio} animationStyle={animationData.style?.background || ""} {mirror} />
     {/if}
 
-    <!-- looping visuals, covers the background unless that was started later -->
-    {#if layers.includes("background")}
-        {@const hideVisuals = sceneHideLayers || slide?.type === "pdf" || slide?.type === "ppt"}
-        <VisualsStack data={hideVisuals ? null : out.visuals || null} />
-    {/if}
+    <!-- looping visuals, covers the background unless that was started later. The words can be between the layers. -->
+    <VisualsStack data={outVisuals} let:wordsStyle>
+        <!-- colorbars for testing -->
+        {#if $colorbars[outputId]}
+            <Image path="./assets/{$colorbars[outputId]}" mediaStyle={{ rendering: "pixelated", fit: "fill" }} />
+        {/if}
 
-    <!-- colorbars for testing -->
-    {#if $colorbars[outputId]}
-        <Image path="./assets/{$colorbars[outputId]}" mediaStyle={{ rendering: "pixelated", fit: "fill" }} />
-    {/if}
+        <!-- effects -->
+        {#if effectsUnderSlide && !layers.includes("!effects")}
+            <EffectOutput ids={effectsUnderSlide} transition={transitions.overlay} {mirror} />
+        {/if}
 
-    <!-- effects -->
-    {#if effectsUnderSlide && !layers.includes("!effects")}
-        <EffectOutput ids={effectsUnderSlide} transition={transitions.overlay} {mirror} />
-    {/if}
+        <!-- "underlays" -->
+        {#if overlaysActive}
+            <!-- && outUnderlays?.length -->
+            <Overlays {outputId} overlays={clonedOverlays} activeOverlays={outUnderlays} transition={transitions.overlay} {mirror} {preview} styleIdOverride={styleIdOverride || sceneStyleId} />
+        {/if}
 
-    <!-- "underlays" -->
-    {#if overlaysActive}
-        <!-- && outUnderlays?.length -->
-        <Overlays {outputId} overlays={clonedOverlays} activeOverlays={outUnderlays} transition={transitions.overlay} {mirror} {preview} styleIdOverride={styleIdOverride || sceneStyleId} />
-    {/if}
+        <!-- the words of a song -->
+        <div style={wordsStyle ? "position: absolute;inset: 0;" + wordsStyle : "display: contents;"}>
+            <ScrollingLyrics view={lyrics?.view || null} duration={mirror && !preview ? 0 : (lyricsTransition?.duration ?? 500)} />
+        </div>
 
-    <!-- the words of a song -->
-    <ScrollingLyrics view={lyrics?.view || null} duration={mirror && !preview ? 0 : (lyricsTransition?.duration ?? 500)} />
+        <!-- slide -->
+        {#if actualSlide?.type === "pdf" && layers.includes("background")}
+            <span style="zoom: {1 / ratio};">
+                <PdfOutput slide={actualSlide} {currentStyle} transition={slideMediaTransition} />
+            </span>
+        {:else if actualSlide?.type === "ppt" && layers.includes("slide")}
+            <span style="zoom: {1 / ratio};">
+                {#if actualSlide?.screen?.id}
+                    <Window id={actualSlide?.screen?.id} class="media" style="width: 100%;height: 100%;" />
+                {/if}
+            </span>
+        {:else}
+            <div style={wordsStyle ? "position: absolute;inset: 0;" + wordsStyle : "display: contents;"} data-testid="visuals_words">
+                {#each actualSlide && actualSlide.type !== "pdf" ? [{ id: slideInstance, outSlide: actualSlide }] : [] as { id, outSlide } (id)}
+                    <SlideContent {outputId} {outSlide} isClearing={isSlideClearing || isSlideSwitching} slideData={actualSlideData} currentSlide={lyricsSlide || actualCurrentSlide} {currentStyle} {animationData} currentLineId={actualCurrentLineId} {lines} {ratio} {mirror} {preview} transition={actualTextTransition} transitionEnabled={!mirror || preview} styleIdOverride={styleIdOverride || sceneStyleId} refreshCounter={slideRemountCounter} />
 
-    <!-- slide -->
-    {#if actualSlide?.type === "pdf" && layers.includes("background")}
-        <span style="zoom: {1 / ratio};">
-            <PdfOutput slide={actualSlide} {currentStyle} transition={slideMediaTransition} />
-        </span>
-    {:else if actualSlide?.type === "ppt" && layers.includes("slide")}
-        <span style="zoom: {1 / ratio};">
-            {#if actualSlide?.screen?.id}
-                <Window id={actualSlide?.screen?.id} class="media" style="width: 100%;height: 100%;" />
-            {/if}
-        </span>
-    {:else}
-        {#each actualSlide && actualSlide.type !== "pdf" ? [{ id: slideInstance, outSlide: actualSlide }] : [] as { id, outSlide } (id)}
-            <SlideContent {outputId} {outSlide} isClearing={isSlideClearing || isSlideSwitching} slideData={actualSlideData} currentSlide={lyricsSlide || actualCurrentSlide} {currentStyle} {animationData} currentLineId={actualCurrentLineId} {lines} {ratio} {mirror} {preview} transition={actualTextTransition} transitionEnabled={!mirror || preview} styleIdOverride={styleIdOverride || sceneStyleId} refreshCounter={slideRemountCounter} />
+                    <!-- metadata -->
+                    <!-- {#if !layers.includes("!metadata")} -->
+                    <Overlay overlay={{ items: currentMetadataItems }} isClearing={isMetadataClearing || isSlideClearing || isSlideSwitching} {outputId} transition={actualTextTransition} styleIdOverride={styleIdOverride || sceneStyleId} />
+                    <!-- {/if} -->
+                {/each}
 
-            <!-- metadata -->
-            <!-- {#if !layers.includes("!metadata")} -->
-            <Overlay overlay={{ items: currentMetadataItems }} isClearing={isMetadataClearing || isSlideClearing || isSlideSwitching} {outputId} transition={actualTextTransition} styleIdOverride={styleIdOverride || sceneStyleId} />
-            <!-- {/if} -->
-        {/each}
-    {/if}
+                <!-- it goes black together with the words -->
+                {#if outVisuals?.withWords && actualSlide?.attributionString}
+                    <p class="attributionString">{actualSlide.attributionString.slice(0, 135)}</p>
+                {/if}
+            </div>
+        {/if}
+    </VisualsStack>
 
     <!-- effects -->
     {#if effectsOverSlide && !layers.includes("!effects")}
@@ -508,7 +519,7 @@
     {/if}
 
     <!-- !layers.includes("!metadata") -->
-    {#if actualSlide?.attributionString && layers.includes("slide")}
+    {#if actualSlide?.attributionString && layers.includes("slide") && !outVisuals?.withWords}
         {#if mirror}
             <p class="attributionString">{actualSlide.attributionString.slice(0, 135)}</p>
         {:else}

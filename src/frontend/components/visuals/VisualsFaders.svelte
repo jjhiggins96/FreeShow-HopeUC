@@ -4,7 +4,7 @@
     import Icon from "../helpers/Icon.svelte"
     import T from "../helpers/T.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
-    import { changeColumn, changeLayer, clearLayer, clearVisuals, getGrid, getLiveLayers, getLiveVisuals, getMaster, master, moveFader, playColumn, toggleBlack } from "./visuals"
+    import { changeColumn, changeLayer, clearLayer, clearVisuals, getFlow, getGrid, getLiveLayers, getLiveVisuals, getMaster, master, moveFader, playColumn, toggleBlack } from "./visuals"
     import { getColumnClip, getColumnName, getLayerName } from "./visualsGrid"
 
     // Laid out like a small fader controller: a channel for each layer, and the columns as buttons below
@@ -17,6 +17,8 @@
 
     const translate = (id: string, _updater: any) => translateText(`visuals.${id}`)
     const getLiveClip = (layerId: string, layers: typeof liveLayers) => layers.find((a) => a.id === layerId)?.clip || null
+
+    $: blackTip = translate(getFlow($visuals) === "lyrics" ? "black_tip_lyrics" : "black_tip", $dictionary)
 
     // the names of the columns, also in the grid
     let renaming = false
@@ -59,8 +61,8 @@
         </div>
 
         <div class="black">
-            <button class:on={black === "fade"} aria-pressed={black === "fade"} disabled={$outLocked || (!live && !black)} data-title={translate("black_tip", $dictionary)} on:click={(e) => (blur(e), toggleBlack("fade"))}><span class="light"></span>{translate("fade_to_black", $dictionary)}</button>
-            <button class:on={black === "cut"} aria-pressed={black === "cut"} disabled={$outLocked || (!live && !black)} data-title={translate("black_tip", $dictionary)} on:click={(e) => (blur(e), toggleBlack("cut"))}><span class="light"></span>{translate("blackout", $dictionary)}</button>
+            <button class:on={black === "fade"} aria-pressed={black === "fade"} disabled={$outLocked || (!live && !black)} data-title={blackTip} on:click={(e) => (blur(e), toggleBlack("fade"))}><span class="light"></span>{translate("fade_to_black", $dictionary)}</button>
+            <button class:on={black === "cut"} aria-pressed={black === "cut"} disabled={$outLocked || (!live && !black)} data-title={blackTip} on:click={(e) => (blur(e), toggleBlack("cut"))}><span class="light"></span>{translate("blackout", $dictionary)}</button>
             <button disabled={$outLocked || !live} on:click={(e) => (blur(e), clearVisuals())}>{translate("fade_out", $dictionary)}</button>
         </div>
     </div>

@@ -1,7 +1,12 @@
 <script lang="ts">
     import { onDestroy } from "svelte"
+    import { uid } from "uid"
     import type { OutVisuals, OutVisualsLayer } from "../../../../types/Visuals"
+    import { isSlides, withoutSlides } from "../../visuals/visualsHelper"
     import VisualsLayer from "./VisualsLayer.svelte"
+    import { getFilter, getTintMatrix, getTransform } from "./visualsLook"
+
+    // The words are in the slot. They go on top, or in the layers if the slides are in the grid.
 
     export let data: OutVisuals | null = null
 
@@ -38,16 +43,51 @@
             }, fade)
         }
     }
+
+    // WORDS
+
+    const tintId = `tint-${uid()}`
+    let width = 0
+    $: slidesLayer = (data && !data.covered && data.layers.find((a) => isSlides(a.clip))) || null
+    $: look = slidesLayer?.clip || null
+    $: wordsStyle = slidesLayer && look ? `opacity: ${slidesLayer.opacity};transition: opacity 200ms linear;mix-blend-mode: ${slidesLayer.blend};filter: ${getFilter(look, tintId, width)};${getTransform(look, width, false)}` : ""
+
+    // the items are moved when the order changes, so the clips keep playing
+    type Entry = { id: string; index?: number; layer?: OutVisualsLayer }
+    $: entries = getEntries(layers, slidesLayer?.id || "", !!data?.withWords)
+    function getEntries(layers: OutVisualsLayer[], slidesId: string, withWords: boolean): Entry[] {
+        const list: Entry[] = withoutSlides(layers).map((layer, index) => ({ id: `layer_${layer.id}`, index, layer }))
+        const place = slidesId ? layers.findIndex((a) => a.id === slidesId) + 1 : list.length
+        const black = { id: "black" }
+        if (!withWords) return [...list, black, { id: "words" }]
+        return [...list.slice(0, place), { id: "words" }, ...list.slice(place), black]
+    }
 </script>
 
-{#each layers as layer, i (layer.id)}
-    <VisualsLayer {layer} covered={!!data?.covered} {fade} index={i} />
+{#each entries as { id, index, layer } (id)}
+    {#if layer}
+        <VisualsLayer {layer} covered={!!data?.covered} {fade} {index} />
+    {:else if id === "words"}
+        {#if look?.tint}
+            <svg width="0" height="0"><filter id={tintId} color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values={getTintMatrix(look.tint)} /></filter></svg>
+        {/if}
+        <slot {wordsStyle} />
+    {:else if layers.length}
+        <div class="black" style="opacity: {darkness};transition: {darknessFade ? `opacity ${darknessFade}ms linear` : 'none'};" data-testid="visuals_black" />
+    {/if}
 {/each}
-{#if layers.length}
-    <div class="black" style="opacity: {darkness};transition: {darknessFade ? `opacity ${darknessFade}ms linear` : 'none'};" data-testid="visuals_black" />
-{/if}
+<div class="size" bind:clientWidth={width} />
 
 <style>
+    svg {
+        position: absolute;
+    }
+    .size {
+        position: absolute;
+        inset: 0;
+        visibility: hidden;
+        pointer-events: none;
+    }
     .black {
         position: absolute;
         inset: 0;

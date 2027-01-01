@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest"
 import type { OutVisuals, VisualClip } from "../../../types/Visuals"
-import { addReadyMadeColumns, getCell, getColumns, getColumnTargets, getLayers, getOutLayers, getValidClipSettings, getValidLayerSettings, moveCell, moveItem, placeClips, setCell } from "./visualsGrid"
-import { coverVisuals, getDrift, isDark, pressBlack, showMaster, sortReadyMade } from "./visualsHelper"
+import { addReadyMadeColumns, getCell, getColumnClip, getColumns, getColumnTargets, getLayers, getOutLayers, getValidClipSettings, getValidLayerSettings, moveCell, moveItem, placeClips, setCell } from "./visualsGrid"
+import { coverVisuals, getDrift, isDark, pressBlack, showMaster, SLIDES_CLIP, withoutSlides, sortReadyMade } from "./visualsHelper"
 
 const visuals: OutVisuals = { layers: [], fade: 0 }
 
@@ -159,5 +159,33 @@ describe("master", () => {
         expect(isDark({ level: 0.5, black: "" })).toBe(false)
         expect(isDark({ level: 1, black: "cut" })).toBe(true)
         expect(isDark({ level: 0, black: "" })).toBe(true)
+    })
+})
+
+describe("slides as an input", () => {
+    const clips = [clip("x"), SLIDES_CLIP]
+    const slides = { clipId: SLIDES_CLIP.id }
+    const columns = [
+        { id: "a", name: "", color: "", cells: { [layer1]: slides, [layer2]: { clipId: "x" } } },
+        { id: "b", name: "", color: "", cells: { [layer1]: { clipId: "x" }, [layer2]: slides } },
+        { id: "c", name: "", color: "", cells: { [layer1]: slides, [layer2]: slides } }
+    ]
+    const grid = { layers, columns, clips }
+    const ids = (out: any[]) => out.slice(0, 2).map((layer) => layer.clip?.clipId || "")
+    const play = (previous: any[], columnId: string) => getOutLayers(grid, previous, getColumnTargets(grid, columnId), 1000)
+
+    test("each column has them in another place", () => {
+        const first = play([], "a")
+        expect(ids(first)).toEqual(["slides", "x"])
+        expect(ids(play(first, "b"))).toEqual(["x", "slides"])
+        expect(ids(withoutSlides(first))).toEqual(["", "x"])
+    })
+    test("they are only in one layer: the last started, or the highest", () => {
+        expect(ids(play([], "c"))).toEqual(["", "slides"])
+        expect(ids(getOutLayers(grid, play([], "b"), { [layer1]: "a" }, 2000))).toEqual(["slides", ""])
+    })
+    test("a column is shown as its other clip", () => {
+        expect(getColumnClip(columns[0], layers, clips)?.id).toBe("x")
+        expect(getColumnClip(columns[2], layers, clips)?.id).toBe("slides")
     })
 })

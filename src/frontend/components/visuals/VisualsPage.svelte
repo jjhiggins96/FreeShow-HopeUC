@@ -13,16 +13,18 @@
     import T from "../helpers/T.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import ClipSettings from "./ClipSettings.svelte"
+    import SlidesTile from "./SlidesTile.svelte"
     import { addClips, addReadyMade, clearVisuals, draggedMedia, getClips, getFade, getLiveLayers, getLiveVisuals, getMaster, master, putInCell, removeClip, repairClips, saveLive, selectedCell, setFade, showVisuals, visualsTab } from "./visuals"
     import type { Cell } from "./visualsGrid"
     import VisualsFaders from "./VisualsFaders.svelte"
     import VisualsGrid from "./VisualsGrid.svelte"
-    import { isDark, MAX_FADE } from "./visualsHelper"
+    import { isDark, isSlides, MAX_FADE, SLIDES_CLIP } from "./visualsHelper"
 
     const PICKER_ID = "visuals"
 
     $: clips = getClips($visuals)
     $: libraries = [
+        { id: "inputs", items: [SLIDES_CLIP] },
         { id: "clips", items: clips.filter((a) => !a.isEffect) },
         { id: "effects", items: clips.filter((a) => a.isEffect) }
     ]
@@ -179,7 +181,9 @@
             {#each libraries as { id, items } (id)}
                 <div class="heading">
                     <h3><T id="visuals.{id}" /></h3>
-                    <MaterialButton icon="add" variant="outlined" on:click={() => pickClips(id === "effects")} small><T id="visuals.add_{id}" /></MaterialButton>
+                    {#if id !== "inputs"}
+                        <MaterialButton icon="add" variant="outlined" on:click={() => pickClips(id === "effects")} small><T id="visuals.add_{id}" /></MaterialButton>
+                    {/if}
                 </div>
                 <div class="clips" data-testid={id}>
                     {#each items as clip (clip.id)}
@@ -197,15 +201,19 @@
                                 }}
                                 on:dragend={() => (draggedClip = "")}
                             >
-                                {#await loadThumbnail(clip.path, mediaSize.slideSize) then src}
-                                    <img src={encodeFilePath(src)} alt="" draggable="false" />
-                                {/await}
+                                {#if isSlides(clip)}
+                                    <SlidesTile />
+                                {:else}
+                                    {#await loadThumbnail(clip.path, mediaSize.slideSize) then src}
+                                        <img src={encodeFilePath(src)} alt="" draggable="false" />
+                                    {/await}
+                                {/if}
                                 {#if hovered === clip.id && clip.type === "video"}
                                     <video src={encodeFilePath(clip.path)} muted loop autoplay />
                                 {/if}
                             </button>
                             <p>{clip.name}</p>
-                            {#if editing}
+                            {#if editing && !isSlides(clip)}
                                 <div class="remove"><MaterialButton icon="delete" title="visuals.remove_clip" on:click={() => deleteClip(clip.id)} /></div>
                             {/if}
                         </div>
