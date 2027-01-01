@@ -45,6 +45,9 @@ const fileNameOf = (path: string) => (path.split(/[\\/]/).pop() || "").replace(/
 // "Aurora 2" if there was another file with that name
 export const isReadyMade = (path: string, name: string) => fileNameOf(path).replace(/ \d+$/, "") === name
 
+/** empty if it's another file */
+export const getReadyMadeName = (path: string) => READY_MADE.find((name) => isReadyMade(path, name)) || ""
+
 export function sortReadyMade(paths: string[]) {
     const position = (path: string) => READY_MADE.findIndex((name) => isReadyMade(path, name)) >>> 0
     return [...paths].sort((a, b) => position(a) - position(b))

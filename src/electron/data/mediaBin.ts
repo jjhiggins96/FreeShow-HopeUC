@@ -28,16 +28,22 @@ export function addToMediaBin(files: MediaBinFile[]): Promise<MediaBinResult> {
 }
 
 /** copied out of the app, so they work as any other media and don't move when the app is updated */
-export function addReadyMadeVisuals(sourceFolder = READY_MADE_FOLDER): Promise<ReadyMadeVisuals> {
-    const result = queue.then(async () => ({ backgrounds: await copyReadyMade(path.join(sourceFolder, "backgrounds")), effects: await copyReadyMade(path.join(sourceFolder, "effects")) }))
+export function addReadyMadeVisuals(names?: string[], sourceFolder = READY_MADE_FOLDER): Promise<ReadyMadeVisuals> {
+    const result = queue.then(async () => {
+        const visuals: ReadyMadeVisuals = { backgrounds: [], effects: [], failed: [] }
+        for (const type of ["backgrounds", "effects"] as const) visuals[type] = await copyReadyMade(path.join(sourceFolder, type), names, visuals)
+        return visuals
+    })
     queue = result.catch(() => null)
     return result
 }
 
-async function copyReadyMade(folder: string) {
+async function copyReadyMade(folder: string, names: string[] | undefined, result: ReadyMadeVisuals) {
     const added: string[] = []
     for (const name of await fs.promises.readdir(folder)) {
         if (!videoExtensions.includes(getExtension(name))) continue
+        const clipName = path.basename(name, path.extname(name))
+        if (names && !names.includes(clipName)) continue
 
         try {
             // read & written, as copying straight out of the packaged app isn't supported everywhere
@@ -47,6 +53,8 @@ async function copyReadyMade(folder: string) {
             added.push(filePath)
         } catch (err) {
             console.error("Could not add ready-made visual:", err)
+            result.failed.push(clipName)
+            if ((err as NodeJS.ErrnoException)?.code === "ENOSPC") result.isDiskFull = true
         }
     }
     return added

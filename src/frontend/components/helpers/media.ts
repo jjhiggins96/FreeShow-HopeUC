@@ -178,6 +178,12 @@ function clearMediaCaches() {
     mediaExistsCache.clear()
 }
 
+/** a file has been put back */
+export function forgetMedia(paths: string[]) {
+    clearMediaCaches()
+    loadedMediaThumbnails.update((a) => Object.fromEntries(Object.entries(a).filter(([id]) => !paths.some((path) => id.startsWith(path + "-")))))
+}
+
 audioFolders.subscribe(clearMediaCaches)
 mediaFolders.subscribe(clearMediaCaches)
 

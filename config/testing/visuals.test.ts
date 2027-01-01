@@ -429,6 +429,55 @@ test("The ready-made clips fill the empty columns, and effects go on top", async
     await expectShown(["Blue flow"])
 })
 
+test("Clips come back after their files are gone", async () => {
+    await fadeOutAll()
+    const bin = path.dirname(await binFile("Sunrise.mp4"))
+    const gone = ["Sunrise.mp4", "Dust.mp4", "Ember.mp4"]
+    const away = tmpFolder()
+    gone.forEach((name) => {
+        fs.copyFileSync(path.join(bin, name), path.join(away, name))
+        fs.rmSync(path.join(bin, name))
+    })
+
+    // opening the page puts back the ones that come with the app, and tells about the others
+    await tab("Show")
+    await tab("Visuals")
+    await expect(main.getByTestId("missing_clips")).toContainText("Ember")
+    await expect(main.getByTestId("missing_clips")).not.toContainText("Sunrise")
+    await delay(500)
+    await screenshot("missing-clips")
+    expect(fs.statSync(path.join(bin, "Sunrise.mp4")).size).toBe(fs.statSync(path.join(away, "Sunrise.mp4")).size)
+    expect(fs.existsSync(path.join(bin, "Dust.mp4"))).toBe(true)
+    await mood("Upbeat").click()
+    await delay(1_000)
+    expect(await shown()).toEqual([])
+
+    // copied back by hand
+    fs.copyFileSync(path.join(away, "Ember.mp4"), path.join(bin, "Ember.mp4"))
+    await main.getByText("Look again").click()
+    await expect(main.getByTestId("missing_clips")).toHaveCount(0)
+    await mood("Upbeat").click()
+    await expectShown(["Ember"])
+
+    // also when it's only noticed on the way to the screens
+    fs.rmSync(path.join(bin, "Teal Drift.mp4"))
+    await mood("Sermon").click()
+    await expectShown(["Teal Drift"])
+    await fadeOutAll()
+    await cell(1, 1).locator(".play").click()
+    await expectShown(["Blue flow"])
+})
+
+async function fadeOutAll() {
+    const button = main.locator(".header").getByText("Fade visuals out")
+    await button.click()
+    await expectShown([])
+}
+const binFile = async (name: string) => {
+    const file = folders.map((a) => fs.readdirSync(a.name, { recursive: true, encoding: "utf8" }).map((b) => path.join(a.name, b))).flat().find((a) => a.endsWith(name))
+    return file!
+}
+
 const styleOf = (index: number) => outputWindow.locator(`[data-testid=visuals_layer_${index}] [data-path]`).last().getAttribute("style")
 
 test("Build a look with layers, faders and blend modes", async () => {

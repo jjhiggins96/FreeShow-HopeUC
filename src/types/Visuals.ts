@@ -80,6 +80,9 @@ export interface Visuals {
 export interface ReadyMadeVisuals {
     backgrounds: string[]
     effects: string[]
+    /** names of the ones that couldn't be copied */
+    failed: string[]
+    isDiskFull?: boolean
 }
 
 export interface OutVisualsClip extends VisualCell {

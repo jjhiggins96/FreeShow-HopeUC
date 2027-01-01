@@ -83,6 +83,13 @@
         }, 30)
     }
 
+    // it's tried again the next time it's started
+    function failed(key: number) {
+        if (key !== keys) return
+        items = items.filter((a) => a.key !== key)
+        previousPath = ""
+    }
+
     // LOOK
 
     let width = 0
@@ -168,9 +175,9 @@
         <div class="clip" style={getStyle(item, layer, covered, changing, width)} data-path={item.data.path}>
             {#if item.data.type === "video"}
                 <!-- data-animated: keeps the page busy (MainOutput.svelte) -->
-                <video use:release bind:this={videos[item.key]} src={encodeFilePath(item.data.path)} style={getTransform(item.data, width)} muted loop autoplay playsinline data-animated on:loadedmetadata={(e) => start(e, item.data)} on:canplay={() => loaded(item.key)} />
+                <video use:release bind:this={videos[item.key]} src={encodeFilePath(item.data.path)} style={getTransform(item.data, width)} muted loop autoplay playsinline data-animated on:loadedmetadata={(e) => start(e, item.data)} on:canplay={() => loaded(item.key)} on:error={() => failed(item.key)} />
             {:else}
-                <img src={encodeFilePath(item.data.path)} style={getTransform(item.data, width)} alt="" draggable="false" on:load={() => loaded(item.key)} />
+                <img src={encodeFilePath(item.data.path)} style={getTransform(item.data, width)} alt="" draggable="false" on:load={() => loaded(item.key)} on:error={() => failed(item.key)} />
             {/if}
         </div>
     {/each}
