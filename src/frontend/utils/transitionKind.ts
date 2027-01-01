@@ -4,7 +4,7 @@ import type { Transition, TransitionData, TransitionType } from "../../types/Sho
 // Stored as the normal transition data, so everything else that uses transitions keeps working.
 
 export type TransitionTarget = "text" | "media"
-export type SimpleKind = "cut" | "dissolve" | "fade"
+export type SimpleKind = "cut" | "dissolve" | "fade" | "lyrics"
 /** "custom" = different transitions in/out/between */
 export type TransitionKind = SimpleKind | Exclude<TransitionType, "none" | "fade"> | "custom"
 
@@ -12,7 +12,7 @@ export const DEFAULT_DURATION: { [key in TransitionTarget]: number } = { text: 5
 
 // backgrounds always blend into each other when fading
 export const simpleKinds: { [key in TransitionTarget]: SimpleKind[] } = {
-    text: ["cut", "dissolve", "fade"],
+    text: ["cut", "dissolve", "fade", "lyrics"],
     media: ["cut", "dissolve"]
 }
 
@@ -46,7 +46,7 @@ export function getTransitionDuration(transition: Transition | undefined, target
 
 export function withKind(transition: Transition | undefined, kind: SimpleKind, target: TransitionTarget): Transition {
     const updated: Transition = {
-        type: kind === "cut" ? "none" : "fade",
+        type: kind === "cut" ? "none" : kind === "lyrics" ? "lyrics" : "fade",
         // a fade without any duration would look like a cut
         duration: getTransitionDuration(transition, target) || DEFAULT_DURATION[target],
         easing: transition?.easing || "sine"
@@ -58,7 +58,7 @@ export function withKind(transition: Transition | undefined, kind: SimpleKind, t
 }
 
 export function withDuration(transition: Transition | undefined, duration: number, target: TransitionTarget): Transition {
-    const updated: Transition = transition ? { ...transition, duration } : { ...withKind(undefined, simpleKinds[target].at(-1)!, target), duration }
+    const updated: Transition = transition ? { ...transition, duration } : { ...withKind(undefined, target === "text" ? "fade" : "dissolve", target), duration }
     if (updated.in) updated.in = { ...updated.in, duration }
     if (updated.out) updated.out = { ...updated.out, duration }
     if (updated.between) updated.between = { ...updated.between, duration }

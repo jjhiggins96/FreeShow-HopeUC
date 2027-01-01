@@ -42,7 +42,7 @@
 </script>
 
 <div class="transitionBar" data-testid="transition_bar">
-    <span class="label"><Icon id="transition" size={1.1} white right /><T id="popup.transition" /></span>
+    <span class="label" data-title={translateText("popup.transition")}><Icon id="transition" size={1.1} white right /><span class="text"><T id="popup.transition" /></span></span>
 
     <div class="buttons targets">
         {#each targets as id}
@@ -136,9 +136,14 @@
         cursor: pointer;
     }
     /* keeps everything on one row on a MacBook Air */
-    @container (max-width: 980px) {
+    @container (max-width: 1040px) {
         .speed input {
             width: 80px;
+        }
+    }
+    @container (max-width: 900px) {
+        .label .text {
+            display: none;
         }
     }
     .speed.disabled input {
