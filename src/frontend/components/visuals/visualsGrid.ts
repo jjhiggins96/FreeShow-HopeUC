@@ -54,6 +54,13 @@ export function setCell(columns: VisualMood[], { layerId, columnId }: Cell, valu
 
 export const getCell = (columns: VisualMood[], { layerId, columnId }: Cell) => columns.find((a) => a.id === columnId)?.cells?.[layerId] || null
 
+/** all clips of a column or layer, the same array is returned if there are none */
+export function emptyCells(columns: VisualMood[], { layerId, columnId }: Partial<Cell>) {
+    const isRemoved = (column: VisualMood, id: string) => (!columnId || column.id === columnId) && (!layerId || id === layerId)
+    if (!columns.some((column) => Object.keys(column.cells || {}).some((id) => isRemoved(column, id)))) return columns
+    return columns.map((column) => ({ ...column, cells: Object.fromEntries(Object.entries(column.cells || {}).filter(([id]) => !isRemoved(column, id))) }))
+}
+
 /** they switch places, unless it's a copy */
 export function moveCell(columns: VisualMood[], from: Cell, to: Cell, copy = false) {
     const value = getCell(columns, from)

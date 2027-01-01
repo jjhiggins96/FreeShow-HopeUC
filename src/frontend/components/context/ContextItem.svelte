@@ -53,6 +53,7 @@
     import { getLayoutRef, getSlideHighlightIndexes } from "../helpers/show"
     import { _show } from "../helpers/shows"
     import T from "../helpers/T.svelte"
+    import { getGridMenuState } from "../visuals/gridMenu"
     import { type ContextMenuItem, contextMenuItems } from "./contextMenus"
     import { menuClick } from "./menuClick"
 
@@ -494,6 +495,9 @@
     }
 
     if (conditions[id]) conditions[id]()
+
+    const gridMenuState = getGridMenuState(id, contextElem)
+    if (gridMenuState) ({ disabled, enabled } = gridMenuState)
 
     function contextItemClick() {
         if (disabled) return

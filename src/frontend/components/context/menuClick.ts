@@ -127,6 +127,7 @@ import type { ContextMenuItem } from "./contextMenus"
 import { moveThemeSlide } from "../themes/themeEditor"
 import { isInFolder } from "../helpers/themeFolders"
 import { getThemeSlides, packTheme } from "../helpers/themeSlides"
+import { gridMenuActions } from "../visuals/gridMenu"
 
 interface ObjData {
     sel: Selected | null
@@ -148,6 +149,8 @@ export function menuClick(id: string, enabled = true, menu: ContextMenuItem | nu
 }
 
 const clickActions = {
+    // the grid of visuals
+    ...gridMenuActions,
     // file
     save: () => save(),
     import_more: () => activePopup.set("import"),

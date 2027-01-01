@@ -606,6 +606,58 @@ const binFile = async (name: string) => {
 
 const styleOf = (index: number) => outputWindow.locator(`[data-testid=visuals_layer_${index}] [data-path]`).last().getAttribute("style")
 
+test("Clips are removed, copied and pasted with a right click", async () => {
+    const menu = main.locator(".contextMenu")
+    const pick = async (target: Locator, name: string) => {
+        await target.click({ button: "right" })
+        await menu.getByText(name, { exact: true }).click()
+        await expect(menu).toHaveCount(0)
+    }
+    await cell(1, 1).locator(".play").click()
+    await expectShown(["Blue flow"])
+
+    await cell(1, 1).locator(".play").click({ button: "right" })
+    await expect(menu.getByText("Remove from the grid")).toBeVisible()
+    await delay(300)
+    await screenshot("grid-menu")
+    // only closes the menu, and doesn't clear the screens
+    await main.keyboard.press("Escape")
+    await expect(menu).toHaveCount(0)
+    await delay(500)
+    expect(await shown()).toEqual(["Blue flow"])
+
+    await pick(cell(1, 1).locator(".play"), "Copy")
+    await pick(cell(3, 1), "Paste")
+    await expect(cell(3, 1)).toContainText("Blue flow")
+    await pick(cell(3, 1).locator(".label"), "Remove from the grid")
+    await expect(cell(3, 1)).not.toContainText("Blue flow")
+    // the screens stay like they are, also when the playing one is removed
+    await pick(cell(1, 1).locator(".play"), "Cut")
+    await expect(cell(1, 1)).not.toContainText("Blue flow")
+    await delay(2_500)
+    expect(await shown()).toEqual(["Blue flow"])
+    await pick(cell(1, 1), "Paste")
+    await expect(cell(1, 1)).toContainText("Blue flow")
+
+    // a whole column or layer
+    await pick(cell(1, 1).locator(".play"), "Copy")
+    await pick(grid().locator(".column").first(), "Insert a column after this one")
+    await pick(cell(1, 2), "Paste")
+    await pick(cell(3, 2), "Paste")
+    await pick(grid().locator(".column").nth(1), "Remove all clips from this column")
+    await main.locator(".popup").getByText("Yes").click()
+    await expect(cell(1, 2)).not.toContainText("Blue flow")
+    await expect(cell(3, 2)).not.toContainText("Blue flow")
+    await expect(cell(1, 1)).toContainText("Blue flow")
+    await pick(grid().locator(".column").nth(1), "Remove column")
+    await expect(cell(1, 2)).toContainText("Ember")
+
+    // the name of a layer can be changed from its menu
+    await pick(layer(4).locator(".strip .name"), "Rename")
+    await expect(main.getByTestId("grid_editor").locator("input.edit")).toBeFocused()
+    await main.getByText("Done").first().click()
+})
+
 test("Build a look with layers, faders and blend modes", async () => {
     test.setTimeout(120_000)
     const slideTo = (name: string, value: number) => settings().getByLabel(name).fill(String(value))
