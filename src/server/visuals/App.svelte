@@ -163,6 +163,21 @@
         const cell = state?.columns.find((a) => a.id === live?.columnId)?.cells[layerId]
         return live && cell ? { ...cell, ...all["VISUALS_CLIP" + layerId + live.columnId]?.settings } : null
     }
+    $: master = changed["VISUALS_MASTERmaster"]?.settings.opacity ?? state?.master ?? 1
+
+    // PAGES
+
+    const VIEW_KEY = "visuals_view"
+    const views = [
+        { id: "clips", name: "Moods and clips" },
+        { id: "faders", name: "Faders" }
+    ]
+    let view = localStorage.getItem(VIEW_KEY) === "faders" ? "faders" : "clips"
+    function openView(id: string) {
+        view = id
+        localStorage.setItem(VIEW_KEY, id)
+    }
+
     const changeClip = (settings: VisualClipSettings) => liveCell && change("VISUALS_CLIP", { layerId: selected, columnId: liveCell.columnId }, settings)
 
     $: disabled = status !== "ready" || !!state?.locked
@@ -183,6 +198,7 @@
             <p class="now">
                 {#if status !== "ready"}Reconnecting to the computer…
                 {:else if state.locked}The screens are locked on the computer
+                {:else if state.black}<span class="dot" />The visuals are black
                 {:else if liveClips.length}<span class="dot" />{liveName}
                 {:else}No visuals playing{/if}
             </p>
@@ -206,10 +222,23 @@
                 {/if}
             </div>
 
+            <div class="black">
+                {#each [["fade", "Fade to black"], ["cut", "Blackout"]] as [id, name]}
+                    <button class:on={state.black === id} aria-pressed={state.black === id} disabled={disabled || (!state.playing && !state.black)} on:click={() => send("VISUALS_BLACK", id)}>{name}</button>
+                {/each}
+            </div>
             <button class="fade" disabled={disabled || !state.playing} on:click={() => press("VISUALS_FADE_OUT", "fade")}>Fade visuals out</button>
         </aside>
 
-        <main>
+        <main class:showFaders={view === "faders"}>
+            {#if state.columns.length}
+                <div class="views">
+                    {#each views as { id, name }}
+                        <button class:active={view === id} aria-pressed={view === id} on:click={() => openView(id)}>{name}</button>
+                    {/each}
+                </div>
+            {/if}
+
             <div class="moods">
                 {#each state.moods as mood (mood.id)}
                     <button class="mood" class:live={state.live.moodId === mood.id} class:pending={pending === mood.id} style="--color: {mood.color};" {disabled} on:click={() => press("VISUALS_MOOD", mood.id)}>
@@ -221,7 +250,44 @@
                 {/each}
             </div>
 
-            {#if state.columns.length}
+            {#if view === "faders"}
+                <section class="faders" data-testid="faders">
+                    <div class="channels">
+                        {#each state.layers as layer (layer.id)}
+                            {@const live = state?.live.layers[layer.id]}
+                            {@const value = getOpacity(layer, changed)}
+                            <div class="channel">
+                                <p>{layer.name}</p>
+                                <div class="channelPicture" class:playing={!!live}>
+                                    {#if live && thumbnails[live.clipId]}<img src={thumbnails[live.clipId]} alt={state.clips[live.clipId] || ""} />{/if}
+                                </div>
+                                <div class="channelControls">
+                                    <div>
+                                        <button class:on={layer.solo} aria-pressed={!!layer.solo} {disabled} on:click={() => send("VISUALS_LAYER", { layerId: layer.id, settings: { solo: !layer.solo } })}>Solo</button>
+                                        <button class:on={layer.hidden} aria-pressed={!!layer.hidden} {disabled} on:click={() => send("VISUALS_LAYER", { layerId: layer.id, settings: { hidden: !layer.hidden } })}>Hide</button>
+                                        <button disabled={disabled || !live} on:click={() => send("VISUALS_CLEAR_LAYER", layer.id)}>Clear</button>
+                                    </div>
+                                    <input type="range" min="0" max="1" step="0.01" aria-label="{layer.name} fader" style="--value: {value};" {value} {disabled} on:input={(e) => change("VISUALS_LAYER", { layerId: layer.id }, { opacity: Number(e.currentTarget.value) })} />
+                                </div>
+                            </div>
+                        {/each}
+                        <div class="channel master">
+                            <p>Master</p>
+                            <div class="channelControls">
+                                <input type="range" min="0" max="1" step="0.01" aria-label="Master fader" style="--value: {master};" value={master} {disabled} on:input={(e) => change("VISUALS_MASTER", { layerId: "master" }, { opacity: Number(e.currentTarget.value) })} />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="columnButtons">
+                        {#each state.columns as column (column.id)}
+                            <button class:on={state.live.moodId === column.id} class:pending={pending === column.id} style={column.color ? `border-bottom-color: ${column.color};` : ""} {disabled} on:click={() => press("VISUALS_COLUMN", column.id)}>
+                                <span class="number">{column.number}</span>
+                                <span class="columnName">{column.label}</span>
+                            </button>
+                        {/each}
+                    </div>
+                </section>
+            {:else if state.columns.length}
                 <section class="grid" data-testid="grid">
                     {#each layers as layer (layer.id)}
                         {@const live = state?.live.layers[layer.id]}
@@ -387,11 +453,28 @@
     .fade {
         flex-shrink: 0;
         min-height: 72px;
-        margin-top: auto;
         font-size: 1.2rem;
         font-weight: 700;
         background-color: #444;
         border-radius: 12px;
+    }
+
+    .black {
+        flex-shrink: 0;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: auto;
+    }
+    .black button {
+        min-height: 56px;
+        font-weight: 700;
+        background-color: #444;
+        border-radius: 12px;
+    }
+    .black button.on {
+        color: black;
+        background-color: #ff8a1f;
     }
 
     main {
@@ -543,6 +626,155 @@
         white-space: nowrap;
     }
 
+    /* FADERS */
+
+    .views {
+        display: flex;
+        gap: 4px;
+        width: max-content;
+        margin-bottom: 14px;
+        padding: 4px;
+        background-color: #292929;
+        border-radius: 12px;
+    }
+    .views button {
+        min-height: 44px;
+        padding: 0 20px;
+        font-weight: 700;
+        background: none;
+        border-radius: 9px;
+    }
+    .views button.active {
+        background-color: #1f6feb;
+    }
+    .showFaders .moods {
+        display: none;
+    }
+
+    .faders {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+    .channels {
+        display: flex;
+        gap: 10px;
+        overflow-x: auto;
+    }
+    .channel {
+        flex: 1 0 128px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        max-width: 200px;
+        padding: 10px;
+        background-color: #292929;
+        border-radius: 12px;
+    }
+    .channel.master {
+        border: 1px solid white;
+    }
+    .channel p {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-weight: 700;
+        text-align: center;
+    }
+    .channelPicture {
+        aspect-ratio: 16 / 9;
+        overflow: hidden;
+        background-color: black;
+        border: 3px solid transparent;
+        border-radius: 8px;
+    }
+    .channelPicture.playing {
+        border-color: #ff8a1f;
+    }
+    .channelPicture img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .channelControls {
+        flex: 1;
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+        min-height: 230px;
+    }
+    .channelControls div {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        max-width: 64px;
+    }
+    .channelControls button {
+        flex: 1;
+        font-size: 0.95rem;
+        font-weight: 700;
+        background-color: #444;
+        border-radius: 8px;
+    }
+    .channelControls input {
+        appearance: none;
+        -webkit-appearance: none;
+        writing-mode: vertical-lr;
+        direction: rtl;
+        flex: 0 0 54px;
+        width: 54px;
+        height: auto;
+        background: linear-gradient(to top, #1f6feb calc(var(--value) * 100%), black 0) center / 8px 100% no-repeat;
+        touch-action: none;
+    }
+    .channelControls input::-webkit-slider-thumb {
+        appearance: none;
+        -webkit-appearance: none;
+        width: 54px;
+        height: 32px;
+        background: linear-gradient(to bottom, #cfcfcf 45%, black 45% 55%, #cfcfcf 55%);
+        border-radius: 6px;
+        box-shadow: 0 2px 6px rgb(0 0 0 / 0.7);
+    }
+    .columnButtons {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 10px;
+    }
+    .columnButtons button {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 64px;
+        padding: 6px 10px;
+        font-weight: 700;
+        background-color: #444;
+        border-bottom: 6px solid transparent;
+        border-radius: 10px;
+    }
+    .number {
+        flex-shrink: 0;
+        min-width: 1.8em;
+        padding: 3px 5px;
+        font-size: 0.9rem;
+        color: white;
+        background-color: black;
+        border-radius: 5px;
+    }
+    .columnName {
+        font-size: 0.9em;
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .faders button.on {
+        color: black;
+        background-color: #ff8a1f;
+    }
+
     .empty {
         grid-column: 1 / -1;
         padding: 30px 10px;
@@ -604,11 +836,13 @@
             gap: 10px 16px;
         }
         .picture {
-            grid-row: 1 / 3;
+            grid-row: 1 / 4;
         }
         .fade {
+            grid-area: 3 / 2;
+        }
+        .black {
             grid-area: 2 / 2;
-            align-self: end;
         }
         .settings {
             grid-column: 1 / -1;
@@ -621,10 +855,15 @@
     /* phone: the moods and the fade button, nothing else to hit by mistake */
     @media (max-width: 600px), (max-height: 500px) {
         .grid,
+        .faders,
+        .views,
+        .black,
         .settings {
             display: none;
         }
-        .moods {
+        .moods,
+        .showFaders .moods {
+            display: grid;
             grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
         }
         .mood {

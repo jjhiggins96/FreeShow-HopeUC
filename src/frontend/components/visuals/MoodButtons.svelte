@@ -1,13 +1,21 @@
 <script lang="ts">
-    import { outLocked, outputs, visuals } from "../../stores"
+    import { dictionary, focusMode, outLocked, outputs, selected, visuals } from "../../stores"
+    import { translateText } from "../../utils/language"
     import Icon from "../helpers/Icon.svelte"
     import T from "../helpers/T.svelte"
-    import { clearVisuals, getLiveVisuals, getMoods, playMood } from "./visuals"
+    import { clearVisuals, getLiveVisuals, getMaster, getMoods, master, playMood, showVisuals } from "./visuals"
+    import { isDark } from "./visualsHelper"
 
     // Big buttons to change the visuals on the fly (right column, also in volunteer mode)
 
     $: moods = getMoods($visuals)
     $: live = getLiveVisuals($outputs)
+
+    // onto a slide, to start it from there
+    function drag(e: DragEvent, id: string) {
+        if (e.dataTransfer) e.dataTransfer.effectAllowed = "move"
+        selected.set({ id: "visuals_mood", data: [{ id }] })
+    }
 
     // space and the arrow keys should still change the slide after a click
     function blur(e: MouseEvent) {
@@ -23,7 +31,10 @@
             class:active={isActive}
             aria-pressed={isActive}
             style="--color: {mood.color};"
+            draggable={!$focusMode}
+            data-title={$focusMode ? "" : translateText("visuals.drag_mood", $dictionary)}
             disabled={$outLocked}
+            on:dragstart={(e) => drag(e, mood.id)}
             on:click={(e) => {
                 blur(e)
                 playMood(mood.id)
@@ -33,6 +44,16 @@
         <p class="empty"><T id="visuals.mood_empty" /></p>
     {/each}
 
+    {#if isDark(getMaster(live, $master))}
+        <button
+            class="mood fade dark"
+            disabled={$outLocked}
+            on:click={(e) => {
+                blur(e)
+                showVisuals()
+            }}><T id="visuals.bring_back" /></button
+        >
+    {/if}
     {#if moods.length}
         <button
             class="mood fade"
@@ -96,6 +117,12 @@
         min-height: 36px;
         border-inline-start-width: 1px;
         border-color: var(--primary-lighter);
+    }
+
+    .dark,
+    .dark:hover:not(:disabled) {
+        color: black;
+        background-color: #ff8a1f;
     }
 
     .empty {

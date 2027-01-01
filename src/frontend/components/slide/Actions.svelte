@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { Output } from "../../../types/Output"
     import type { Show, Slide } from "../../../types/Show"
-    import { activeShow, groups, outputs, showsCache, special, templates } from "../../stores"
+    import { activeShow, groups, outputs, showsCache, special, templates, visuals } from "../../stores"
     import { newToast } from "../../utils/common"
     import { translateText } from "../../utils/language"
     import { getAccess } from "../../utils/profile"
@@ -13,6 +13,7 @@
     import { getFirstActiveOutput } from "../helpers/output"
     import { getLayoutRef } from "../helpers/show"
     import Button from "../inputs/Button.svelte"
+    import { getGrid, getMoodName } from "../visuals/visuals"
 
     export let slide: Slide | null = null
     export let columns: number
@@ -184,12 +185,24 @@
             {@const specialData = action?.customData?.[actionId] || action?.customData?.[action.triggers?.[0]] || {}}
             {@const customName = getActionName(actionId, actionValue) || (action.name !== translateText(customData.name) ? action.name : "")}
 
-            <div class="button {customData.red ? '' : 'white'}">
-                <Button style="padding: 3px;{getCustomStyle(specialData)}" redHover title="{translateText('actions.remove')}: <b>{translateText(customData.name)}</b>{action.name && action.name !== translateText(customData.name) ? `\n${action.name}` : ''}" {zoom} on:click={(e) => deleteSlideAction(e, action.id || actionId)}>
-                    {#if customName}<p>{customName}</p>{/if}
-                    <Icon id={customData.icon || "actions"} size={0.9} white />
-                </Button>
-            </div>
+            <!-- easy to find, as it also counts for the slides after it -->
+            {#if actionId === "start_mood"}
+                {@const name = getMoodName(actionValue.id, $visuals) || "—"}
+                {@const color = getGrid($visuals).columns.find((a) => a.id === actionValue.id)?.color || "#555555"}
+                <div class="button white mood" style="--color: {color};" data-testid="slide_mood">
+                    <Button style="padding: 3px 6px;" redHover title="{translateText('actions.remove')}: <b>{name}</b>" {zoom} on:click={(e) => deleteSlideAction(e, action.id || actionId)}>
+                        <Icon id="visuals" size={0.9} white />
+                        <p>{name}</p>
+                    </Button>
+                </div>
+            {:else}
+                <div class="button {customData.red ? '' : 'white'}">
+                    <Button style="padding: 3px;{getCustomStyle(specialData)}" redHover title="{translateText('actions.remove')}: <b>{translateText(customData.name)}</b>{action.name && action.name !== translateText(customData.name) ? `\n${action.name}` : ''}" {zoom} on:click={(e) => deleteSlideAction(e, action.id || actionId)}>
+                        {#if customName}<p>{customName}</p>{/if}
+                        <Icon id={customData.icon || "actions"} size={0.9} white />
+                    </Button>
+                </div>
+            {/if}
         {/each}
     {/if}
 </div>
@@ -215,6 +228,19 @@
     .icons .button {
         background-color: rgb(0 0 0 / 0.6);
         pointer-events: all;
+    }
+
+    .icons .button.mood {
+        opacity: 1;
+        background-color: var(--color);
+        border-radius: 4px;
+        overflow: hidden;
+    }
+    .button.mood p {
+        max-width: 90px;
+        padding-inline: 4px 0;
+        font-weight: bold;
+        background: none;
     }
 
     .button:not(.white) :global(svg) {

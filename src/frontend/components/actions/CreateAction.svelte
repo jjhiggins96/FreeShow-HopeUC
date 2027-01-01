@@ -53,6 +53,7 @@
     const slideActions = [
         "start_show",
         "clear_background",
+        "clear_visuals",
         "clear_overlays",
         "clear_audio",
         // "change_volume",
@@ -64,6 +65,7 @@
         "stop_timers",
         "change_output_style",
         "change_look",
+        "start_mood",
         "change_stage_output_layout",
         "send_midi",
         "run_action"
@@ -246,6 +248,7 @@
         if (id === "change_stage_output_layout") return `${actionValue.outputId ? ($outputs[actionValue.outputId]?.name || "—") + ": " : ""}${$stageShows[actionValue.stageLayoutId]?.name || ""}`
         if (id === "change_output_style") return `${actionValue.outputId ? ($outputs[actionValue.outputId]?.name || "—") + ": " : ""}${actionValue.styleId ? $styles[actionValue.styleId]?.name || "" : translateText("main.none")}`
         if (id === "change_look") return $looks[actionValue.id]?.name || translateText("looks.default")
+        if (id === "start_mood") return getActionName(id, actionValue)
         if (id === "set_next_slide_timer") return Number(actionValue.value) + "s"
         if (id === "disable_slide") {
             const showName = actionValue.showId ? $shows[actionValue.showId]?.name || "—" : ""

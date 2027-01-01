@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Locator, type Page } from "@playwright/test"
 import { execFileSync } from "child_process"
 import fs from "fs"
 import path from "path"
@@ -90,6 +90,19 @@ const settings = () => main.getByTestId("clip_settings")
 const effect = (name: string) => main.getByTestId("effects").locator(".clip", { hasText: name })
 const clip = (name: string) => main.getByTestId("clips").locator(".clip", { hasText: name })
 const quickMood = (name: string) => main.getByTestId("mood_buttons").locator("button", { hasText: name })
+
+/** in small steps, as the places to drop on show up after it has started */
+async function drag(source: Locator, target: Locator) {
+    const from = (await source.boundingBox())!
+    const to = (await target.boundingBox())!
+    await main.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+    await main.mouse.down()
+    await main.mouse.move(from.x + from.width / 2 - 20, from.y + from.height / 2, { steps: 4 })
+    await main.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 15 })
+    await delay(200)
+    await main.mouse.move(to.x + to.width / 2 + 3, to.y + to.height / 2, { steps: 3 })
+    await main.mouse.up()
+}
 
 /** names of the clips that can be seen on the actual screen */
 const shown = (index = 1) =>
@@ -548,9 +561,9 @@ test("Change the grid itself", async () => {
     await editor.locator("[data-title='Insert a column after this one']").click()
     await expect(columns).toHaveCount(count + 1)
     await editor.getByLabel("Name", { exact: true }).fill("Offering")
-    await expect(columns.nth(2)).toHaveText("Offering")
+    await expect(columns.nth(2)).toContainText("Offering")
     await editor.locator("[data-title='Move left']").click()
-    await expect(columns.nth(1)).toHaveText("Offering")
+    await expect(columns.nth(1)).toContainText("Offering")
     await editor.getByLabel("Size").fill("150")
     await delay(300)
     await screenshot("edit-column")
@@ -595,6 +608,39 @@ test("The grid and faders on the iPad", async () => {
         await iPad.getByLabel("Layer 2 fader").fill("0.3")
         await expect.poll(() => styleOf(2)).toContain("opacity: 0.3")
         await expect(layer(2).locator(".fader input")).toHaveValue("0.3")
+
+        // FADERS
+        await iPad.getByText("Faders", { exact: true }).tap()
+        await expect(iPad.locator(".moods")).toBeHidden()
+        const column = iPad.locator(".columnButtons button", { hasText: "Cube party" })
+        await expect(column).toHaveClass(/on/)
+        await expect(column.locator(".number")).toHaveText(((await mood("Cube party").locator(".number").textContent()) || "").trim())
+        await expect(iPad.locator(".channelPicture img")).toHaveCount(3, { timeout: 20_000 })
+        await iPad.getByLabel("Master fader").fill("0.5")
+        await expect.poll(() => outputWindow.getByTestId("visuals_black").getAttribute("style")).toContain("opacity: 0.5;")
+        await iPad.getByLabel("Layer 3 fader").fill("0.7")
+        await expect.poll(() => styleOf(3)).toContain("opacity: 0.7")
+        await delay(1_500)
+        if (SCREENSHOTS) await iPad.screenshot({ path: `${SCREENSHOTS}/ipad-faders.png` })
+        await iPad.setViewportSize({ width: 820, height: 1180 })
+        if (SCREENSHOTS) await iPad.screenshot({ path: `${SCREENSHOTS}/ipad-faders-upright.png` })
+        // a phone only has the moods
+        await iPad.setViewportSize({ width: 393, height: 760 })
+        await expect(iPad.locator(".moods")).toBeVisible()
+        await expect(iPad.getByTestId("faders")).toBeHidden()
+        await iPad.setViewportSize({ width: 1180, height: 820 })
+        await iPad.getByLabel("Master fader").fill("1")
+        await iPad.locator(".columnButtons button", { hasText: "Sermon" }).tap()
+        await expectShown(["Teal Drift"])
+        await column.tap()
+        await expectShown(["Mono Cubes"])
+        await iPad.getByText("Moods and clips").tap()
+
+        await iPad.getByText("Blackout", { exact: true }).tap()
+        await expect(iPad.locator(".now")).toContainText("The visuals are black")
+        await expect.poll(() => outputWindow.getByTestId("visuals_black").getAttribute("style")).toContain("opacity: 1;")
+        await iPad.getByText("Blackout", { exact: true }).tap()
+        await expect.poll(() => outputWindow.getByTestId("visuals_black").getAttribute("style")).toContain("opacity: 0;")
         await iPad.getByLabel("Layer 2 fader").fill("1")
         await expectShown(["Neon Tunnel"], 2)
         await iPad.getByText("Layer 2", { exact: true }).tap()
@@ -622,6 +668,176 @@ test("The grid and faders on the iPad", async () => {
         await browser.close()
     }
     await tab("Show")
+})
+
+test("Mix with the faders page, and go to black behind the words", async () => {
+    test.setTimeout(120_000)
+    const faders = main.getByTestId("visuals_faders")
+    const channel = (index: number | "master") => main.getByTestId(`channel_${index}`)
+    const button = (name: string) => faders.locator("button", { hasText: name })
+    const darkness = () => outputWindow.getByTestId("visuals_black").evaluate((a) => Number(getComputedStyle(a).opacity))
+    const words = () => expect(outputWindow.locator("body")).toContainText("second slide text")
+
+    await tab("Visuals")
+    await main.getByRole("tab", { name: "Faders" }).click()
+    await expect(main.getByTestId("clips")).toHaveCount(0)
+    await button("Cube party").click()
+    await expectShown(["Mono Cubes"])
+    await expect(button("Cube party")).toHaveClass(/on/)
+    await delay(500)
+    await screenshot("faders")
+
+    // NUMBERS & NAMES, the same as in the grid
+    const number = ((await mood("Cube party").locator(".number").textContent()) || "").trim()
+    await expect(button("Cube party").locator(".number")).toHaveText(number)
+    await button("Rename buttons").click()
+    await faders.getByLabel(`Name ${number}`, { exact: true }).fill("Big cubes")
+    await delay(300)
+    await screenshot("faders-rename")
+    await main.keyboard.press("Enter")
+    await expect(button("Big cubes").locator(".number")).toHaveText(number)
+    await expect(mood("Big cubes")).toBeVisible()
+    expect(await shown()).toEqual(["Mono Cubes"])
+    await button("Rename buttons").click()
+    await faders.getByLabel(`Name ${number}`, { exact: true }).fill("Cube party")
+    await button("Done").click()
+
+    // LAYERS, also in the grid
+    await channel(3).locator("input").fill("0.4")
+    await expect.poll(() => styleOf(3)).toContain("opacity: 0.4")
+    await expect(layer(3).locator(".fader input")).toHaveValue("0.4")
+    await channel(2).getByLabel("Hide layer").click()
+    await expect.poll(() => styleOf(2)).toContain("opacity: 0;")
+    await channel(2).getByLabel("Hide layer").click()
+
+    // MASTER
+    const full = await getBrightness()
+    await channel("master").locator("input").fill("0.5")
+    await expect.poll(darkness).toBe(0.5)
+    await expect.poll(getBrightness).toBeLessThan(full * 0.75)
+    await channel("master").locator("input").fill("1")
+    await expect.poll(darkness).toBe(0)
+
+    // slowly to black, and right away when it takes too long
+    await button("Fade to black").click()
+    await expect.poll(darkness, { intervals: [50] }).toBeGreaterThan(0)
+    expect(await darkness()).toBeLessThan(0.9)
+    await button("Blackout").click()
+    await expect.poll(darkness, { timeout: 1_000 }).toBe(1)
+    await words()
+    await screenshot("faders-black")
+    if (SCREENSHOTS) await outputWindow.screenshot({ path: `${SCREENSHOTS}/output-black.png` })
+
+    // another column can be made ready in the dark
+    await button("Sermon").click()
+    await expectShown(["Teal Drift"])
+    expect(await darkness()).toBe(1)
+    await button("Blackout").click()
+    await expect.poll(darkness, { timeout: 1_000 }).toBe(0)
+
+    // a mood button always brings them back
+    await button("Fade to black").click()
+    await expect.poll(darkness).toBe(1)
+    await expect(main.locator(".header").getByText("Bring visuals back")).toBeVisible()
+    await tab("Show")
+    await expect(quickMood("Bring visuals back")).toBeVisible()
+    await quickMood("Cube party").click()
+    await expect.poll(darkness).toBe(0)
+    await expect(quickMood("Bring visuals back")).toHaveCount(0)
+
+    // CLEAR BUTTON beside the other ones
+    await tab("Visuals")
+    await button("Blackout").click()
+    await main.locator(".clear button[data-title='Clear visuals']").click()
+    await expectShown([])
+    await expect.poll(darkness).toBe(0)
+    await words()
+    await expect(button("Blackout")).toBeDisabled()
+    await expect(main.getByText("Bring visuals back")).toHaveCount(0)
+    await main.getByRole("tab", { name: "Clips" }).click()
+    await expect(main.getByTestId("clips")).toBeVisible()
+})
+
+test("A mood on a slide starts when the slide goes live", async () => {
+    test.setTimeout(120_000)
+    const slide = (index: number) => main.locator(".flowItem.isActive .grid > .main").nth(index)
+    const label = (index: number) => slide(index).getByTestId("slide_mood")
+    const text = (index: number) => slide(index).locator(".slide.context")
+
+    await tab("Show")
+    const fadeOut = quickMood("Fade visuals out")
+    if (await fadeOut.isEnabled()) await fadeOut.click()
+    await expectShown([])
+    await drag(quickMood("Worship"), slide(0))
+    await expect(label(0)).toHaveText("Worship")
+    // nothing starts yet
+    expect(await shown()).toEqual([])
+    await text(0).click()
+    await expectShown(["Blue flow"])
+    await expect(quickMood("Worship")).toHaveAttribute("aria-pressed", "true")
+
+    // another one that is tapped stays on the next slides
+    await quickMood("Upbeat").click()
+    await expectShown(["Ember"])
+    await text(1).click()
+    await expect(outputWindow.locator("body")).toContainText("second slide text")
+    await delay(2_500)
+    expect(await shown()).toEqual(["Ember"])
+
+    // a slide has one mood, and it's removed with a click
+    await drag(quickMood("Quiet"), slide(1))
+    await drag(quickMood("Sermon"), slide(1))
+    await expect(label(1)).toHaveText("Sermon")
+    await delay(500)
+    await screenshot("slide-moods")
+    await text(0).click()
+    await expectShown(["Blue flow"])
+    await text(1).click()
+    await expectShown(["Teal Drift"])
+    await label(1).locator("button").click()
+    await expect(label(1)).toHaveCount(0)
+    await expect(label(0)).toHaveCount(1)
+
+    // ANOTHER SONG: also when it's started from the middle
+    await main.locator(".drawer #shows").click()
+    await main.getByTestId("library_shows").getByText("All", { exact: true }).click()
+    await main.getByText("New show").first().click()
+    await main.locator("#name").fill("Second Song")
+    await main.getByText("Quick Lyrics").click()
+    await main.getByPlaceholder("[Verse]").fill("[Verse]\nthird slide text\n\n[Chorus]\nfourth slide text")
+    await main.getByTestId("create.show.popup.new.show").click()
+    await expect(text(0)).toContainText("third slide text")
+    // the right column moves a bit when it's opened
+    await delay(1_000)
+    await drag(quickMood("Quiet"), slide(0))
+    await expect(label(0)).toHaveText("Quiet")
+    await text(1).click()
+    await expectShown(["Violet haze"])
+    await expect(outputWindow.locator("body")).toContainText("fourth slide text")
+
+    // after everything is cleared
+    const clearAll = main.locator("button.clearAll", { hasText: /clear all/i }).first()
+    await clearAll.click()
+    await expectShown([])
+    await text(1).click()
+    await expectShown(["Violet haze"])
+
+    // it's used instead of a background on the same slide
+    await main.locator(".drawer #shows").click()
+    await main.getByTestId("library_media").click()
+    await drag(main.getByTestId("media_bin_drop_zone").locator(".selectElem", { hasText: "Ember" }).first(), slide(0))
+    await delay(1_000)
+    await text(0).click()
+    await delay(1_500)
+    expect(await shown()).toEqual(["Violet haze"])
+    await expect(outputWindow.locator("video:not([data-testid^=visuals_layer] video)")).toHaveCount(0)
+    await screenshot("slide-mood-background")
+    // and without the mood, the background is back
+    await label(0).locator("button").click()
+    await text(1).click()
+    await text(0).click()
+    await expectShown([])
+    await clearAll.click()
 })
 
 test("Volunteers can change moods, and Clear All removes them", async () => {

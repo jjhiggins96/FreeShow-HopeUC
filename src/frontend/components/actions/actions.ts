@@ -11,6 +11,7 @@ import { history } from "../helpers/history"
 import { getFirstActiveOutput } from "../helpers/output"
 import { getLayoutRef } from "../helpers/show"
 import { _show } from "../helpers/shows"
+import { getMoodName } from "../visuals/visuals"
 import { actionData } from "./actionData"
 import type { API_toggle } from "./api"
 import { API_ACTIONS } from "./api"
@@ -322,6 +323,8 @@ export function getActionName(actionId: string, actionValue: any): string {
         const state = typeof actionValue.value === "boolean" ? (actionValue.value ? translateText("actions.mute") : translateText("actions.unmute")) : "Toggle"
         return `${chName}: ${state}`
     }
+
+    if (actionId === "start_mood") return getMoodName(actionValue.id)
 
     if (!namedObjects[actionId]) return ""
 

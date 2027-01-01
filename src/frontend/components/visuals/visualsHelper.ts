@@ -1,5 +1,5 @@
 import type { OutBackground } from "../../../types/Show"
-import type { OutVisuals, VisualBlend, VisualMood } from "../../../types/Visuals"
+import type { OutVisuals, VisualBlend, VisualMood, VisualsBlack } from "../../../types/Visuals"
 
 // no store imports, so this can be unit tested & used by the output helpers
 
@@ -58,6 +58,20 @@ export function coverVisuals(visuals: OutVisuals | null | undefined, previous: O
     // the same background is often set again when changing slide
     const covered = !idOf(next) ? false : idOf(next) !== idOf(previous) ? true : !!visuals.covered
     return { ...visuals, covered }
+}
+
+export type Master = { level: number; black: VisualsBlack }
+export const FULL_MASTER: Master = { level: 1, black: "" }
+const OFF_LEVEL = 0.05
+
+/** nothing can be seen, whatever is started */
+export const isDark = ({ level, black }: Master) => !!black || level < OFF_LEVEL
+export const showMaster = ({ level }: Master): Master => ({ level: level < OFF_LEVEL ? 1 : level, black: "" })
+
+/** the same button brings it back, and the other one changes how it's done */
+export function pressBlack(black: VisualsBlack, button: "fade" | "cut"): VisualsBlack {
+    if (button === "fade") return black ? "" : "fade"
+    return black === "cut" ? "" : "cut"
 }
 
 /** seconds the video is behind (+) or ahead (-) of the shared clock, the short way around the loop */

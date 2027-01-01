@@ -61,6 +61,7 @@ import {
     timers,
     variables
 } from "./../../stores"
+import { getSlideMood, getSlideMoodId, startSlideMood } from "../visuals/slideMoods"
 import { clone, keysToID, sortByName } from "./array"
 import { downloadOnlineMedia, encodeFilePath, getExtension, getFileName, getMedia, getMediaStyle, getMediaType, locateMediaFile, removeExtension } from "./media"
 import { getOutputLayers } from "./looks"
@@ -420,6 +421,11 @@ export function updateOut(showId: string, index: number, layout: LayoutRef[], ex
         return
     }
 
+    // a mood replaces the looping background
+    const slideMood = getSlideMood(showId, index, layout)
+    const hasMood = !!slideMood && slideMood !== "video"
+    setTimeout(() => startSlideMood(showId, index, layout), actionTimeout)
+
     outputIds.map(activateActions)
 
     async function activateActions(outputId: string) {
@@ -428,7 +434,7 @@ export function updateOut(showId: string, index: number, layout: LayoutRef[], ex
 
         // background
         const outputBg = get(outputs)[outputId]?.out?.background
-        const background = await getSlideBackground(showId, index, layout, outputId)
+        const background = hasMood ? null : await getSlideBackground(showId, index, layout, outputId)
         if (background && background.path !== outputBg?.path) setOutput("background", { ...background, bindings }, false, outputId)
 
         // mics
@@ -533,6 +539,8 @@ function playSlideActions(slideActions: SlideAction[], outputIds: string[] = [],
     slideActions.forEach((a) => {
         // no need to "re-run" actions triggered right before output
         if (shouldTriggerBefore(a)) return
+        // started in updateOut()
+        if (getSlideMoodId({ actions: { slideActions: [a] } } as SlideData)) return
 
         runAction(a, { slideIndex, outputIds, source: "slide" })
     })

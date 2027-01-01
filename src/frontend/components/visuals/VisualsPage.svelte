@@ -13,10 +13,11 @@
     import T from "../helpers/T.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import ClipSettings from "./ClipSettings.svelte"
-    import { addClips, addReadyMade, clearVisuals, getClips, getFade, getLiveLayers, getLiveVisuals, putInCell, removeClip, saveLive, selectedCell, setFade } from "./visuals"
+    import { addClips, addReadyMade, clearVisuals, getClips, getFade, getLiveLayers, getLiveVisuals, getMaster, master, putInCell, removeClip, saveLive, selectedCell, setFade, showVisuals, visualsTab } from "./visuals"
     import type { Cell } from "./visualsGrid"
+    import VisualsFaders from "./VisualsFaders.svelte"
     import VisualsGrid from "./VisualsGrid.svelte"
-    import { MAX_FADE } from "./visualsHelper"
+    import { isDark, MAX_FADE } from "./visualsHelper"
 
     const PICKER_ID = "visuals"
 
@@ -113,6 +114,8 @@
     }
 
     let hovered = ""
+
+    const tabs = ["clips", "faders"] as const
 </script>
 
 <div class="page" data-testid="visuals_page" on:dragover={dragover} on:dragleave={dragleave} on:drop={drop}>
@@ -122,7 +125,11 @@
             <input type="range" min="0" max={MAX_FADE} step="0.5" value={fade} on:input={(e) => setFade(Number(e.currentTarget.value))} on:change={(e) => e.currentTarget.blur()} />
             <span class="seconds">{fade}{translateText("visuals.seconds", $dictionary)}</span>
         </label>
-        <MaterialButton icon="add" variant="outlined" disabled={!getLiveLayers(live).length} on:click={save}><T id="visuals.save_live" /></MaterialButton>
+        {#if isDark(getMaster(live, $master))}
+            <button class="dark" disabled={$outLocked} on:click={showVisuals}><T id="visuals.bring_back" /></button>
+        {:else}
+            <MaterialButton icon="add" variant="outlined" disabled={!getLiveLayers(live).length} on:click={save}><T id="visuals.save_live" /></MaterialButton>
+        {/if}
         <MaterialButton icon={editing ? "check" : "edit"} variant={editing ? "contained" : "outlined"} on:click={() => (editing = !editing)}>
             {#key editing}<T id={editing ? "visuals.done" : "visuals.edit_grid"} />{/key}
         </MaterialButton>
@@ -142,44 +149,55 @@
         {/if}
 
         <VisualsGrid bind:this={grid} bind:editing {draggedClip} on:files={(e) => dropFiles(e.detail.files, e.detail.cell)} />
-        <ClipSettings />
 
-        {#each libraries as { id, items } (id)}
-            <div class="heading">
-                <h3><T id="visuals.{id}" /></h3>
-                <MaterialButton icon="add" variant="outlined" on:click={() => pickClips(id === "effects")} small><T id="visuals.add_{id}" /></MaterialButton>
-            </div>
-            <div class="clips" data-testid={id}>
-                {#each items as clip (clip.id)}
-                    <div class="clip">
-                        <button
-                            class="play"
-                            draggable="true"
-                            data-title={clip.name}
-                            on:click={(e) => clickClip(e, clip.id)}
-                            on:mouseenter={() => (hovered = clip.id)}
-                            on:mouseleave={() => (hovered = "")}
-                            on:dragstart={(e) => {
-                                draggedClip = clip.id
-                                e.dataTransfer?.setData("text", clip.name)
-                            }}
-                            on:dragend={() => (draggedClip = "")}
-                        >
-                            {#await loadThumbnail(clip.path, mediaSize.slideSize) then src}
-                                <img src={encodeFilePath(src)} alt="" draggable="false" />
-                            {/await}
-                            {#if hovered === clip.id && clip.type === "video"}
-                                <video src={encodeFilePath(clip.path)} muted loop autoplay />
+        <div class="tabs" role="tablist">
+            {#each tabs as id}
+                <button role="tab" class:active={$visualsTab === id} aria-selected={$visualsTab === id} on:click={() => visualsTab.set(id)}><T id="visuals.{id}" /></button>
+            {/each}
+        </div>
+
+        {#if $visualsTab === "faders"}
+            <VisualsFaders />
+        {:else}
+            <ClipSettings />
+
+            {#each libraries as { id, items } (id)}
+                <div class="heading">
+                    <h3><T id="visuals.{id}" /></h3>
+                    <MaterialButton icon="add" variant="outlined" on:click={() => pickClips(id === "effects")} small><T id="visuals.add_{id}" /></MaterialButton>
+                </div>
+                <div class="clips" data-testid={id}>
+                    {#each items as clip (clip.id)}
+                        <div class="clip">
+                            <button
+                                class="play"
+                                draggable="true"
+                                data-title={clip.name}
+                                on:click={(e) => clickClip(e, clip.id)}
+                                on:mouseenter={() => (hovered = clip.id)}
+                                on:mouseleave={() => (hovered = "")}
+                                on:dragstart={(e) => {
+                                    draggedClip = clip.id
+                                    e.dataTransfer?.setData("text", clip.name)
+                                }}
+                                on:dragend={() => (draggedClip = "")}
+                            >
+                                {#await loadThumbnail(clip.path, mediaSize.slideSize) then src}
+                                    <img src={encodeFilePath(src)} alt="" draggable="false" />
+                                {/await}
+                                {#if hovered === clip.id && clip.type === "video"}
+                                    <video src={encodeFilePath(clip.path)} muted loop autoplay />
+                                {/if}
+                            </button>
+                            <p>{clip.name}</p>
+                            {#if editing}
+                                <div class="remove"><MaterialButton icon="delete" title="visuals.remove_clip" on:click={() => deleteClip(clip.id)} /></div>
                             {/if}
-                        </button>
-                        <p>{clip.name}</p>
-                        {#if editing}
-                            <div class="remove"><MaterialButton icon="delete" title="visuals.remove_clip" on:click={() => deleteClip(clip.id)} /></div>
-                        {/if}
-                    </div>
-                {/each}
-            </div>
-        {/each}
+                        </div>
+                    {/each}
+                </div>
+            {/each}
+        {/if}
     </div>
 
     {#if fileOver}
@@ -224,6 +242,39 @@
         min-height: 0;
         overflow-y: auto;
         padding: 12px 15px 20px;
+    }
+    .dark,
+    .tabs button {
+        padding: 7px 18px;
+        font: inherit;
+        font-weight: bold;
+        color: var(--text);
+        background: none;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+    .dark {
+        min-height: 40px;
+        white-space: nowrap;
+        color: black;
+        background-color: #ff8a1f;
+    }
+    .tabs {
+        display: flex;
+        gap: 3px;
+        width: max-content;
+        margin: 12px 0 8px;
+        padding: 3px;
+        background-color: var(--primary);
+        border-radius: 8px;
+    }
+    .tabs button:hover {
+        background-color: var(--hover);
+    }
+    .tabs button.active {
+        color: white;
+        background-color: var(--control);
     }
     .heading {
         display: flex;
