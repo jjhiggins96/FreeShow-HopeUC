@@ -95,6 +95,9 @@ const quickMood = (name: string) => main.getByTestId("mood_buttons").locator("bu
 async function drag(source: Locator, target: Locator) {
     await source.waitFor()
     await target.waitFor()
+    // slides are drawn again right after the page is opened
+    await expect.poll(async () => !!(await source.boundingBox()) && !!(await target.boundingBox())).toBe(true)
+    await delay(300)
     const from = (await source.boundingBox())!
     const to = (await target.boundingBox())!
     await main.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
@@ -473,9 +476,16 @@ test("Clips come back after their files are gone", async () => {
 test("The media bin is beside the grid, and its files can be dragged into it", async () => {
     const bin = main.getByTestId("visuals_media_bin")
     const file = (name: string) => bin.locator(".file", { hasText: name })
+    const folder = (name: string) => bin.locator(".folder", { hasText: name })
     await main.getByRole("tab", { name: "Faders" }).click()
+    await expect(file("Blue flow")).toBeVisible()
+    await expect(file("Sunrise")).toHaveCount(0)
+    await folder("Ready-made backgrounds").click()
     await expect(file("Sunrise")).toBeVisible()
+    await folder("Ready-made effects").click()
     await expect(file("Dust")).toHaveCount(1)
+    await folder("Ready-made effects").click()
+    await expect(file("Dust")).toHaveCount(0)
 
     const size = (await file("Sunrise").locator(".picture").boundingBox())!
     expect(size.width / size.height).toBeCloseTo(16 / 9, 1)
@@ -485,8 +495,24 @@ test("The media bin is beside the grid, and its files can be dragged into it", a
     const picture = tmpFolder()
     execFileSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "color=c=teal:s=320x180", "-frames:v", "1", path.join(picture, "Welcome picture.png")])
     fs.copyFileSync(path.join(picture, "Welcome picture.png"), path.join(binPath, "Welcome picture.png"))
+    // in folders as well
+    fs.mkdirSync(path.join(binPath, "Easter", "Good Friday"), { recursive: true })
+    fs.copyFileSync(path.join(picture, "Welcome picture.png"), path.join(binPath, "Easter", "Cross.png"))
+    fs.copyFileSync(path.join(picture, "Welcome picture.png"), path.join(binPath, "Easter", "Good Friday", "Candles.png"))
     await tab("Show")
     await tab("Visuals")
+    await folder("Easter").click()
+    await expect(file("Cross")).toBeVisible()
+    await folder("Good Friday").click()
+    await expect(file("Candles")).toBeVisible()
+    await delay(500)
+    await screenshot("media-bin-folders")
+    await folder("Good Friday").click()
+    await folder("Easter").click()
+    await expect(file("Cross")).toHaveCount(0)
+    // also in closed folders
+    await bin.locator(".search").fill("candles")
+    await expect(file("Candles")).toBeVisible()
     await bin.locator(".search").fill("welcome")
     await expect(bin.locator(".file")).toHaveCount(1)
     await drag(file("Welcome picture").locator(".play"), cell(4, 1))
@@ -498,6 +524,7 @@ test("The media bin is beside the grid, and its files can be dragged into it", a
     await screenshot("media-bin")
 
     // put it back like it was
+    fs.rmSync(path.join(binPath, "Easter"), { recursive: true })
     await fadeOutAll()
     await main.getByRole("tab", { name: "Clips" }).click()
     await main.getByText("Edit grid").click()

@@ -2,7 +2,6 @@
     import { onDestroy } from "svelte"
     import { Main } from "../../../types/IPC/Main"
     import { ToMain } from "../../../types/IPC/ToMain"
-    import type { FileFolder } from "../../../types/Main"
     import { destroyMain, receiveToMain, requestMain, sendMain } from "../../IPC/main"
     import { dictionary, mediaFolders } from "../../stores"
     import { translateText } from "../../utils/language"
@@ -11,31 +10,56 @@
     import { previewMedia } from "../drawer/media/playMedia"
     import MediaBinDropZone from "../drawer/media/MediaBinDropZone.svelte"
     import { encodeFilePath, getExtension, getFileName, getMediaType, loadThumbnail, mediaSize, removeExtension } from "../helpers/media"
+    import Icon from "../helpers/Icon.svelte"
     import T from "../helpers/T.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import { stagedMedia } from "../output/preview/slidePreview"
+    import { getFolderContent, getRows, isReadyMadeFolder, openFolders, searchFiles, type FolderContent, type MediaItem } from "./mediaFolders"
     import { draggedMedia, putFileInCell, selectedCell } from "./visuals"
 
-    // The images & videos of the media bin beside the grid, to drag them into it. The ready-made clips are files there as well.
+    // The images & videos beside the grid, to drag them into it: folders first, then the files of the media bin that aren't in any.
+    // The ready-made clips are files of the media bin as well, but get folders of their own.
 
-    type File = FileFolder & { isFolder: false }
+    $: binPath = $mediaFolders[MEDIA_BIN_ID]?.path || ""
+    $: otherFolders = Object.entries($mediaFolders)
+        .filter(([id, a]) => id !== MEDIA_BIN_ID && a.path && a.path !== binPath)
+        .map(([_, a]) => ({ path: a.path!, name: translateText(a.name, $dictionary) || getFileName(a.path!) }))
+        .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
 
-    $: path = $mediaFolders[MEDIA_BIN_ID]?.path || ""
-    $: if (path && $mediaBinUpdated >= 0) readFiles(path)
+    let contents: { [path: string]: FolderContent } = {}
+    async function readFolders(paths: string[]) {
+        const data = await requestMain(Main.READ_FOLDER, { path: paths })
+        paths.forEach((path) => (contents[path] = getFolderContent(path, data || {})))
+    }
 
-    let files: File[] = []
-    let loaded = false
-    async function readFiles(folder: string) {
-        const data = await requestMain(Main.READ_FOLDER, { path: folder })
-        if (!data || folder !== path) return
-        files = Object.values(data)
-            .filter((a): a is File => !a.isFolder && ["video", "image"].includes(getMediaType(getExtension(a.name))))
-            .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
-        loaded = true
+    // other folders can be big, they are only read when they are open
+    $: if (binPath && $mediaBinUpdated >= 0) readFolders([binPath, ...[...$openFolders].filter((a) => !isReadyMadeFolder(a))])
+
+    function toggleFolder(e: MouseEvent, path: string) {
+        if (e.detail) (e.currentTarget as HTMLElement).blur()
+        openFolders.update((a) => {
+            if (!a.delete(path)) a.add(path)
+            return a
+        })
     }
 
     let search = ""
-    $: shown = files.filter((a) => a.name.toLowerCase().includes(search.trim().toLowerCase()))
+    $: searchText = search.trim().toLowerCase()
+    $: if (searchText) readAll()
+    let isReading = false
+    async function readAll() {
+        if (isReading) return
+        isReading = true
+        let paths = [binPath, ...otherFolders.map((a) => a.path)]
+        for (let depth = 0; depth < 6 && paths.length && searchText; depth++) {
+            const unread = paths.filter((a) => a && !contents[a])
+            if (unread.length) await readFolders(unread)
+            paths = paths.flatMap((a) => contents[a]?.folders.map(({ path }) => path) || [])
+        }
+        isReading = false
+    }
+
+    $: rows = searchText ? searchFiles(contents, searchText) : getRows(contents, binPath, otherFolders, $openFolders)
 
     function click(e: MouseEvent, filePath: string) {
         // space and the arrow keys should still change the slide after a click
@@ -43,10 +67,27 @@
         if ($selectedCell) putFileInCell($selectedCell, filePath)
     }
 
-    function preview(e: MouseEvent, { path: filePath, name }: File) {
+    function preview(e: MouseEvent, { path: filePath, name }: MediaItem) {
         if (e.detail) (e.currentTarget as HTMLElement).blur()
         previewMedia({ path: filePath, type: getMediaType(getExtension(name)) })
     }
+
+    function dragStart(e: DragEvent, file: MediaItem) {
+        draggedMedia.set(file.path)
+        e.dataTransfer?.setData("text", file.name)
+    }
+
+    /** there can be thousands of files in a folder */
+    function whenVisible(elem: HTMLElement, show: () => void) {
+        const observer = new IntersectionObserver((entries) => {
+            if (!entries.some((a) => a.isIntersecting)) return
+            observer.disconnect()
+            show()
+        })
+        observer.observe(elem)
+        return { destroy: () => observer.disconnect() }
+    }
+    let visible: { [path: string]: boolean } = {}
 
     let hovered = ""
 
@@ -74,35 +115,36 @@
 
     <MediaBinDropZone showFiles={false}>
         <div class="files">
-            {#each shown as file (file.path)}
-                {@const isVideo = getMediaType(getExtension(file.name)) === "video"}
-                <div class="file">
-                    <button
-                        class="play"
-                        draggable="true"
-                        data-title={file.name}
-                        on:click={(e) => click(e, file.path)}
-                        on:mouseenter={() => (hovered = file.path)}
-                        on:mouseleave={() => (hovered = "")}
-                        on:dragstart={(e) => {
-                            draggedMedia.set(file.path)
-                            e.dataTransfer?.setData("text", file.name)
-                        }}
-                        on:dragend={() => draggedMedia.set("")}
-                    >
-                        <div class="picture">
-                            {#await loadThumbnail(file.path, mediaSize.drawerSize) then src}
-                                <img src={encodeFilePath(src || file.path)} alt="" draggable="false" loading="lazy" />
-                            {/await}
-                            {#if hovered === file.path && isVideo}
-                                <video src={encodeFilePath(file.path)} muted loop autoplay />
-                            {/if}
-                        </div>
+            {#each rows as row (row.id)}
+                {#if row.type === "folder"}
+                    <button class="folder" style="--depth: {row.depth};" aria-expanded={row.isOpen} on:click={(e) => toggleFolder(e, row.path)}>
+                        <Icon id={row.isOpen ? "arrow_down" : "arrow_right"} size={1.3} white />
+                        <Icon id="folder" size={1.1} white />
+                        <span class="name">{row.label ? translateText(row.label, $dictionary) : row.name}</span>
+                        {#if row.count !== null}<span class="count">{row.count}</span>{/if}
                     </button>
-                    <button class="title" class:staged={$stagedMedia?.id === file.path} data-title={translateText("visuals.preview_clip", $dictionary)} on:click={(e) => preview(e, file)}>{removeExtension(file.name)}</button>
-                </div>
+                {:else if row.type === "empty"}
+                    <p class="note" style="--depth: {row.depth};"><T id="visuals.no_media_in_folder" /></p>
+                {:else}
+                    {@const file = row.file}
+                    <div class="file" class:staged={$stagedMedia?.id === file.path} style="--depth: {row.depth};" use:whenVisible={() => (visible[file.path] = true)}>
+                        <button class="play" draggable="true" data-title={file.name} on:click={(e) => click(e, file.path)} on:mouseenter={() => (hovered = file.path)} on:mouseleave={() => (hovered = "")} on:dragstart={(e) => dragStart(e, file)} on:dragend={() => draggedMedia.set("")}>
+                            <div class="picture">
+                                {#if visible[file.path]}
+                                    {#await loadThumbnail(file.path, mediaSize.drawerSize) then src}
+                                        <img src={encodeFilePath(src || file.path)} alt="" draggable="false" />
+                                    {/await}
+                                {/if}
+                                {#if hovered === file.path && getMediaType(getExtension(file.name)) === "video"}
+                                    <video src={encodeFilePath(file.path)} muted loop autoplay />
+                                {/if}
+                            </div>
+                        </button>
+                        <button class="title" draggable="true" data-title="{removeExtension(file.name)}: {translateText('visuals.preview_clip', $dictionary)}" on:click={(e) => preview(e, file)} on:dragstart={(e) => dragStart(e, file)} on:dragend={() => draggedMedia.set("")}>{removeExtension(file.name)}</button>
+                    </div>
+                {/if}
             {/each}
-            {#if loaded && !files.length}
+            {#if !searchText && contents[binPath] && !contents[binPath].files.length && !contents[binPath].folders.length}
                 <p class="empty"><T id="media.bin_empty" /></p>
             {/if}
         </div>
@@ -137,26 +179,14 @@
 
     .files {
         flex: 1;
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-        grid-auto-rows: max-content;
-        align-content: start;
-        gap: 8px;
-        padding: 0 8px 12px;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        padding: 0 6px 12px;
         overflow-y: auto;
     }
-    .file {
-        min-width: 0;
-        overflow: hidden;
-        background-color: var(--primary);
-        border-radius: 6px;
-    }
     .files button {
-        display: block;
-        width: 100%;
-        min-width: 0;
         padding: 0;
-        overflow: hidden;
         font: inherit;
         text-align: start;
         color: var(--text);
@@ -164,12 +194,51 @@
         border: none;
         cursor: pointer;
     }
-    .files button:hover {
+    .files .folder,
+    .file {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        width: 100%;
+        min-width: 0;
+        min-height: 34px;
+        padding-inline-start: calc(var(--depth) * 14px + 2px);
+        padding-inline-end: 8px;
+        border-radius: 5px;
+    }
+    .files .folder:hover,
+    .file:hover {
         background-color: var(--hover);
+    }
+    .name,
+    .files .title {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 0.9em;
+    }
+    .name {
+        font-weight: 600;
+    }
+    .count {
+        font-size: 0.8em;
+        font-variant-numeric: tabular-nums;
+    }
+    .files .title {
+        align-self: stretch;
+    }
+    .file.staged {
+        background-color: #1e8a3c;
     }
     .picture {
         position: relative;
-        aspect-ratio: 16 / 9;
+        width: 48px;
+        height: 27px;
+        overflow: hidden;
+        border-radius: 3px;
         background-color: black;
     }
     img,
@@ -180,20 +249,14 @@
         height: 100%;
         object-fit: cover;
     }
-    .files .title {
-        padding: 4px 7px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        font-size: 0.85em;
-    }
-    .files .title.staged {
-        background-color: #1e8a3c;
-    }
     .empty {
-        grid-column: 1 / -1;
         padding: 12px 6px;
         white-space: normal;
         text-align: center;
+    }
+    .note {
+        padding: 6px 8px;
+        padding-inline-start: calc(var(--depth) * 14px + 8px);
+        font-size: 0.85em;
     }
 </style>

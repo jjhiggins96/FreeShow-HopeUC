@@ -48,6 +48,14 @@ export const isReadyMade = (path: string, name: string) => fileNameOf(path).repl
 /** empty if it's another file */
 export const getReadyMadeName = (path: string) => READY_MADE.find((name) => isReadyMade(path, name)) || ""
 
+// from this one on they are see-through
+const FIRST_EFFECT = READY_MADE.indexOf("Dust")
+export function getReadyMadeType(path: string) {
+    const name = /\.mp4$/i.test(path) ? getReadyMadeName(path) : ""
+    if (!name) return ""
+    return READY_MADE.indexOf(name) < FIRST_EFFECT ? "backgrounds" : "effects"
+}
+
 export function sortReadyMade(paths: string[]) {
     const position = (path: string) => READY_MADE.findIndex((name) => isReadyMade(path, name)) >>> 0
     return [...paths].sort((a, b) => position(a) - position(b))
