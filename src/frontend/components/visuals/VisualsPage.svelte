@@ -13,7 +13,7 @@
     import T from "../helpers/T.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import ClipSettings from "./ClipSettings.svelte"
-    import { addClips, addReadyMade, clearVisuals, getClips, getFade, getLiveLayers, getLiveVisuals, getMaster, master, putInCell, removeClip, repairClips, saveLive, selectedCell, setFade, showVisuals, visualsTab } from "./visuals"
+    import { addClips, addReadyMade, clearVisuals, draggedMedia, getClips, getFade, getLiveLayers, getLiveVisuals, getMaster, master, putInCell, removeClip, repairClips, saveLive, selectedCell, setFade, showVisuals, visualsTab } from "./visuals"
     import type { Cell } from "./visualsGrid"
     import VisualsFaders from "./VisualsFaders.svelte"
     import VisualsGrid from "./VisualsGrid.svelte"
@@ -100,7 +100,7 @@
     let fileOver = false
     let draggedClip = ""
 
-    const isFileDrag = (e: DragEvent) => !draggedClip && !!e.dataTransfer?.types.includes("Files")
+    const isFileDrag = (e: DragEvent) => !draggedClip && !$draggedMedia && !!e.dataTransfer?.types.includes("Files")
 
     function dragover(e: DragEvent) {
         if (!isFileDrag(e)) return

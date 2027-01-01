@@ -170,6 +170,7 @@ async function toDataURL(url: string): Promise<string> {
 const replacedPaths = new Map<string, { path: string; altPath?: string; thumbnail: string }>()
 const locatedMediaCache = new Map<string, { path: string; hasChanged: boolean } | null>()
 const mediaExistsCache = new Map<string, boolean>()
+const MISSING_TIMEOUT = 5000
 let currentlyGetting: string[] = []
 
 function clearMediaCaches() {
@@ -279,6 +280,8 @@ export async function locateMediaFile(path: string) {
 
     const result = (await requestMain(Main.LOCATE_MEDIA_FILE, { filePath: path, folders })) || null
     locatedMediaCache.set(path, result)
+    // it can be put back at any time
+    if (!result) setTimeout(() => locatedMediaCache.get(path) === null && locatedMediaCache.delete(path), MISSING_TIMEOUT)
     return result
 }
 
@@ -289,16 +292,16 @@ export async function doesMediaExist(path: string, noCache = false) {
 
     if (noCache) {
         const exists = !!(await requestMain(Main.DOES_MEDIA_EXIST, { path, noCache }))?.exists
-        mediaExistsCache.set(path, exists)
+        cacheExists(path, exists)
         return exists
     }
 
     const creationTime = get(media)[path]?.creationTime || 0
     const existsData = await requestMain(Main.DOES_MEDIA_EXIST, { path, creationTime })
     const exists = !!existsData?.exists
-    mediaExistsCache.set(path, exists)
+    cacheExists(path, exists)
 
-    if (existsData && (!exists || !creationTime)) {
+    if (existsData && (existsData.creationTime || 0) !== creationTime) {
         media.update((a) => {
             a[path] = { ...a[path], creationTime: existsData.creationTime }
             return a
@@ -306,6 +309,12 @@ export async function doesMediaExist(path: string, noCache = false) {
     }
 
     return exists
+}
+
+// a missing file is looked for again the next time
+function cacheExists(path: string, exists: boolean) {
+    if (exists) mediaExistsCache.set(path, true)
+    else mediaExistsCache.delete(path)
 }
 
 export async function getMediaInfo(path: string): Promise<{ codecs: string[]; mimeType: string; mimeCodec: string } | null> {

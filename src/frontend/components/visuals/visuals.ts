@@ -46,6 +46,8 @@ export const visualsTab = writable<"clips" | "faders">("clips")
 
 /** the cell that is changed, and that clips are put into */
 export const selectedCell = writable<Cell | null>(null)
+/** a file that is dragged from the media bin */
+export const draggedMedia = writable("")
 
 // PLAY
 
@@ -321,6 +323,12 @@ export async function repairClips(clips = getClips()) {
 
 export function putInCell(cell: Cell, clipIds: string[]) {
     updateColumns((columns) => placeClips(columns, cell, clipIds))
+}
+
+/** a file of the media bin, which becomes a clip */
+export function putFileInCell(cell: Cell, path: string) {
+    const ids = addClips([path])
+    if (ids.length) putInCell(cell, ids)
 }
 
 /** the file stays in the media bin */

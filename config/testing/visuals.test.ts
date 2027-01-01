@@ -470,6 +470,43 @@ test("Clips come back after their files are gone", async () => {
     await expectShown(["Blue flow"])
 })
 
+test("The media bin is beside the grid, and its files can be dragged into it", async () => {
+    const bin = main.getByTestId("visuals_media_bin")
+    const file = (name: string) => bin.locator(".files button", { hasText: name })
+    await main.getByRole("tab", { name: "Faders" }).click()
+    await expect(file("Sunrise")).toBeVisible()
+    await expect(file("Dust")).toHaveCount(1)
+
+    const size = (await file("Sunrise").locator(".picture").boundingBox())!
+    expect(size.width / size.height).toBeCloseTo(16 / 9, 1)
+
+    // a picture that isn't a clip yet
+    const binPath = path.dirname(await binFile("Sunrise.mp4"))
+    const picture = tmpFolder()
+    execFileSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "color=c=teal:s=320x180", "-frames:v", "1", path.join(picture, "Welcome picture.png")])
+    fs.copyFileSync(path.join(picture, "Welcome picture.png"), path.join(binPath, "Welcome picture.png"))
+    await tab("Show")
+    await tab("Visuals")
+    await bin.locator(".search").fill("welcome")
+    await expect(bin.locator(".files button")).toHaveCount(1)
+    await drag(file("Welcome picture"), cell(4, 1))
+    await expect(cell(4, 1)).toContainText("Welcome picture")
+    await cell(4, 1).locator(".play").click()
+    await expectShown(["Welcome picture"], 4)
+    await bin.locator(".search").fill("")
+    await delay(500)
+    await screenshot("media-bin")
+
+    // put it back like it was
+    await fadeOutAll()
+    await main.getByRole("tab", { name: "Clips" }).click()
+    await main.getByText("Edit grid").click()
+    await clip("Welcome picture").locator(".remove button").click()
+    await main.locator(".popup").getByText("Yes").click()
+    await main.getByText("Done").first().click()
+    await expect(cell(4, 1)).not.toContainText("Welcome picture")
+})
+
 async function fadeOutAll() {
     const button = main.locator(".header").getByText("Fade visuals out")
     await button.click()
