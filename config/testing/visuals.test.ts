@@ -93,6 +93,8 @@ const quickMood = (name: string) => main.getByTestId("mood_buttons").locator("bu
 
 /** in small steps, as the places to drop on show up after it has started */
 async function drag(source: Locator, target: Locator) {
+    await source.waitFor()
+    await target.waitFor()
     const from = (await source.boundingBox())!
     const to = (await target.boundingBox())!
     await main.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
