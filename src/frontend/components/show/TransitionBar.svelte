@@ -64,7 +64,7 @@
     </div>
 
     <label class="speed" class:disabled={kind === "cut"} data-title={translateText(kind === "cut" ? "transition_bar.cut_tip" : "transition_bar.speed_tip")}>
-        <T id="transition_bar.speed" />
+        <span class="text"><T id="transition_bar.speed" /></span>
         <input type="range" min="0.1" max={Math.max(MAX_SECONDS, seconds)} step="0.1" value={seconds} disabled={kind === "cut"} on:input={setSeconds} on:change={blur} on:pointerup={blur} />
         <span class="seconds">{kind === "cut" ? "—" : `${Number(seconds.toFixed(2))} s`}</span>
     </label>
@@ -144,6 +144,18 @@
     @container (max-width: 900px) {
         .label .text {
             display: none;
+        }
+    }
+    /* and in a small window */
+    @container (max-width: 760px) {
+        .speed .text {
+            display: none;
+        }
+        .speed input {
+            width: 60px;
+        }
+        .buttons :global(button) {
+            padding: 4px 7px !important;
         }
     }
     .speed.disabled input {

@@ -71,7 +71,8 @@
         font-weight: 700;
     } */
 
-    @media screen and (max-width: 750px) {
+    /* the icons are enough when there is little space */
+    @media screen and (max-width: 1140px) {
         span {
             display: none;
         }

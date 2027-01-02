@@ -89,7 +89,7 @@
     {#if $serviceMode}
         <ServiceModeBar />
     {:else}
-        <span>
+        <span class="pages">
             <TopButton id="show" />
             <TopButton id="edit" disabled={editDisabled} />
             {#if getAccess("scripture").global !== "none"}
@@ -217,6 +217,14 @@
         width: 100%;
         gap: 10px;
     } */
+
+    /* otherwise the buttons to the right would cover "More" */
+    @media screen and (max-width: 1400px) {
+        .pages > :global(button),
+        .pages > :global(div > button) {
+            padding: 0.3em 0.7em !important;
+        }
+    }
 
     @media screen and (max-width: 580px) {
         .top span:first-child {

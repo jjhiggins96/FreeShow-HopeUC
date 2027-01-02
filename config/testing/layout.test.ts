@@ -329,6 +329,22 @@ test("Service mode has Bibles, but not timers and actions", async () => {
     await expect(tools()).toBeVisible()
 })
 
+test("The buttons in the top bar don't cover each other in a small window", async () => {
+    const resize = (width: number) => app.evaluate(({ BrowserWindow }, width) => BrowserWindow.getAllWindows().forEach((a) => a.webContents.getURL().includes("index.html") && a.getTitle() !== "Output" && a.setContentSize(width, 860)), width)
+    const [width, height] = await main.evaluate(() => [window.innerWidth, window.innerHeight])
+
+    for (const size of [1440, 1390, 1280, 1265, 1255, 1145, 1135, 960]) {
+        await resize(size)
+        await expect.poll(() => main.evaluate(() => window.innerWidth)).toBe(size)
+        const more = (await main.locator(".top .more").boundingBox())!
+        const mediaBin = (await main.locator("#media_bin_button").boundingBox())!
+        expect(more.x + more.width, `${size} wide`).toBeLessThanOrEqual(mediaBin.x)
+    }
+
+    await app.evaluate(({ BrowserWindow }, [width, height]) => BrowserWindow.getAllWindows().forEach((a) => a.webContents.getURL().includes("index.html") && a.getTitle() !== "Output" && a.setContentSize(width, height)), [width, height])
+    await expect.poll(() => main.evaluate(() => window.innerWidth)).toBe(width)
+})
+
 test("Library has Media, Inputs & Overlays", async () => {
     const heading = (id: string) => main.getByTestId(`library_${id}`)
     const list = (id: string) => main.getByTestId(`library_${id}_list`)
