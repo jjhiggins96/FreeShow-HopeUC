@@ -17,6 +17,9 @@
     export let sections: any[]
     export let active: string
 
+    /** off when only some of the sub tabs are in this list */
+    export let autoSelect = true
+
     const sectionId = getContext<DrawerTabIds | undefined>("drawerId")
 
     let ready = false
@@ -25,7 +28,7 @@
         setTimeout(() => (ready = true), 50)
     })
 
-    $: if (ready && sections.length && (!active || !sections.flat().find((a) => a.id === active))) {
+    $: if (autoSelect && ready && sections.length && (!active || !sections.flat().find((a) => a.id === active))) {
         const flat = sections.flat().filter((a) => a && a !== "SEPARATOR" && a.id !== "SEPARATOR" && a.id !== "TITLE")
         if (flat.length) setSubTab(flat[0].id)
     }

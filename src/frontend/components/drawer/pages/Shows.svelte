@@ -13,6 +13,7 @@
     import { clone } from "../../helpers/array"
     import { history } from "../../helpers/history"
     import { updateShowsList } from "../../helpers/show"
+    import { getFolderAccess, isShownInFolder } from "../../helpers/themeFolders"
     import { dateToString } from "../../helpers/time"
     import FloatingInputs from "../../input/FloatingInputs.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
@@ -43,11 +44,11 @@
     let filteredStored: ShowList[] = []
     $: filteredStored = filteredShows =
         active === "all"
-            ? showsSorted.filter((a) => !$categories[a?.category || ""]?.isArchive && profile[a?.category || ""] !== "none")
+            ? showsSorted.filter((a) => isShownInFolder($categories, a?.category, "all") && getFolderAccess(profile, $categories, a?.category) !== "none")
             : // : active === "number" ? sortByNameAndNumber(showsSorted.filter((a) => a.quickAccess?.number), "asc")
               active === "locked"
               ? showsSorted.filter((a) => a.locked)
-              : showsSorted.filter((s) => profile[s?.category || ""] !== "none" && (active === s.category || (active === "unlabeled" && (s.category === null || !$categories[s.category]))))
+              : showsSorted.filter((s) => getFolderAccess(profile, $categories, s?.category) !== "none" && isShownInFolder($categories, s?.category, active || ""))
 
     export let firstMatch: null | any = null
 

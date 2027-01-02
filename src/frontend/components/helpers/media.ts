@@ -13,6 +13,7 @@ import { addToMediaFolder } from "../../utils/cloudSync"
 import { isMainWindow, newToast, wait, waitUntilValueIsDefined } from "../../utils/common"
 import { audioExtensions, imageExtensions, mediaExtensions, presentationExtensions, videoExtensions } from "../../values/extensions"
 import type { API_media, API_slide_thumbnail } from "../actions/api"
+import { followMoves, type MediaMove } from "./movedMedia"
 import { clone } from "./array"
 import { getFirstActiveOutput, getOutputResolution } from "./output"
 
@@ -136,6 +137,7 @@ export async function getSlideThumbnail(data: API_slide_thumbnail, extraOutData:
         output.style = ""
         output.out = { slide: output.out.slide }
     }
+    output.out.showWords = true
 
     if (extraOutData.backgroundImage) output.out.background = { path: extraOutData.backgroundImage }
     if (extraOutData.overlays) output.out.overlays = extraOutData.overlays
@@ -187,6 +189,15 @@ export function forgetMedia(paths: string[]) {
 
 audioFolders.subscribe(clearMediaCaches)
 mediaFolders.subscribe(clearMediaCaches)
+
+// files that were moved to another folder in the app, also for the output windows
+let movedMedia: MediaMove[] = []
+special.subscribe((a) => {
+    const moves: MediaMove[] = a?.movedMedia || []
+    if (moves.length === movedMedia.length && moves[moves.length - 1]?.to === movedMedia[movedMedia.length - 1]?.to) return
+    movedMedia = moves
+    clearMediaCaches()
+})
 
 export async function getMedia(path: string, size: number = mediaSize.drawerSize) {
     if (typeof path !== "string" || !path) return null
@@ -278,7 +289,10 @@ export async function locateMediaFile(path: string) {
         folders = Object.values(get(mediaType === "audio" ? audioFolders : mediaFolders)).map((a) => a.path!)
     }
 
-    const result = (await requestMain(Main.LOCATE_MEDIA_FILE, { filePath: path, folders })) || null
+    // another file can have the same name, so this is checked before it's searched for
+    const movedTo = followMoves(path, movedMedia)
+    const isMoved = movedTo !== path && !(await doesMediaExist(path, true)) && (await doesMediaExist(movedTo, true))
+    const result = isMoved ? { path: movedTo, hasChanged: true } : (await requestMain(Main.LOCATE_MEDIA_FILE, { filePath: path, folders })) || null
     locatedMediaCache.set(path, result)
     // it can be put back at any time
     if (!result) setTimeout(() => locatedMediaCache.get(path) === null && locatedMediaCache.delete(path), MISSING_TIMEOUT)

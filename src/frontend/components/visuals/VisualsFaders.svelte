@@ -42,11 +42,11 @@
                 <p data-title={name}>{name}</p>
                 <div class="controls">
                     <div class="buttons">
-                        <button class:on={layer.solo} disabled={$outLocked} aria-pressed={!!layer.solo} aria-label={translate("solo_layer", $dictionary)} data-title={translate("solo_layer", $dictionary)} on:click={(e) => (blur(e), changeLayer(layer.id, { solo: !layer.solo }))}>S</button>
-                        <button class:on={layer.hidden} disabled={$outLocked} aria-pressed={!!layer.hidden} aria-label={translate("hide_layer", $dictionary)} data-title={translate("hide_layer", $dictionary)} on:click={(e) => (blur(e), changeLayer(layer.id, { hidden: !layer.hidden }))}>B</button>
+                        <button class="solo" class:on={layer.solo} disabled={$outLocked} aria-pressed={!!layer.solo} aria-label={translate("solo_layer", $dictionary)} data-title={translate("solo_layer", $dictionary)} on:click={(e) => (blur(e), changeLayer(layer.id, { solo: !layer.solo }))}>S</button>
+                        <button class="hide" class:on={layer.hidden} disabled={$outLocked} aria-pressed={!!layer.hidden} aria-label={translate("hide_layer", $dictionary)} data-title={translate("hide_layer", $dictionary)} on:click={(e) => (blur(e), changeLayer(layer.id, { hidden: !layer.hidden }))}>B</button>
                         <button disabled={$outLocked || !clip} aria-label={translate("clear_layer", $dictionary)} data-title={translate("clear_layer", $dictionary)} on:click={(e) => (blur(e), clearLayer(layer.id))}><Icon id="clear" white /></button>
                     </div>
-                    <input type="range" min="0" max="1" step="0.01" style="--value: {value};" {value} disabled={$outLocked} aria-label={translate("fader", $dictionary)} on:input={(e) => moveFader(layer.id, Number(e.currentTarget.value))} on:change={blur} />
+                    <div class="rail" style="--value: {value};"><input type="range" min="0" max="1" step="0.01" {value} disabled={$outLocked} aria-label={translate("fader", $dictionary)} on:input={(e) => moveFader(layer.id, Number(e.currentTarget.value))} on:change={blur} /></div>
                 </div>
                 <span class="value">{Math.round(value * 100)}%</span>
             </div>
@@ -55,14 +55,14 @@
         <div class="channel master" data-testid="channel_master">
             <p>{translate("master", $dictionary)}</p>
             <div class="controls">
-                <input type="range" min="0" max="1" step="0.01" style="--value: {level};" value={level} disabled={$outLocked} aria-label={translate("master", $dictionary)} on:input={(e) => moveFader("master", Number(e.currentTarget.value))} on:change={blur} />
+                <div class="rail" style="--value: {level};"><input type="range" min="0" max="1" step="0.01" value={level} disabled={$outLocked} aria-label={translate("master", $dictionary)} on:input={(e) => moveFader("master", Number(e.currentTarget.value))} on:change={blur} /></div>
             </div>
             <span class="value">{Math.round(level * 100)}%</span>
         </div>
 
         <div class="black">
-            <button class:on={black === "fade"} aria-pressed={black === "fade"} disabled={$outLocked || (!live && !black)} data-title={blackTip} on:click={(e) => (blur(e), toggleBlack("fade"))}>{translate("fade_to_black", $dictionary)}</button>
-            <button class:on={black === "cut"} aria-pressed={black === "cut"} disabled={$outLocked || (!live && !black)} data-title={blackTip} on:click={(e) => (blur(e), toggleBlack("cut"))}>{translate("blackout", $dictionary)}</button>
+            <button class:on={black === "fade"} aria-pressed={black === "fade"} disabled={$outLocked || (!live && !black)} data-title={blackTip} on:click={(e) => (blur(e), toggleBlack("fade"))}><span class="light"></span>{translate("fade_to_black", $dictionary)}</button>
+            <button class:on={black === "cut"} aria-pressed={black === "cut"} disabled={$outLocked || (!live && !black)} data-title={blackTip} on:click={(e) => (blur(e), toggleBlack("cut"))}><span class="light"></span>{translate("blackout", $dictionary)}</button>
             <button disabled={$outLocked || !live} on:click={(e) => (blur(e), clearVisuals())}>{translate("fade_out", $dictionary)}</button>
         </div>
     </div>
@@ -86,29 +86,38 @@
 
 <style>
     .faders {
+        --line: rgb(255 255 255 / 0.09);
+        --key: #2b2b2b;
+        --orange: #ff8a1f;
+
         display: flex;
         flex-direction: column;
-        gap: 12px;
-        padding: 12px;
-        background-color: var(--primary-darkest);
-        border-radius: 10px;
+        overflow: hidden;
+        background-color: #171717;
+        border: 1px solid var(--line);
+        border-radius: 8px;
     }
 
     button {
         min-width: 0;
-        padding: 4px 8px;
+        padding: 0 8px;
         overflow: hidden;
         text-overflow: ellipsis;
         font: inherit;
-        font-weight: bold;
+        font-size: 0.85em;
+        font-weight: 600;
         color: var(--text);
-        background-color: var(--primary-lighter);
-        border: none;
-        border-radius: 5px;
+        background-color: var(--key);
+        border: 1px solid var(--line);
+        border-radius: 4px;
         cursor: pointer;
+        transition: background-color 0.1s;
     }
     button:hover:not(:disabled) {
-        background-color: var(--hover);
+        background-color: #383838;
+    }
+    button:active:not(:disabled) {
+        background-color: #202020;
     }
     button:disabled {
         opacity: 0.45;
@@ -118,158 +127,227 @@
     button.on,
     button.on:hover:not(:disabled) {
         color: black;
-        background-color: #ff8a1f;
+        background-color: var(--orange);
+        border-color: transparent;
+    }
+    /* like on a mixing desk */
+    button.solo.on,
+    button.solo.on:hover:not(:disabled) {
+        background-color: #ffcc33;
+    }
+    button.hide.on,
+    button.hide.on:hover:not(:disabled) {
+        color: white;
+        background-color: #d93a3a;
     }
 
     /* CHANNELS */
 
     .channels {
         display: flex;
-        gap: 8px;
         overflow-x: auto;
+        border-bottom: 1px solid var(--line);
     }
     .channel {
-        flex: 1 0 96px;
+        flex: 1 0 92px;
         display: flex;
         flex-direction: column;
-        gap: 8px;
-        max-width: 150px;
-        padding: 8px;
-        background-color: var(--primary);
-        border-radius: 8px;
+        gap: 10px;
+        padding: 10px;
+        border-inline-end: 1px solid var(--line);
     }
     .channel p {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        font-weight: bold;
+        font-size: 0.85em;
+        font-weight: 600;
         text-align: center;
     }
     .controls {
         flex: 1;
         display: flex;
+        align-items: center;
         justify-content: center;
         gap: 10px;
-        min-height: 170px;
+        min-height: 190px;
     }
     .buttons {
-        flex: 1;
         display: flex;
         flex-direction: column;
         gap: 6px;
-        max-width: 50px;
     }
     .buttons button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        padding: 0;
+    }
+    .value {
+        align-self: center;
+        min-width: 4.2em;
+        padding: 2px 6px;
+        font-size: 0.8em;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+        background-color: black;
+        border-radius: 3px;
+    }
+    .master {
+        background-color: #202020;
+    }
+
+    /* FADER */
+
+    .rail {
+        --cap: 36px;
+        position: relative;
+        align-self: stretch;
+        flex: 0 0 48px;
+    }
+    /* the scale: every 10%, as far as the middle of the cap goes */
+    .rail::before {
+        content: "";
+        position: absolute;
+        inset: calc(var(--cap) / 2) 2px;
+        background: repeating-linear-gradient(to bottom, rgb(255 255 255 / 0.28) 0 1px, transparent 1px calc((100% - 1px) / 10));
+        mask: linear-gradient(to right, black 8px, transparent 0 calc(100% - 8px), black 0);
+    }
+    .rail input {
+        appearance: none;
+        writing-mode: vertical-lr;
+        direction: rtl;
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        background: linear-gradient(to top, var(--fill, var(--control)) calc(var(--cap) / 2 + var(--value) * (100% - var(--cap))), black 0) center / 4px 100% no-repeat;
+        cursor: pointer;
+    }
+    .master .rail {
+        --fill: white;
+    }
+    .rail input::-webkit-slider-thumb {
+        appearance: none;
+        width: 26px;
+        height: var(--cap);
+        /* a white line in the middle, and a light edge on top */
+        background:
+            linear-gradient(white, white) center / 100% 2px no-repeat,
+            linear-gradient(to bottom, #858585, #5c5c5c 12%, #474747 48%, #3a3a3a 52%, #4d4d4d 90%, #2c2c2c);
+        border: 1px solid black;
+        border-radius: 4px;
+        box-shadow: 0 3px 6px rgb(0 0 0 / 0.6);
+    }
+    .rail input:hover:not(:disabled)::-webkit-slider-thumb {
+        filter: brightness(1.15);
+    }
+    .rail input:focus-visible {
+        outline: 1px solid white;
+        border-radius: 4px;
+    }
+
+    .black {
+        flex: 1.3 0 132px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 10px;
+    }
+    .black button {
         flex: 1;
         display: flex;
         align-items: center;
         justify-content: center;
-    }
-    .value {
-        text-align: center;
-        font-size: 0.9em;
-        font-variant-numeric: tabular-nums;
-    }
-    .master {
-        margin-inline-start: 8px;
-        border: 1px solid white;
-    }
-
-    input[type="range"] {
-        appearance: none;
-        writing-mode: vertical-lr;
-        direction: rtl;
-        flex: 0 0 40px;
-        width: 40px;
-        height: auto;
-        margin: 0;
-        background: linear-gradient(to top, var(--control) calc(var(--value) * 100%), black 0) center / 6px 100% no-repeat;
-        cursor: pointer;
-    }
-    input::-webkit-slider-thumb {
-        appearance: none;
-        width: 40px;
-        height: 22px;
-        background: linear-gradient(to bottom, #cfcfcf 45%, black 45% 55%, #cfcfcf 55%);
-        border-radius: 4px;
-        box-shadow: 0 2px 5px rgb(0 0 0 / 0.7);
-    }
-    input:focus-visible {
-        outline: 2px solid white;
-    }
-
-    .black {
-        flex: 1 0 130px;
-        display: flex;
-        flex-direction: column;
         gap: 8px;
-        max-width: 190px;
-    }
-    .black button {
-        flex: 1;
         white-space: normal;
+    }
+    /* lights up while it's black */
+    .light {
+        flex-shrink: 0;
+        width: 7px;
+        height: 7px;
+        background-color: black;
+        border-radius: 50%;
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25);
+    }
+    .on .light {
+        background-color: white;
     }
 
     /* COLUMNS */
 
-    .columns {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
-        gap: 8px;
-    }
     .heading {
         display: flex;
         justify-content: flex-end;
+        padding: 8px 10px 0;
+    }
+    .columns {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+        gap: 6px;
+        padding: 8px 10px 10px;
+    }
+    .columns button,
+    .rename {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 40px;
+        padding: 0 10px 0 0;
+        text-align: start;
+        background-color: var(--key);
+        border: 1px solid var(--line);
+        border-radius: 4px;
+    }
+    .columns button:hover:not(:disabled) {
+        background-color: #383838;
+    }
+    .columns button.on,
+    .columns button.on:hover:not(:disabled) {
+        background-color: var(--orange);
+    }
+    /* the color of a mood on its edge */
+    .columns button.mood {
+        box-shadow: inset 4px 0 0 var(--color);
     }
     .number {
         flex-shrink: 0;
-        min-width: 1.7em;
-        padding: 2px 4px;
-        font-size: 0.85em;
-        font-weight: bold;
+        width: 34px;
+        padding-inline-start: 4px;
+        font-size: 0.85rem;
+        font-weight: 600;
         text-align: center;
         font-variant-numeric: tabular-nums;
-        color: white;
-        background-color: black;
-        border-radius: 4px;
+        border-inline-end: 1px solid var(--line);
+    }
+    .on .number {
+        border-color: rgb(0 0 0 / 0.25);
     }
     .name {
-        font-size: 0.9em;
         flex: 1;
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
+        white-space: nowrap;
     }
     .rename {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        min-height: 54px;
-        padding: 4px 8px;
-        background-color: var(--primary-lighter);
-        border-radius: 5px;
+        padding-inline-end: 4px;
     }
     .rename input {
         flex: 1;
         min-width: 0;
-        padding: 6px;
+        height: 30px;
+        padding: 0 7px;
         font: inherit;
-        font-weight: bold;
+        font-size: 0.85em;
+        font-weight: 600;
         color: white;
         background-color: black;
         border: 1px solid var(--control);
-        border-radius: 4px;
-    }
-    .columns button {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        min-height: 54px;
-        line-height: 1.15;
-        white-space: normal;
-        border-bottom: 5px solid transparent;
-    }
-    .columns button.mood {
-        border-bottom-color: var(--color);
+        border-radius: 3px;
     }
 </style>

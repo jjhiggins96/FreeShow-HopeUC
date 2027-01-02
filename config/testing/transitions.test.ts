@@ -186,8 +186,7 @@ test("Backgrounds have their own, and the rest are one click away", async () => 
 
 test("A new background speed is used right away", async () => {
     await main.locator(".drawer #shows").click()
-    await main.getByTestId("library_media").click()
-    await main.getByTestId("media_bin_drop_zone").getByText("Media bin", { exact: true }).click()
+    await main.getByTestId("media_bin_drop_zone").getByText("Backgrounds", { exact: true }).click()
 
     const images = ["firstImage.webp", "secondImage.webp"].map((name) => path.join(dataFolder, name))
     images.forEach((image) => fs.copyFileSync(path.join(process.cwd(), "public/import-logos/freeshow.webp"), image))

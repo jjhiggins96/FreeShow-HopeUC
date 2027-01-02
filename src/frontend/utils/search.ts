@@ -1,6 +1,7 @@
 import { get } from "svelte/store"
 import type { ShowList } from "../../types/Show"
 import { sortObjectNumbers } from "../components/helpers/array"
+import { isInFolder } from "../components/helpers/themeFolders"
 import { similarity } from "../converters/txt"
 import { categories, drawerTabsData, textCache } from "../stores"
 
@@ -93,7 +94,7 @@ export function showSearch(searchValue: string, shows: ShowList[]): ShowList[] {
     shows.forEach((s) => {
         // don't search show if archived
         const isArchived = categoriesData[s.category || ""]?.isArchive
-        if (isArchived && activeSubTab !== s.category) return
+        if (isArchived && !isInFolder(categoriesData, s.category, activeSubTab || "")) return
 
         const match = showSearchFilter(searchValue, s, ctx)
         if (match) newShows.push({ ...s, match })

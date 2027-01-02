@@ -104,7 +104,7 @@ async function run() {
     const window = await until("main window opens", () => app.windows().find((a) => a.url().includes("index.html")))
     await window.locator(".top, .popup").first().waitFor({ state: "visible", timeout: TIMEOUT })
     await wait(3000)
-    await window.screenshot({ path: screenshotPath })
+    await window.screenshot({ path: screenshotPath, timeout: TIMEOUT })
     console.log("Main window loaded:", await window.title())
 
     const oldProcess = app.process()

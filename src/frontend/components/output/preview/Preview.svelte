@@ -1,4 +1,5 @@
 <script lang="ts">
+    import type { OutData } from "../../../../types/Output"
     import { onMount } from "svelte"
     import { actions, activePage, activePopup, activeShow, activeTimers, contextActive, focusMode, groups, guideActive, isOptimizedMode, outLocked, outputs, overlayTimers, playingAudio, playingMetronome, resized, slideTimers, special, visuals } from "../../../stores"
     import { DEFAULT_WIDTH, isDarkTheme } from "../../../utils/common"
@@ -30,10 +31,11 @@
     import { serviceMode } from "../../main/serviceMode"
     import SideTools from "../tools/SideTools.svelte"
     import SlidePreview from "./SlidePreview.svelte"
-    import { previewMode } from "./slidePreview"
+    import { previewMode, stagedMedia } from "./slidePreview"
     import SpotifyController from "./SpotifyController.svelte"
     import MoodButtons from "../../visuals/MoodButtons.svelte"
     import { getMoods } from "../../visuals/visuals"
+    import { areWordsHidden } from "../../visuals/visualsHelper"
 
     $: allActiveOutputs = getActiveOutputs($outputs, true, true, true)
     $: outputId = allActiveOutputs[0]
@@ -250,6 +252,10 @@
     // the moods are the only tool volunteers get
     $: hasMoods = getMoods($visuals).length > 0
 
+    // the slide is live, but its words can't be seen on any screen
+    $: wordsHidden = getActiveOutputs($outputs, true, true).some((id) => isHidden($outputs[id]?.out, !!$special.lyricsFlow))
+    const isHidden = (out: OutData | undefined, isLyricsFlow: boolean) => !!out?.slide && !["pdf", "ppt"].includes(out.slide.type || "") && areWordsHidden(isLyricsFlow, out.visuals)
+
     // HIDE PREVIEW
 
     let enablePreview = true
@@ -276,13 +282,14 @@
         observer.observe(parent)
         return () => observer.disconnect()
     })
-    $: compact = $previewMode && enablePreview && isPresenting && availableHeight > 0 && availableHeight < mainWidth * 1.125 + 250
+    $: showsPreview = $previewMode || !!$stagedMedia
+    $: compact = showsPreview && enablePreview && isPresenting && availableHeight > 0 && availableHeight < mainWidth * 1.125 + 250
 
     // several screens scroll if there's not enough space, so the controls below are always visible
     $: hasSeveralScreens = Object.values($outputs).filter((a) => a.enabled && !a.hideFromPreview).length > 1
     $: screenHeight = mainWidth * 0.5625 + 26
     // height of the buttons, timers & preview that are also in this column
-    $: controlsHeight = 270 + ($activePage === "show" && !$focusMode && !$serviceMode ? 160 : 0) + ($previewMode && !compact ? screenHeight + 60 : 0)
+    $: controlsHeight = 270 + ($activePage === "show" && !$focusMode && !$serviceMode ? 160 : 0) + (showsPreview && !compact ? screenHeight + 60 : 0)
     $: screensSpace = isPresenting && hasSeveralScreens && availableHeight > 0 ? availableHeight - controlsHeight : 0
     $: screensHeight = screensSpace ? Math.max(150, screensSpace) : 0
     // e.g. drawer opened on a laptop
@@ -322,6 +329,10 @@
         </div>
     {/if}
 
+    {#if isPresenting && wordsHidden}
+        <p class="words-hidden" data-testid="words_hidden"><Icon id="warning" size={0.9} white /><T id="visuals.words_hidden" /></p>
+    {/if}
+
     {#if isPresenting}
         <div class="section clear-btns" style="margin-top: 2px;">
             <ClearButtons bind:autoChange activeClear={updatedActiveClear} on:update={(e) => (activeClear = e.detail)} />
@@ -358,6 +369,20 @@
 </div>
 
 <style>
+    .words-hidden {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 4px 5px 2px;
+        padding: 6px 10px;
+        font-size: 0.85em;
+        white-space: normal;
+        color: var(--text);
+        background-color: var(--primary);
+        border-inline-start: 4px solid #ff8a1f;
+        border-radius: 5px;
+    }
+
     .main {
         /* max-height: 50%; */
         flex: 1;

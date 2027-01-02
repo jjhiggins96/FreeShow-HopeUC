@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest"
 import type { OutVisuals, VisualClip } from "../../../types/Visuals"
-import { addReadyMadeColumns, getCell, getColumnClip, getColumns, getColumnTargets, getLayers, getOutLayers, getValidClipSettings, getValidLayerSettings, moveCell, moveItem, placeClips, setCell } from "./visualsGrid"
+import { addReadyMadeColumns, emptyCells, getCell, getColumnClip, getColumns, getColumnTargets, getLayers, getOutLayers, getValidClipSettings, getValidLayerSettings, moveCell, moveItem, placeClips, setCell } from "./visualsGrid"
 import { coverVisuals, getDrift, isDark, pressBlack, showMaster, SLIDES_CLIP, withoutSlides, sortReadyMade } from "./visualsHelper"
 
 const visuals: OutVisuals = { layers: [], fade: 0 }
@@ -187,5 +187,22 @@ describe("slides as an input", () => {
     test("a column is shown as its other clip", () => {
         expect(getColumnClip(columns[0], layers, clips)?.id).toBe("x")
         expect(getColumnClip(columns[2], layers, clips)?.id).toBe("slides")
+    })
+})
+
+describe("remove all clips of a column or layer", () => {
+    const columns = [
+        { id: "a", name: "", color: "", cells: { [layer1]: { clipId: "x" }, [layer2]: { clipId: "y" } } },
+        { id: "b", name: "", color: "", cells: { [layer1]: { clipId: "z" } } }
+    ]
+    const used = (all: ReturnType<typeof emptyCells>) => all.map((a) => Object.values(a.cells || {}).map((cell) => cell.clipId))
+
+    test("the others stay", () => {
+        expect(used(emptyCells(columns, { columnId: "a" }))).toEqual([[], ["z"]])
+        expect(used(emptyCells(columns, { layerId: layer1 }))).toEqual([["y"], []])
+    })
+    test("nothing changes if it's empty", () => {
+        const empty = emptyCells(columns, { columnId: "b" })
+        expect(emptyCells(empty, { columnId: "b" })).toBe(empty)
     })
 })

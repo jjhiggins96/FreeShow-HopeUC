@@ -61,4 +61,12 @@
             width: 80px;
         }
     }
+    @container (max-width: 760px) {
+        .slideSize {
+            gap: 5px;
+        }
+        input {
+            width: 60px;
+        }
+    }
 </style>

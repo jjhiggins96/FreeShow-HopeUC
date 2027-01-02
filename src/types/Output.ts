@@ -105,6 +105,8 @@ export interface OutData {
     overlays?: string[]
     transition?: null | OutTransition
     scene?: null | OutScene
+    /** the words are always shown, e.g. in a small picture of a slide (see areWordsHidden) */
+    showWords?: boolean
 }
 
 export interface Animation {

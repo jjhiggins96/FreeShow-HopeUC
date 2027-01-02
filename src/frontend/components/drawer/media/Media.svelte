@@ -7,8 +7,9 @@
     import type { ClickEvent, FileFolder } from "../../../../types/Main"
     import { destroyMain, receiveToMain, requestMain, sendMain } from "../../../IPC/main"
     import { addProjectItem } from "../../../converters/project"
-    import { activeEdit, activeFocus, activeMediaTagFilter, activePopup, activeShow, audioFolders, cloudSyncData, drawerTabsData, focusMode, isOptimizedMode, labelsDisabled, media, mediaFolders, mediaOptions, openedMediaFolders, outLocked, outputs, popupData, providerConnections, selectAllMedia, selected, sorted, special, styles } from "../../../stores"
+    import { activeEdit, activeFocus, activeMediaTagFilter, activePopup, activeShow, audioFolders, cloudSyncData, dictionary, drawerTabsData, focusMode, isOptimizedMode, labelsDisabled, media, mediaFolders, mediaOptions, openedMediaFolders, outLocked, outputs, popupData, providerConnections, selectAllMedia, selected, sorted, special, styles } from "../../../stores"
     import { audioExtensions, mediaExtensions } from "../../../values/extensions"
+    import { translateText } from "../../../utils/language"
     import Icon from "../../helpers/Icon.svelte"
     import T from "../../helpers/T.svelte"
     import { clone, keysToID, sortFilenames } from "../../helpers/array"
@@ -35,7 +36,9 @@
     import ContentLibraryBrowser from "./ContentLibraryBrowser.svelte"
     import Folder from "./Folder.svelte"
     import AudioCard from "./AudioCard.svelte"
-    import { addToMediaBin, canEditMediaBin, MEDIA_BIN_ID, mediaBinUpdated } from "./mediaBin"
+    import { getReadyMadeType } from "../../visuals/visualsHelper"
+    import { isReadyMadeFolder, READY_MADE_FOLDERS, READY_MADE_ID } from "../../visuals/mediaFolders"
+    import { addToMediaBin, binFolder, canEditMediaBin, MEDIA_BIN_ID, mediaBinUpdated } from "./mediaBin"
     import Media from "./MediaCard.svelte"
     import MediaGrid from "./MediaGrid.svelte"
     import { loadFromPixabay } from "./pixabay"
@@ -74,13 +77,23 @@
         prevActiveFolder = active || ""
         if (!isLocalFolder) {
             path = ""
+        } else if (active === MEDIA_BIN_ID) {
+            // opened from the list as well (BackgroundsTabs.svelte)
+            path = isReadyMadeFolder($binFolder) ? rootPath : $binFolder || rootPath
         } else {
             const saved = active ? $openedMediaFolders[active] : ""
             path = saved && rootPath && saved.startsWith(rootPath) ? saved : rootPath
         }
     }
 
-    $: if (isLocalFolder && active) {
+    $: readyMadeFolder = active === MEDIA_BIN_ID && isReadyMadeFolder($binFolder) ? $binFolder : ""
+    $: isSubfolder = rootPath !== path || !!readyMadeFolder
+    function openSubfolder(folder: string) {
+        if (active === MEDIA_BIN_ID) binFolder.set(folder === rootPath ? "" : folder)
+        else path = folder
+    }
+
+    $: if (isLocalFolder && active && active !== MEDIA_BIN_ID) {
         openedMediaFolders.update((a) => {
             if (path && rootPath && path !== rootPath && path.startsWith(rootPath)) a[active!] = path
             else if (a[active!]) delete a[active!]
@@ -88,7 +101,7 @@
         })
     }
 
-    $: folderName = active === "all" ? "category.all" : active === "favourites" ? "category.favourites" : rootPath === path ? (active !== null ? $mediaFolders[active]?.name || "" : "") : splitPath(path).name
+    $: folderName = readyMadeFolder ? translateText(`visuals.${readyMadeFolder}`, $dictionary) : active === "all" ? "category.all" : active === "favourites" ? "category.favourites" : rootPath === path ? (active !== null ? $mediaFolders[active]?.name || "" : "") : splitPath(path).name
 
     async function loadFilesAsync() {
         if ((onlineTab !== "pixabay" && onlineTab !== "unsplash") || activeView === "folder") return
@@ -158,7 +171,7 @@
 
     let prevActive: null | string = null
     let prevTab = ""
-    $: if (active || path) updateContent()
+    $: if (active || path || readyMadeFolder) updateContent()
     async function updateContent() {
         if (prevActive === "online" && active !== "online") setView("all")
         if (active !== "online") prevTab = ""
@@ -184,8 +197,8 @@
 
             requestFiles(Object.values($mediaFolders).map((a) => a.path!))
         } else if (path?.length) {
-            if (path === prevActive) return
-            prevActive = path
+            if (path + readyMadeFolder === prevActive) return
+            prevActive = path + readyMadeFolder
 
             requestFiles(path, 0, true)
         } else {
@@ -227,7 +240,11 @@
     }
     const pickListener = receiveToMain(ToMain.OPEN_FILE2, (data) => {
         if (data.channel !== "MEDIA" || data.id !== MEDIA_BIN_ID || !data.files?.length) return
-        addToMediaBin(data.files.map((path) => ({ name: getFileName(path), path })))
+        addToMediaBin(
+            data.files.map((path) => ({ name: getFileName(path), path })),
+            true,
+            readyMadeFolder ? "" : $binFolder
+        )
     })
     onDestroy(() => destroyMain(pickListener))
 
@@ -266,7 +283,7 @@
 
         allRelevantFiles = Object.values(data).filter((a) => {
             // remove folders with no content
-            if (a.isFolder) return !a.noMedia && a.files.length > 0
+            if (a.isFolder) return active === MEDIA_BIN_ID || (!a.noMedia && a.files.length > 0)
             // only image/video files (the media bin has audio as well)
             return isMediaExtension(getExtension(a.name)) || (active === MEDIA_BIN_ID && isAudio(a.name))
         })
@@ -307,8 +324,23 @@
 
         foldersList = allRelevantFiles.filter((a) => a.isFolder && (folder as any).files.includes(a.path))
         filesList = allRelevantFiles.filter((a) => !a.isFolder && (folder as any).files.includes(a.path))
+        if (active === MEDIA_BIN_ID && path === rootPath) groupReadyMade()
 
         filterFiles()
+    }
+
+    // the clips that come with the app have folders of their own
+    function groupReadyMade() {
+        const groups = READY_MADE_FOLDERS.map((type) => ({ id: READY_MADE_ID + type, files: filesList.filter((a) => getReadyMadeType(a.path) === type) })).filter((a) => a.files.length)
+        if (readyMadeFolder) {
+            foldersList = []
+            filesList = groups.find((a) => a.id === readyMadeFolder)?.files || []
+            return
+        }
+
+        const folders: FileFolder[] = groups.map(({ id, files }) => ({ isFolder: true, path: id, name: translateText(`visuals.${id}`, $dictionary), files: files.map((a) => a.path) }))
+        foldersList = [...foldersList, ...folders]
+        filesList = filesList.filter((a) => !getReadyMadeType(a.path))
     }
 
     let scrollElem: HTMLElement | undefined
@@ -414,7 +446,7 @@
             if (activeFile === null || activeFile > 0) activeFile = activeFile === null ? fileCount - 1 : activeFile - 1
         },
         Backspace: () => {
-            if (rootPath === path) return
+            if (!isSubfolder) return
             goBack()
         },
         // macOS workaround as it mostly ignores the M4/M5 mouse buttons
@@ -487,15 +519,21 @@
     let lastPaths: string[] = []
     function goForward() {
         if (lastPaths.length) {
-            path = lastPaths.pop() || rootPath
+            openSubfolder(lastPaths.pop() || rootPath)
             lastPaths = lastPaths.filter((a) => a.includes(path))
         }
     }
 
     function goBack(e?: ClickEvent) {
+        if (!isSubfolder) return
+        if (readyMadeFolder) {
+            openSubfolder(rootPath)
+            return
+        }
+
         if (e?.detail.ctrl) {
             lastPaths.push(path)
-            path = rootPath
+            openSubfolder(rootPath)
             return
         }
 
@@ -504,7 +542,7 @@
 
         lastPaths.push(path)
 
-        path = folder.length > rootPath.length ? folder || rootPath : rootPath
+        openSubfolder(folder.length > rootPath.length ? folder || rootPath : rootPath)
     }
 
     const slidesViews: any = { grid: "list", list: "grid" }
@@ -641,8 +679,8 @@
                                         .map((path) => allRelevantFiles.find((a) => a.path === path)?.thumbnailPath)
                                         .filter(Boolean)
                                         .slice(0, 4)}
-                                    folderFilesCount={countFolderMediaItems(item.path, allRelevantFiles)}
-                                    on:open={(e) => (path = e.detail)}
+                                    folderFilesCount={countFolderMediaItems(item.path, [...allRelevantFiles, item])}
+                                    on:open={(e) => openSubfolder(e.detail)}
                                 />
                             {:else if isAudio(item.name)}
                                 <AudioCard name={item.name} path={item.path} />
@@ -653,7 +691,7 @@
                     {:else}
                         <VirtualList items={searchedFiles} let:item={file}>
                             {#if file.isFolder}
-                                <Folder name={file.name} path={file.path} mode={$mediaOptions.mode} on:open={(e) => (path = e.detail)} />
+                                <Folder name={file.name} path={file.path} mode={$mediaOptions.mode} on:open={(e) => openSubfolder(e.detail)} />
                             {:else if isAudio(file.name)}
                                 <AudioCard name={file.name} path={file.path} />
                             {:else}
@@ -663,7 +701,7 @@
                     {/if}
                 {/key}
             </div>
-        {:else if active === MEDIA_BIN_ID && rootPath === path && searchValue.length < 2}
+        {:else if active === MEDIA_BIN_ID && searchValue.length < 2}
             <div class="context #media" style="display: contents;">
                 <Center>
                     <div class="emptyBin">
@@ -735,9 +773,9 @@
     <MaterialZoom hidden columns={$mediaOptions.columns} defaultValue={5} on:change={(e) => mediaOptions.set({ ...$mediaOptions, columns: e.detail })} />
 {:else}
     {#if active !== "all" && active !== "favourites"}
-        {#if rootPath !== path}
+        {#if isSubfolder}
             <FloatingInputs side="left">
-                <MaterialButton disabled={rootPath === path} title="actions.back" on:click={goBack}>
+                <MaterialButton title="actions.back" on:click={goBack}>
                     <Icon id="back" white />
                 </MaterialButton>
 
@@ -747,10 +785,19 @@
                     <span style="opacity: 0.3;font-size: 0.9em;max-width: 500px;overflow: hidden;direction: rtl;">{pathString ? "/" : ""}{pathString}</span>
                     {folderName}
 
-                    {#if fileCount && rootPath !== path}
+                    {#if fileCount}
                         <span style="opacity: 0.5;font-size: 0.9em;margin-inline-start: 10px;">{fileCount}</span>
                     {/if}
                 </p>
+
+                {#if active === MEDIA_BIN_ID && !readyMadeFolder && canEditMediaBin()}
+                    <div class="divider"></div>
+
+                    <MaterialButton title="media.bin_add_files" on:click={pickBinFiles}>
+                        <Icon id="add" />
+                        {#if !$labelsDisabled}<T id="media.bin_add_files" />{/if}
+                    </MaterialButton>
+                {/if}
             </FloatingInputs>
         {:else if hasAudio.count}
             <FloatingInputs side="left" onlyOne>
@@ -765,7 +812,7 @@
         {/if}
     {/if}
 
-    {#if active === MEDIA_BIN_ID && rootPath === path && canEditMediaBin()}
+    {#if active === MEDIA_BIN_ID && !isSubfolder && canEditMediaBin()}
         <FloatingInputs side="left" onlyOne>
             <MaterialButton title="media.bin_add_files" on:click={pickBinFiles}>
                 <Icon id="add" />

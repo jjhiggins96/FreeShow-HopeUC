@@ -54,6 +54,7 @@ import { getActiveScripturesContent, getReferenceText, getScriptureShow, getScri
 import { getVimeoData, getYouTubeData, trimPlayerId } from "../drawer/player/playerHelper"
 import { addItem, DEFAULT_ITEM_STYLE } from "../edit/scripts/itemHelpers"
 import { addStageItem } from "../stage/stage"
+import { moveShowFolder } from "../drawer/navigation/showFolders"
 import { clone, removeDuplicates } from "./array"
 import { projectDropFolders } from "./drop"
 import { history, historyAwait } from "./history"
@@ -507,6 +508,13 @@ export const dropActions = {
         if (drag.id === "category_templates") {
             const target = drop.data === "all" ? "" : drop.data
             if (typeof target === "string") drag.data.forEach((id: string) => moveThemeFolder(id, target))
+            return
+        }
+
+        // show categories: same as the folders
+        if (drag.id === "category_shows") {
+            const target = drop.data === "all" ? "" : drop.data
+            if (typeof target === "string") drag.data.forEach((id: string) => moveShowFolder(id, target))
             return
         }
 

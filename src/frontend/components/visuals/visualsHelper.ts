@@ -29,6 +29,9 @@ export const SLIDES_CLIP: VisualClip = { id: "slides", name: "Slides", path: "",
 export const isSlides = (clip: { type: VisualClip["type"] } | null | undefined) => clip?.type === "slides"
 export const withoutSlides = (layers: OutVisualsLayer[]) => layers.map((a) => (isSlides(a.clip) ? { ...a, clip: null } : a))
 
+/** when the lyrics go through the visuals, they are only seen where the slides are in something that's playing */
+export const areWordsHidden = (isLyricsFlow: boolean, visuals: OutVisuals | null | undefined) => isLyricsFlow && !visuals?.layers?.some((a) => isSlides(a.clip))
+
 export const MOOD_COLORS = ["#1f6feb", "#8957e5", "#d63384", "#e5534b", "#e8890c", "#d4a72c", "#2da44e", "#1b9e9e"]
 /** white = black & white */
 export const TINTS = ["#ffffff", ...MOOD_COLORS]
@@ -52,6 +55,14 @@ export const isReadyMade = (path: string, name: string) => fileNameOf(path).repl
 
 /** empty if it's another file */
 export const getReadyMadeName = (path: string) => READY_MADE.find((name) => isReadyMade(path, name)) || ""
+
+// from this one on they are see-through
+const FIRST_EFFECT = READY_MADE.indexOf("Dust")
+export function getReadyMadeType(path: string) {
+    const name = /\.mp4$/i.test(path) ? getReadyMadeName(path) : ""
+    if (!name) return ""
+    return READY_MADE.indexOf(name) < FIRST_EFFECT ? "backgrounds" : "effects"
+}
 
 export function sortReadyMade(paths: string[]) {
     const position = (path: string) => READY_MADE.findIndex((name) => isReadyMade(path, name)) >>> 0

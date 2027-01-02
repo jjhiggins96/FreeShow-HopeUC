@@ -109,7 +109,8 @@
         background-color: var(--focus);
     }
 
-    @media screen and (max-width: 750px) {
+    /* the icons are enough when there is little space */
+    @media screen and (max-width: 1140px) {
         .label {
             display: none;
         }

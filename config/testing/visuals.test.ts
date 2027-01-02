@@ -95,6 +95,10 @@ const quickMood = (name: string) => main.getByTestId("mood_buttons").locator("bu
 async function drag(source: Locator, target: Locator) {
     await source.waitFor()
     await target.waitFor()
+    await source.scrollIntoViewIfNeeded()
+    // slides are drawn again right after the page is opened
+    await expect.poll(async () => !!(await source.boundingBox()) && !!(await target.boundingBox())).toBe(true)
+    await delay(300)
     const from = (await source.boundingBox())!
     const to = (await target.boundingBox())!
     await main.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
@@ -218,9 +222,8 @@ test("Media started later covers the visuals", async () => {
     await expectShown(["Violet haze"])
 
     await main.locator(".drawer #shows").click()
-    await main.getByTestId("library_media").click()
     const zone = main.getByTestId("media_bin_drop_zone")
-    await zone.getByText("Media bin", { exact: true }).click()
+    await zone.getByText("Backgrounds", { exact: true }).click()
     await zone.locator(".selectElem", { hasText: "Ember" }).locator(".over").click()
     await expectShown([])
     await expect(quickMood("Quiet")).toHaveAttribute("aria-pressed", "false")
@@ -472,10 +475,17 @@ test("Clips come back after their files are gone", async () => {
 
 test("The media bin is beside the grid, and its files can be dragged into it", async () => {
     const bin = main.getByTestId("visuals_media_bin")
-    const file = (name: string) => bin.locator(".files button", { hasText: name })
+    const file = (name: string) => bin.locator(".file", { hasText: name })
+    const folder = (name: string) => bin.locator(".folder", { hasText: name })
     await main.getByRole("tab", { name: "Faders" }).click()
+    await expect(file("Blue flow")).toBeVisible()
+    await expect(file("Sunrise")).toHaveCount(0)
+    await folder("Ready-made backgrounds").click()
     await expect(file("Sunrise")).toBeVisible()
+    await folder("Ready-made effects").click()
     await expect(file("Dust")).toHaveCount(1)
+    await folder("Ready-made effects").click()
+    await expect(file("Dust")).toHaveCount(0)
 
     const size = (await file("Sunrise").locator(".picture").boundingBox())!
     expect(size.width / size.height).toBeCloseTo(16 / 9, 1)
@@ -485,11 +495,27 @@ test("The media bin is beside the grid, and its files can be dragged into it", a
     const picture = tmpFolder()
     execFileSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "color=c=teal:s=320x180", "-frames:v", "1", path.join(picture, "Welcome picture.png")])
     fs.copyFileSync(path.join(picture, "Welcome picture.png"), path.join(binPath, "Welcome picture.png"))
+    // in folders as well
+    fs.mkdirSync(path.join(binPath, "Easter", "Good Friday"), { recursive: true })
+    fs.copyFileSync(path.join(picture, "Welcome picture.png"), path.join(binPath, "Easter", "Cross.png"))
+    fs.copyFileSync(path.join(picture, "Welcome picture.png"), path.join(binPath, "Easter", "Good Friday", "Candles.png"))
     await tab("Show")
     await tab("Visuals")
+    await folder("Easter").click()
+    await expect(file("Cross")).toBeVisible()
+    await folder("Good Friday").click()
+    await expect(file("Candles")).toBeVisible()
+    await delay(500)
+    await screenshot("media-bin-folders")
+    await folder("Good Friday").click()
+    await folder("Easter").click()
+    await expect(file("Cross")).toHaveCount(0)
+    // also in closed folders
+    await bin.locator(".search").fill("candles")
+    await expect(file("Candles")).toBeVisible()
     await bin.locator(".search").fill("welcome")
-    await expect(bin.locator(".files button")).toHaveCount(1)
-    await drag(file("Welcome picture"), cell(4, 1))
+    await expect(bin.locator(".file")).toHaveCount(1)
+    await drag(file("Welcome picture").locator(".play"), cell(4, 1))
     await expect(cell(4, 1)).toContainText("Welcome picture")
     await cell(4, 1).locator(".play").click()
     await expectShown(["Welcome picture"], 4)
@@ -497,7 +523,21 @@ test("The media bin is beside the grid, and its files can be dragged into it", a
     await delay(500)
     await screenshot("media-bin")
 
+    // in another folder it's still the same clip in the grid
+    await drag(file("Welcome picture").locator(".title"), folder("Easter"))
+    await expect(file("Welcome picture")).toHaveCount(0)
+    expect(fs.existsSync(path.join(binPath, "Easter", "Welcome picture.png"))).toBe(true)
+    await fadeOutAll()
+    await cell(4, 1).locator(".play").click()
+    await expectShown(["Welcome picture"], 4)
+    await folder("Easter").click()
+    await drag(file("Welcome picture").locator(".title"), folder("Backgrounds").first())
+    await folder("Easter").click()
+    await expect(file("Welcome picture")).toBeVisible()
+    expect(fs.existsSync(path.join(binPath, "Welcome picture.png"))).toBe(true)
+
     // put it back like it was
+    fs.rmSync(path.join(binPath, "Easter"), { recursive: true })
     await fadeOutAll()
     await main.getByRole("tab", { name: "Clips" }).click()
     await main.getByText("Edit grid").click()
@@ -505,6 +545,50 @@ test("The media bin is beside the grid, and its files can be dragged into it", a
     await main.locator(".popup").getByText("Yes").click()
     await main.getByText("Done").first().click()
     await expect(cell(4, 1)).not.toContainText("Welcome picture")
+})
+
+test("A click on the name of a clip or file shows it in the preview first", async () => {
+    const preview = main.getByTestId("slide_preview")
+    const previewed = () => preview.locator("[data-testid=visuals_layer_1] [data-path]").evaluateAll((all) => all.map((a) => (a as HTMLElement).dataset.path!.split("/").pop()))
+    await cell(1, 1).locator(".play").click()
+    await expectShown(["Blue flow"])
+    // it stays there until it's closed
+    const close = async () => {
+        await preview.locator(".tools button").last().click()
+        await expect(preview).toHaveCount(0)
+    }
+    if (await preview.count()) await close()
+
+    await cell(1, 2).locator(".label").click()
+    await expect(preview).toBeVisible()
+    await expect.poll(previewed).toEqual(["Ember.mp4"])
+    await expect(preview).toContainText("second slide text")
+    await delay(1_000)
+    await screenshot("preview-clip")
+    expect(await shown()).toEqual(["Blue flow"])
+
+    await main.getByTestId("slide_preview_go_live").click()
+    await expectShown(["Ember"])
+    await expect(preview).toHaveCount(0)
+
+    // a file of the media bin goes up like from the library
+    await main.getByTestId("visuals_media_bin").locator(".file", { hasText: "Sunrise" }).locator(".title").click()
+    await expect(preview.locator("video")).toHaveCount(1)
+    expect(await shown()).toEqual(["Ember"])
+    await main.keyboard.press("Enter")
+    await expectShown([])
+    await expect(outputWindow.locator("video[src*=Sunrise]")).toHaveCount(1)
+
+    // and it can be taken back
+    await cell(1, 1).locator(".label").click()
+    await expect(preview).toBeVisible()
+    await close()
+    // or started with its picture
+    await cell(1, 1).locator(".label").click()
+    await expect(preview).toBeVisible()
+    await cell(1, 1).locator(".play").click()
+    await expect(preview).toHaveCount(0)
+    await expectShown(["Blue flow"])
 })
 
 async function fadeOutAll() {
@@ -521,6 +605,58 @@ const binFile = async (name: string) => {
 }
 
 const styleOf = (index: number) => outputWindow.locator(`[data-testid=visuals_layer_${index}] [data-path]`).last().getAttribute("style")
+
+test("Clips are removed, copied and pasted with a right click", async () => {
+    const menu = main.locator(".contextMenu")
+    const pick = async (target: Locator, name: string) => {
+        await target.click({ button: "right" })
+        await menu.getByText(name, { exact: true }).click()
+        await expect(menu).toHaveCount(0)
+    }
+    await cell(1, 1).locator(".play").click()
+    await expectShown(["Blue flow"])
+
+    await cell(1, 1).locator(".play").click({ button: "right" })
+    await expect(menu.getByText("Remove from the grid")).toBeVisible()
+    await delay(300)
+    await screenshot("grid-menu")
+    // only closes the menu, and doesn't clear the screens
+    await main.keyboard.press("Escape")
+    await expect(menu).toHaveCount(0)
+    await delay(500)
+    expect(await shown()).toEqual(["Blue flow"])
+
+    await pick(cell(1, 1).locator(".play"), "Copy")
+    await pick(cell(3, 1), "Paste")
+    await expect(cell(3, 1)).toContainText("Blue flow")
+    await pick(cell(3, 1).locator(".label"), "Remove from the grid")
+    await expect(cell(3, 1)).not.toContainText("Blue flow")
+    // the screens stay like they are, also when the playing one is removed
+    await pick(cell(1, 1).locator(".play"), "Cut")
+    await expect(cell(1, 1)).not.toContainText("Blue flow")
+    await delay(2_500)
+    expect(await shown()).toEqual(["Blue flow"])
+    await pick(cell(1, 1), "Paste")
+    await expect(cell(1, 1)).toContainText("Blue flow")
+
+    // a whole column or layer
+    await pick(cell(1, 1).locator(".play"), "Copy")
+    await pick(grid().locator(".column").first(), "Insert a column after this one")
+    await pick(cell(1, 2), "Paste")
+    await pick(cell(3, 2), "Paste")
+    await pick(grid().locator(".column").nth(1), "Remove all clips from this column")
+    await main.locator(".popup").getByText("Yes").click()
+    await expect(cell(1, 2)).not.toContainText("Blue flow")
+    await expect(cell(3, 2)).not.toContainText("Blue flow")
+    await expect(cell(1, 1)).toContainText("Blue flow")
+    await pick(grid().locator(".column").nth(1), "Remove column")
+    await expect(cell(1, 2)).toContainText("Ember")
+
+    // the name of a layer can be changed from its menu
+    await pick(layer(4).locator(".strip .name"), "Rename")
+    await expect(main.getByTestId("grid_editor").locator("input.edit")).toBeFocused()
+    await main.getByText("Done").first().click()
+})
 
 test("Build a look with layers, faders and blend modes", async () => {
     test.setTimeout(120_000)
@@ -962,10 +1098,29 @@ test("The words can go through the visuals, chosen in Settings", async () => {
     await expect.poll(getBrightness).toBeGreaterThan(0.3)
     await main.getByRole("tab", { name: "Clips" }).click()
 
-    // without visuals they are shown as always
+    // the words are only seen while the input is playing, also when another slide is clicked
+    const hint = main.getByTestId("words_hidden")
+    await expect(hint).toHaveCount(0)
+    await mood("Worship").click()
+    await expectShown(["Blue flow"])
+    await expect.poll(() => style("opacity")).toBe("0")
+    await expect(hint).toBeVisible()
+    await screenshot("flow-words-hidden")
+    await play(under)
+    await expect.poll(() => style("opacity")).toBe("1")
+    await expect(hint).toHaveCount(0)
     await fadeOutAll()
-    await expect.poll(() => style("display")).toBe("contents")
-    await expect(words).toContainText("slide text")
+    await expect.poll(() => style("opacity")).toBe("0")
+    await tab("Show")
+    const slide = (index: number) => main.locator(".flowItem.isActive .grid > .main").nth(index)
+    await slide(0).click()
+    await expect(words).toContainText("first slide text")
+    await delay(700)
+    expect(await style("opacity")).toBe("0")
+    expect(await getBrightness()).toBeLessThan(0.3)
+    await slide(1).click()
+    await expect(words).toContainText("second slide text")
+    await tab("Visuals")
 
     // AND BACK: the input does nothing
     await play(under)
@@ -1044,7 +1199,7 @@ test("A mood on a slide starts when the slide goes live", async () => {
 
     // it's used instead of a background on the same slide
     await main.locator(".drawer #shows").click()
-    await main.getByTestId("library_media").click()
+    await main.getByTestId("library_backgrounds").getByText("Backgrounds", { exact: true }).click()
     await drag(main.getByTestId("media_bin_drop_zone").locator(".selectElem", { hasText: "Ember" }).first(), slide(0))
     await delay(1_000)
     await text(0).click()

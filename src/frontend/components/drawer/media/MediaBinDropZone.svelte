@@ -1,7 +1,9 @@
 <script lang="ts">
     import Icon from "../../helpers/Icon.svelte"
     import T from "../../helpers/T.svelte"
-    import { canEditMediaBin, dropFilesInMediaBin } from "./mediaBin"
+    import { activeDrawerTab, drawerTabsData } from "../../../stores"
+    import { isReadyMadeFolder } from "../../visuals/mediaFolders"
+    import { binFolder, canEditMediaBin, dropFilesInMediaBin, MEDIA_BIN_ID } from "./mediaBin"
 
     /** open the media bin afterwards */
     export let showFiles = true
@@ -35,7 +37,16 @@
         // don't let the sidebar handle it as well
         e.preventDefault()
         e.stopPropagation()
-        dropFilesInMediaBin([...e.dataTransfer!.files], showFiles)
+        dropFilesInMediaBin([...e.dataTransfer!.files], showFiles, getFolder(e.target as HTMLElement))
+    }
+
+    // dropped on a folder, or in the one that is open
+    function getFolder(target: HTMLElement) {
+        const folder = target.closest<HTMLElement>("[data-bin-folder]")?.dataset.binFolder
+        if (folder !== undefined) return folder
+
+        const isBinOpen = showFiles && $activeDrawerTab === "media" && $drawerTabsData.media?.activeSubTab === MEDIA_BIN_ID
+        return isBinOpen && !isReadyMadeFolder($binFolder) ? $binFolder : ""
     }
 </script>
 

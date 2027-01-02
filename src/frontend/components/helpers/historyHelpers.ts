@@ -249,6 +249,7 @@ export const _updaters = {
             activeRename.set("category_shows_" + id)
         }
     },
+    category_shows_key: { store: categories },
     category_overlays: {
         store: overlayCategories,
         ...getDefaultCategoryUpdater("overlays"),

@@ -31,7 +31,7 @@ const areaChildren = {
     project: ["show", "media", "audio", "audio_effect", "show_drawer", "player", "action"],
     slides: ["slide", "group", "global_group", "effect", "screen", "ndi", "camera", "microphone", "media", "player", "urls", "audio", "audio_effect", "show", "omt", "blackmagic", "vdo"],
     all_slides: [],
-    navigation: ["show", "show_drawer", "media", "audio", "audio_effect", "overlay", "template", "category_templates", "action", "global_timer", "variable"],
+    navigation: ["show", "show_drawer", "media", "audio", "audio_effect", "overlay", "template", "category_templates", "category_shows", "action", "global_timer", "variable"],
     audio_playlist: ["audio"],
     effects_library: ["audio", "audio_effect", "media"]
 }

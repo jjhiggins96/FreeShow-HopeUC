@@ -4,7 +4,7 @@
 import { shell } from "electron"
 import fs from "fs"
 import path from "path"
-import type { MediaBinFile, MediaBinResult } from "../../types/Main"
+import type { MediaBinFile, MediaBinMoves, MediaBinResult } from "../../types/Main"
 import type { ReadyMadeVisuals } from "../../types/Visuals"
 import { getDataFolderPath, getExtension, sanitizeFileName } from "../utils/files"
 import { audioExtensions, imageExtensions, videoExtensions } from "./media"
@@ -21,21 +21,22 @@ export function getMediaBinPath() {
 
 // one at a time, so files with the same name can't overwrite each other
 let queue: Promise<unknown> = Promise.resolve()
-export function addToMediaBin(files: MediaBinFile[]): Promise<MediaBinResult> {
-    const result = queue.then(() => addFiles(files))
+function enqueue<T>(action: () => Promise<T>): Promise<T> {
+    const result = queue.then(action)
     queue = result.catch(() => null)
     return result
 }
 
+/** "folder" is a folder in the media bin */
+export const addToMediaBin = (files: MediaBinFile[], folder?: string) => enqueue(() => addFiles(files, folder))
+
 /** copied out of the app, so they work as any other media and don't move when the app is updated */
 export function addReadyMadeVisuals(names?: string[], sourceFolder = READY_MADE_FOLDER): Promise<ReadyMadeVisuals> {
-    const result = queue.then(async () => {
+    return enqueue(async () => {
         const visuals: ReadyMadeVisuals = { backgrounds: [], effects: [], failed: [] }
         for (const type of ["backgrounds", "effects"] as const) visuals[type] = await copyReadyMade(path.join(sourceFolder, type), names, visuals)
         return visuals
     })
-    queue = result.catch(() => null)
-    return result
 }
 
 async function copyReadyMade(folder: string, names: string[] | undefined, result: ReadyMadeVisuals) {
@@ -60,9 +61,10 @@ async function copyReadyMade(folder: string, names: string[] | undefined, result
     return added
 }
 
-async function addFiles(files: MediaBinFile[]): Promise<MediaBinResult> {
+async function addFiles(files: MediaBinFile[], folder?: string): Promise<MediaBinResult> {
     const result: MediaBinResult = { added: [], folders: [], unsupported: [], failed: [] }
     const binPath = getMediaBinPath()
+    const target = (await isBinFolder(folder)) ? folder! : binPath
 
     for (const file of files) {
         const name = file.path ? path.basename(file.path) : file.name
@@ -79,8 +81,8 @@ async function addFiles(files: MediaBinFile[]): Promise<MediaBinResult> {
                 continue
             }
 
-            if (file.path && stats) result.added.push(await copyIntoBin(binPath, file.path, name, stats))
-            else if (file.data) result.added.push(await writeIntoBin(binPath, name, file.data))
+            if (file.path && stats) result.added.push(await copyIntoBin(binPath, target, file.path, name, stats))
+            else if (file.data) result.added.push(await writeIntoBin(target, name, file.data))
             else result.failed.push(name)
         } catch (err) {
             console.error("Could not add file to media bin:", err)
@@ -91,11 +93,11 @@ async function addFiles(files: MediaBinFile[]): Promise<MediaBinResult> {
     return result
 }
 
-async function copyIntoBin(binPath: string, sourcePath: string, name: string, stats: fs.Stats) {
+async function copyIntoBin(binPath: string, target: string, sourcePath: string, name: string, stats: fs.Stats) {
     // dragged from the bin itself
     if (isInsideFolder(binPath, sourcePath)) return sourcePath
 
-    const { filePath, exists } = await getAvailablePath(binPath, name, (existing) => existing.size === stats.size && Math.abs(existing.mtimeMs - stats.mtimeMs) < 2000)
+    const { filePath, exists } = await getAvailablePath(target, name, (existing) => existing.size === stats.size && Math.abs(existing.mtimeMs - stats.mtimeMs) < 2000)
     if (exists) return filePath
 
     await writeSafely(filePath, async (partialPath) => {
@@ -108,11 +110,11 @@ async function copyIntoBin(binPath: string, sourcePath: string, name: string, st
     return filePath
 }
 
-async function writeIntoBin(binPath: string, name: string, dataUrl: string) {
+async function writeIntoBin(target: string, name: string, dataUrl: string) {
     const base64 = dataUrl.slice(dataUrl.indexOf(",") + 1)
     const extension = path.extname(name)
     const fileName = (sanitizeFileName(path.basename(name, extension)) || "Media") + extension
-    const { filePath } = await getAvailablePath(binPath, fileName)
+    const { filePath } = await getAvailablePath(target, fileName)
 
     await writeSafely(filePath, (partialPath) => fs.promises.writeFile(partialPath, Buffer.from(base64, "base64")))
     return filePath
@@ -132,17 +134,78 @@ async function writeSafely(filePath: string, write: (tempPath: string) => Promis
 }
 
 // "video.mp4" > "video 2.mp4" if there's a different file with the same name
-async function getAvailablePath(binPath: string, name: string, isSame?: (existing: fs.Stats) => boolean) {
-    const extension = path.extname(name)
+async function getAvailablePath(folder: string, name: string, isSame?: (existing: fs.Stats) => boolean, isFolder = false) {
+    const extension = isFolder ? "" : path.extname(name)
     const baseName = path.basename(name, extension)
 
     for (let i = 1; ; i++) {
-        const filePath = path.join(binPath, i === 1 ? name : `${baseName} ${i}${extension}`)
+        const filePath = path.join(folder, i === 1 ? name : `${baseName} ${i}${extension}`)
         const existing = await fs.promises.stat(filePath).catch(() => null)
         if (!existing) return { filePath, exists: false }
 
         if (isSame?.(existing)) return { filePath, exists: true }
     }
+}
+
+// FOLDERS
+
+/** in the media bin, or the media bin itself */
+async function isBinFolder(folder: string | undefined) {
+    if (!folder) return false
+    const binPath = getMediaBinPath()
+    if (path.resolve(folder) !== path.resolve(binPath) && !isInsideFolder(binPath, folder)) return false
+    return !!(await fs.promises.stat(folder).catch(() => null))?.isDirectory()
+}
+
+/** returns the path, or an empty string if it could not be made */
+export const createMediaBinFolder = (name: string, parent?: string) =>
+    enqueue(async () => {
+        try {
+            const target = parent || getMediaBinPath()
+            if (!(await isBinFolder(target))) return ""
+
+            const { filePath } = await getAvailablePath(target, getFolderName(name), undefined, true)
+            await fs.promises.mkdir(filePath)
+            return filePath
+        } catch (err) {
+            console.error("Could not create folder in the media bin:", err)
+            return ""
+        }
+    })
+
+// a name that starts with a dot would be hidden
+const getFolderName = (name: string) => sanitizeFileName(name).replace(/^[.\s]+/, "") || "Folder"
+
+/** files & folders, into another folder in the media bin */
+export const moveInMediaBin = (paths: string[], folder?: string) => enqueue(() => moveAll(paths.map((from) => ({ from, folder: folder || getMediaBinPath(), name: path.basename(from) }))))
+
+export const renameMediaBinFolder = (folderPath: string, name: string) => enqueue(() => moveAll([{ from: folderPath, folder: path.dirname(folderPath), name: getFolderName(name) }]))
+
+async function moveAll(items: { from: string; folder: string; name: string }[]): Promise<MediaBinMoves> {
+    const binPath = getMediaBinPath()
+    const result: MediaBinMoves = { moved: [], failed: [] }
+
+    for (const { from, folder, name } of items) {
+        try {
+            if (!isInsideFolder(binPath, from) || !(await isBinFolder(folder))) throw new Error("Not in the media bin: " + from)
+            // already there
+            if (path.join(folder, name) === path.resolve(from)) continue
+            // a folder can't be in itself
+            if (path.resolve(folder) === path.resolve(from) || isInsideFolder(from, folder)) throw new Error("Can't be moved into itself: " + from)
+
+            const isFolder = (await fs.promises.stat(from)).isDirectory()
+            // only other capital letters, which is the same file on most computers
+            const isSameName = path.join(folder, name).toLowerCase() === path.resolve(from).toLowerCase()
+            const to = isSameName ? path.join(folder, name) : (await getAvailablePath(folder, name, undefined, isFolder)).filePath
+            await fs.promises.rename(from, to)
+            result.moved.push({ from, to })
+        } catch (err) {
+            console.error("Could not move in the media bin:", err)
+            result.failed.push(path.basename(from))
+        }
+    }
+
+    return result
 }
 
 export async function removeFromMediaBin(paths: string[]) {

@@ -201,7 +201,7 @@ test("Overlays can be put on the screens from the right column", async () => {
     await tools().locator(".heading button").click()
     await expect(main.locator(".drawer").getByText("New overlay")).toBeVisible()
     await screenshot("edit_overlays")
-    await main.getByTestId("library_overlays").click()
+    await main.getByTestId("library_media").click()
     await toolTab("Timers").click()
 })
 
@@ -329,34 +329,57 @@ test("Service mode has Bibles, but not timers and actions", async () => {
     await expect(tools()).toBeVisible()
 })
 
-test("Library has show categories, images, videos & overlays", async () => {
-    const library = (id: string) => main.getByTestId(`library_${id}`)
-    const all = (id: string) => main.locator(`.drawer .library [class*="#category_${id}"] .selectElem`).first()
+test("The buttons in the top bar don't cover each other in a small window", async () => {
+    const resize = (width: number) => app.evaluate(({ BrowserWindow }, width) => BrowserWindow.getAllWindows().forEach((a) => a.webContents.getURL().includes("index.html") && a.getTitle() !== "Output" && a.setContentSize(width, 860)), width)
+    const [width, height] = await main.evaluate(() => [window.innerWidth, window.innerHeight])
 
-    // the show categories are not below a heading
-    await expect(main.locator(".drawer .library .header")).toHaveText(["Images & videos", "Overlays"])
-    await expect(library("shows")).toContainText("Songs")
-    await expect(library("overlays")).toBeInViewport({ ratio: 1 })
+    for (const size of [1440, 1390, 1280, 1265, 1255, 1145, 1135, 960]) {
+        await resize(size)
+        await expect.poll(() => main.evaluate(() => window.innerWidth)).toBe(size)
+        const more = (await main.locator(".top .more").boundingBox())!
+        const mediaBin = (await main.locator("#media_bin_button").boundingBox())!
+        expect(more.x + more.width, `${size} wide`).toBeLessThanOrEqual(mediaBin.x)
+    }
+
+    await app.evaluate(({ BrowserWindow }, [width, height]) => BrowserWindow.getAllWindows().forEach((a) => a.webContents.getURL().includes("index.html") && a.getTitle() !== "Output" && a.setContentSize(width, height)), [width, height])
+    await expect.poll(() => main.evaluate(() => window.innerWidth)).toBe(width)
+})
+
+test("Library has Media, Inputs & Overlays", async () => {
+    const heading = (id: string) => main.getByTestId(`library_${id}`)
+    const list = (id: string) => main.getByTestId(`library_${id}_list`)
+
+    // the show categories and the backgrounds are both media
+    await expect(main.locator(".drawer .library .header")).toHaveText(["Media", "Inputs", "Overlays"])
+    await expect(heading("media")).toHaveClass(/active/)
+    await expect(list("media")).toContainText("Songs")
+    await expect(list("media")).toContainText("Backgrounds")
+    await expect(heading("overlays")).toBeInViewport({ ratio: 1 })
     await screenshot("library_shows")
 
-    await library("overlays").click()
-    await expect(library("overlays")).toHaveClass(/active/)
-    await expect(all("overlays")).toBeInViewport({ ratio: 1 })
+    await heading("overlays").click()
+    await expect(heading("overlays")).toHaveClass(/active/)
+    await expect(list("media")).toHaveCount(0)
+    await expect(list("overlays").locator(".selectElem").first()).toBeInViewport({ ratio: 1 })
     await expect(main.locator(".drawer")).toContainText("Vignette")
     await screenshot("library_overlays")
 
-    await library("media").click()
-    await all("media").click()
-    await expect(library("media")).toHaveClass(/active/)
-    await expect(main.locator(".drawer .library")).not.toContainText("Folders")
+    await heading("inputs").click()
+    await expect(heading("inputs")).toHaveClass(/active/)
+    await expect(list("inputs").locator(".selectElem")).toHaveText(["Cameras & screens", "Online"])
+    await expect(main.locator(".drawer")).toContainText("Blackmagic")
     await expect(drawerTabs().locator("button.active, button.isActive")).toHaveCount(1)
-    await screenshot("library_media")
+    await screenshot("library_inputs")
 
-    // click the open heading to go back to the shows
-    await library("media").click()
-    await expect(all("shows")).toBeInViewport({ ratio: 1 })
-    await expect(library("media")).not.toHaveClass(/active/)
+    // back to the shows, and every heading can be closed
+    await heading("media").click()
+    await expect(heading("media")).toHaveClass(/active/)
     await expect(main.locator(".drawer")).toContainText("Layout Test")
+    await heading("media").click()
+    await expect(list("media")).toHaveCount(0)
+    await expect(main.locator(".drawer")).toContainText("Layout Test")
+    await heading("media").click()
+    await expect(list("media")).toContainText("Songs")
 })
 
 test("The right column is as tall as the window", async () => {

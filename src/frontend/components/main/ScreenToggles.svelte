@@ -137,7 +137,7 @@
     }
 
     /* the icons are enough when there is little space */
-    @media screen and (max-width: 1150px) {
+    @media screen and (max-width: 1260px) {
         .screens p {
             display: none;
         }

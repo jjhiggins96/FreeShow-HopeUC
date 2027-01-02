@@ -16,6 +16,7 @@
     import { getCurrentStyle, getMetadata, getOutputLines, getOutputTransitions, getResolution, getSlideFilter, getStyleTemplate, setTemplateStyle } from "../helpers/output"
     import { getOutputLayers } from "../helpers/looks"
     import { _show } from "../helpers/shows"
+    import { areWordsHidden } from "../visuals/visualsHelper"
     import Image from "../media/Image.svelte"
     import Zoomed from "../slide/Zoomed.svelte"
     import { updateAnimation } from "./animation"
@@ -373,6 +374,8 @@
     // a screen without them shows the words as always
     $: hideVisuals = !layers.includes("background") || sceneHideLayers || slide?.type === "pdf" || slide?.type === "ppt"
     $: outVisuals = hideVisuals ? null : out.visuals || null
+    $: wordsHidden = !hideVisuals && !out.showWords && areWordsHidden(!!$special.lyricsFlow, outVisuals)
+    const getWordsStyle = (wordsStyle: string, wordsHidden: boolean) => (wordsHidden || wordsStyle ? `position: absolute;inset: 0;${wordsHidden ? "opacity: 0;transition: opacity 300ms linear;" : wordsStyle}` : "display: contents;")
 
     // CLEARING
     $: if (slide !== undefined || currentStyle || layers || sceneHideLayers !== undefined) updateSlide()
@@ -473,7 +476,7 @@
         {/if}
 
         <!-- the words of a song -->
-        <div style={wordsStyle ? "position: absolute;inset: 0;" + wordsStyle : "display: contents;"}>
+        <div style={getWordsStyle(wordsStyle, wordsHidden)}>
             <ScrollingLyrics view={lyrics?.view || null} duration={mirror && !preview ? 0 : (lyricsTransition?.duration ?? 500)} />
         </div>
 
@@ -489,7 +492,7 @@
                 {/if}
             </span>
         {:else}
-            <div style={wordsStyle ? "position: absolute;inset: 0;" + wordsStyle : "display: contents;"} data-testid="visuals_words">
+            <div style={getWordsStyle(wordsStyle, wordsHidden)} data-testid="visuals_words">
                 {#each actualSlide && actualSlide.type !== "pdf" ? [{ id: slideInstance, outSlide: actualSlide }] : [] as { id, outSlide } (id)}
                     <SlideContent {outputId} {outSlide} isClearing={isSlideClearing || isSlideSwitching} slideData={actualSlideData} currentSlide={lyricsSlide || actualCurrentSlide} {currentStyle} {animationData} currentLineId={actualCurrentLineId} {lines} {ratio} {mirror} {preview} transition={actualTextTransition} transitionEnabled={!mirror || preview} styleIdOverride={styleIdOverride || sceneStyleId} refreshCounter={slideRemountCounter} />
 
@@ -519,7 +522,7 @@
     {/if}
 
     <!-- !layers.includes("!metadata") -->
-    {#if actualSlide?.attributionString && layers.includes("slide") && !outVisuals?.withWords}
+    {#if actualSlide?.attributionString && layers.includes("slide") && !outVisuals?.withWords && !wordsHidden}
         {#if mirror}
             <p class="attributionString">{actualSlide.attributionString.slice(0, 135)}</p>
         {:else}

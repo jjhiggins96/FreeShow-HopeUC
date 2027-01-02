@@ -15,6 +15,8 @@
     export let white = false
     export let mode: "grid" | "list" | "lyrics" = "grid"
 
+    export let onClick: ((e: MouseEvent) => void) | null = null
+
     // RENAME!! (duplicate of NavigationButton.svelte)
 
     const nameCategories = {
@@ -57,7 +59,21 @@
     let editActive = false
 </script>
 
-<div class="label" class:alignRight={icon} class:padding={!renameId} data-title={title} class:list={mode !== "grid"} style={$fullColors ? `background-color: ${color};color: ${getContrast(color || "")};` : mode !== "list" ? `border-bottom: 2px solid ${color};` : ""}>
+<div
+    class="label"
+    class:clickable={onClick}
+    role="none"
+    on:click={(e) => {
+        if (!onClick || e.ctrlKey || e.metaKey || e.shiftKey) return
+        e.stopPropagation()
+        onClick(e)
+    }}
+    class:alignRight={icon}
+    class:padding={!renameId}
+    data-title={title}
+    class:list={mode !== "grid"}
+    style={$fullColors ? `background-color: ${color};color: ${getContrast(color || "")};` : mode !== "list" ? `border-bottom: 2px solid ${color};` : ""}
+>
     {#if icon}
         <Icon id={icon} class="icon" style={icon === "protected" ? "opacity: 0.6;" : ""} size={icon === "protected" ? 0.6 : 1} {white} />
     {/if}
@@ -95,6 +111,10 @@
 
         width: 100%;
         text-align: center;
+    }
+
+    .label.clickable:hover {
+        text-decoration: underline;
     }
 
     /* edit input */

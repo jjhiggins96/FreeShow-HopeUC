@@ -263,24 +263,24 @@
                                 </div>
                                 <div class="channelControls">
                                     <div>
-                                        <button class:on={layer.solo} aria-pressed={!!layer.solo} {disabled} on:click={() => send("VISUALS_LAYER", { layerId: layer.id, settings: { solo: !layer.solo } })}>Solo</button>
-                                        <button class:on={layer.hidden} aria-pressed={!!layer.hidden} {disabled} on:click={() => send("VISUALS_LAYER", { layerId: layer.id, settings: { hidden: !layer.hidden } })}>Hide</button>
+                                        <button class="solo" class:on={layer.solo} aria-pressed={!!layer.solo} {disabled} on:click={() => send("VISUALS_LAYER", { layerId: layer.id, settings: { solo: !layer.solo } })}>Solo</button>
+                                        <button class="hide" class:on={layer.hidden} aria-pressed={!!layer.hidden} {disabled} on:click={() => send("VISUALS_LAYER", { layerId: layer.id, settings: { hidden: !layer.hidden } })}>Hide</button>
                                         <button disabled={disabled || !live} on:click={() => send("VISUALS_CLEAR_LAYER", layer.id)}>Clear</button>
                                     </div>
-                                    <input type="range" min="0" max="1" step="0.01" aria-label="{layer.name} fader" style="--value: {value};" {value} {disabled} on:input={(e) => change("VISUALS_LAYER", { layerId: layer.id }, { opacity: Number(e.currentTarget.value) })} />
+                                    <div class="rail" style="--value: {value};"><input type="range" min="0" max="1" step="0.01" aria-label="{layer.name} fader" {value} {disabled} on:input={(e) => change("VISUALS_LAYER", { layerId: layer.id }, { opacity: Number(e.currentTarget.value) })} /></div>
                                 </div>
                             </div>
                         {/each}
                         <div class="channel master">
                             <p>Master</p>
                             <div class="channelControls">
-                                <input type="range" min="0" max="1" step="0.01" aria-label="Master fader" style="--value: {master};" value={master} {disabled} on:input={(e) => change("VISUALS_MASTER", { layerId: "master" }, { opacity: Number(e.currentTarget.value) })} />
+                                <div class="rail" style="--value: {master};"><input type="range" min="0" max="1" step="0.01" aria-label="Master fader" value={master} {disabled} on:input={(e) => change("VISUALS_MASTER", { layerId: "master" }, { opacity: Number(e.currentTarget.value) })} /></div>
                             </div>
                         </div>
                     </div>
                     <div class="columnButtons">
                         {#each state.columns as column (column.id)}
-                            <button class:on={state.live.moodId === column.id} class:pending={pending === column.id} style={column.color ? `border-bottom-color: ${column.color};` : ""} {disabled} on:click={() => press("VISUALS_COLUMN", column.id)}>
+                            <button class:on={state.live.moodId === column.id} class:pending={pending === column.id} style={column.color ? `box-shadow: inset 5px 0 0 ${column.color};` : ""} {disabled} on:click={() => press("VISUALS_COLUMN", column.id)}>
                                 <span class="number">{column.number}</span>
                                 <span class="columnName">{column.label}</span>
                             </button>
@@ -652,44 +652,49 @@
     }
 
     .faders {
-        display: flex;
-        flex-direction: column;
-        gap: 14px;
+        --line: rgb(255 255 255 / 0.1);
+        flex-shrink: 0;
+        overflow: hidden;
+        background-color: #171717;
+        border: 1px solid var(--line);
+        border-radius: 12px;
     }
     .channels {
         display: flex;
-        gap: 10px;
         overflow-x: auto;
+        border-bottom: 1px solid var(--line);
     }
     .channel {
-        flex: 1 0 128px;
+        flex: 1 0 122px;
         display: flex;
         flex-direction: column;
         gap: 10px;
-        max-width: 200px;
-        padding: 10px;
-        background-color: #292929;
-        border-radius: 12px;
+        padding: 12px;
+        border-right: 1px solid var(--line);
+    }
+    .channel:last-child {
+        border-right: none;
     }
     .channel.master {
-        border: 1px solid white;
+        background-color: #202020;
     }
     .channel p {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        font-weight: 700;
+        font-size: 0.95rem;
+        font-weight: 600;
         text-align: center;
     }
     .channelPicture {
         aspect-ratio: 16 / 9;
         overflow: hidden;
         background-color: black;
-        border: 3px solid transparent;
-        border-radius: 8px;
+        border-radius: 5px;
+        box-shadow: 0 0 0 1px var(--line);
     }
     .channelPicture.playing {
-        border-color: #ff8a1f;
+        box-shadow: 0 0 0 2px #ff8a1f;
     }
     .channelPicture img {
         display: block;
@@ -700,68 +705,95 @@
     .channelControls {
         flex: 1;
         display: flex;
+        align-items: center;
         justify-content: center;
-        gap: 8px;
-        min-height: 230px;
+        gap: 10px;
+        min-height: 240px;
     }
-    .channelControls div {
-        flex: 1;
+    .channelControls > div:not(.rail) {
         display: flex;
         flex-direction: column;
         gap: 8px;
-        max-width: 64px;
     }
     .channelControls button {
-        flex: 1;
-        font-size: 0.95rem;
-        font-weight: 700;
-        background-color: #444;
-        border-radius: 8px;
+        min-width: 46px;
+        height: 46px;
+        padding: 0 6px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        background-color: #2b2b2b;
+        border: 1px solid var(--line);
+        border-radius: 6px;
     }
-    .channelControls input {
+    .rail {
+        --cap: 48px;
+        position: relative;
+        align-self: stretch;
+        flex: 0 0 62px;
+    }
+    /* the scale: every 10%, as far as the middle of the cap goes */
+    .rail::before {
+        content: "";
+        position: absolute;
+        inset: calc(var(--cap) / 2) 2px;
+        background: repeating-linear-gradient(to bottom, rgb(255 255 255 / 0.28) 0 1px, transparent 1px calc((100% - 1px) / 10));
+        -webkit-mask: linear-gradient(to right, black 9px, transparent 9px calc(100% - 9px), black calc(100% - 9px));
+        mask: linear-gradient(to right, black 9px, transparent 9px calc(100% - 9px), black calc(100% - 9px));
+    }
+    .rail input {
         appearance: none;
         -webkit-appearance: none;
         writing-mode: vertical-lr;
         direction: rtl;
-        flex: 0 0 54px;
-        width: 54px;
-        height: auto;
-        background: linear-gradient(to top, #1f6feb calc(var(--value) * 100%), black 0) center / 8px 100% no-repeat;
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(to top, var(--fill, #1f6feb) calc(var(--cap) / 2 + var(--value) * (100% - var(--cap))), black 0) center / 5px 100% no-repeat;
         touch-action: none;
     }
-    .channelControls input::-webkit-slider-thumb {
+    .master .rail {
+        --fill: white;
+    }
+    .rail input::-webkit-slider-thumb {
         appearance: none;
         -webkit-appearance: none;
-        width: 54px;
-        height: 32px;
-        background: linear-gradient(to bottom, #cfcfcf 45%, black 45% 55%, #cfcfcf 55%);
-        border-radius: 6px;
-        box-shadow: 0 2px 6px rgb(0 0 0 / 0.7);
+        width: 36px;
+        height: var(--cap);
+        background:
+            linear-gradient(white, white) center / 100% 2px no-repeat,
+            linear-gradient(to bottom, #858585, #5c5c5c 12%, #474747 48%, #3a3a3a 52%, #4d4d4d 90%, #2c2c2c);
+        border: 1px solid black;
+        border-radius: 5px;
+        box-shadow: 0 3px 7px rgb(0 0 0 / 0.6);
     }
     .columnButtons {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-        gap: 10px;
+        gap: 8px;
+        padding: 12px;
     }
     .columnButtons button {
         display: flex;
         align-items: center;
-        gap: 8px;
-        min-height: 64px;
-        padding: 6px 10px;
-        font-weight: 700;
-        background-color: #444;
-        border-bottom: 6px solid transparent;
-        border-radius: 10px;
+        gap: 10px;
+        height: 54px;
+        padding: 0 10px 0 0;
+        font-size: 0.95rem;
+        font-weight: 600;
+        text-align: start;
+        background-color: #2b2b2b;
+        border: 1px solid var(--line);
+        border-radius: 6px;
     }
     .number {
         flex-shrink: 0;
-        min-width: 1.8em;
-        padding: 3px 5px;
-        font-size: 0.9rem;
-        color: white;
-        background-color: black;
-        border-radius: 5px;
+        width: 42px;
+        padding-left: 4px;
+        font-size: 0.95rem;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+        border-right: 1px solid var(--line);
     }
     .columnName {
         font-size: 0.9em;
@@ -773,6 +805,14 @@
     .faders button.on {
         color: black;
         background-color: #ff8a1f;
+    }
+    /* like on a mixing desk */
+    .faders button.solo.on {
+        background-color: #ffcc33;
+    }
+    .faders button.hide.on {
+        color: white;
+        background-color: #d93a3a;
     }
 
     .empty {
