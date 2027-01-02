@@ -201,7 +201,7 @@ test("Overlays can be put on the screens from the right column", async () => {
     await tools().locator(".heading button").click()
     await expect(main.locator(".drawer").getByText("New overlay")).toBeVisible()
     await screenshot("edit_overlays")
-    await main.getByTestId("library_overlays").click()
+    await main.getByTestId("library_media").click()
     await toolTab("Timers").click()
 })
 
